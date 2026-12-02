@@ -16,6 +16,7 @@ interface SiteHeaderProps {
 const PUBLIC_LINKS = [
   { href: "/services", label: "Services" },
   { href: "/requirements", label: "Requirements" },
+  { href: "/events", label: "Events" },
   { href: "/leadership", label: "Leadership" },
   { href: "/companies", label: "Companies" },
 ];

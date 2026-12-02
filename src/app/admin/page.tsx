@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getCurrentProfile } from "@/lib/supabase/server";
 import {
   canAccessAdminConsole,
+  canCreateEvents,
   canEditSiteContent,
   canManageMembers,
   canViewRoster,
@@ -39,6 +40,7 @@ export default async function AdminOverviewPage() {
   const canEdit = canEditSiteContent(profile);
   const canEditMembers = canManageMembers(profile);
   const canSeeRoster = canViewRoster(profile);
+  const canManageEvents = canCreateEvents(profile);
 
   return (
     <div>
@@ -159,6 +161,28 @@ export default async function AdminOverviewPage() {
                         ? "Read Only"
                         : "Restricted"
                   }
+                />
+              ),
+              accentTone: "blue",
+            },
+            {
+              id: "phase-3",
+              primary: (
+                <Link
+                  href="/admin/events"
+                  className="hover:underline"
+                  style={{ color: "var(--brand-ieee-blue)" }}
+                >
+                  Multi-Shift Events, Calendar Feeds & Attendance
+                </Link>
+              ),
+              secondary:
+                "Create multi-shift events, manage waitlists, QR check-in codes, walk-ins, and credit overrides",
+              meta: "/admin/events",
+              status: (
+                <StatusLabel
+                  tone={canManageEvents ? "approved" : "neutral"}
+                  label={canManageEvents ? "Live · Edit" : "View Only"}
                 />
               ),
               accentTone: "blue",
