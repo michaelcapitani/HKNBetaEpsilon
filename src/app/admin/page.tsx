@@ -5,6 +5,7 @@ import {
   canAccessAdminConsole,
   canCreateEvents,
   canEditSiteContent,
+  canManageElections,
   canManageMembers,
   canManageProgress,
   canManageResumes,
@@ -45,6 +46,7 @@ export default async function AdminOverviewPage() {
   const canManageEvents = canCreateEvents(profile);
   const canEditProgress = canManageProgress(profile);
   const canEditResumes = canManageResumes(profile);
+  const canEditElections = canManageElections(profile);
 
   return (
     <div>
@@ -253,6 +255,28 @@ export default async function AdminOverviewPage() {
                 <StatusLabel
                   tone={canEditResumes ? "approved" : "pending"}
                   label={canEditResumes ? "Live · Edit" : "Restricted"}
+                />
+              ),
+              accentTone: "blue",
+            },
+            {
+              id: "phase-5b-elections",
+              primary: (
+                <Link
+                  href="/admin/elections"
+                  className="hover:underline"
+                  style={{ color: "var(--brand-ieee-blue)" }}
+                >
+                  Officer Elections, Nominations & Secret Ballots
+                </Link>
+              ),
+              secondary:
+                "Run 2-week nominations with Apps Script email alerts, live secret ballots, tallies, and drop-downs",
+              meta: "/admin/elections",
+              status: (
+                <StatusLabel
+                  tone={canEditElections ? "approved" : "pending"}
+                  label={canEditElections ? "Live · Edit" : "Restricted"}
                 />
               ),
               accentTone: "blue",

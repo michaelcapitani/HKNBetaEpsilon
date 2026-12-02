@@ -95,20 +95,36 @@ export function SiteHeader({ profile }: SiteHeaderProps) {
             </Link>
           )}
           {showProgress && (
-            <Link
-              href="/progress"
-              className="inline-flex h-full items-center border-b-2 transition-colors hover:opacity-80"
-              style={{
-                borderColor: pathname.startsWith("/progress")
-                  ? "var(--brand-gold)"
-                  : "transparent",
-                color: pathname.startsWith("/progress")
-                  ? "var(--text-primary)"
-                  : "var(--text-muted)",
-              }}
-            >
-              Progress
-            </Link>
+            <>
+              <Link
+                href="/progress"
+                className="inline-flex h-full items-center border-b-2 transition-colors hover:opacity-80"
+                style={{
+                  borderColor: pathname.startsWith("/progress")
+                    ? "var(--brand-gold)"
+                    : "transparent",
+                  color: pathname.startsWith("/progress")
+                    ? "var(--text-primary)"
+                    : "var(--text-muted)",
+                }}
+              >
+                Progress
+              </Link>
+              <Link
+                href="/elections"
+                className="inline-flex h-full items-center border-b-2 transition-colors hover:opacity-80"
+                style={{
+                  borderColor: pathname.startsWith("/elections")
+                    ? "var(--brand-gold)"
+                    : "transparent",
+                  color: pathname.startsWith("/elections")
+                    ? "var(--text-primary)"
+                    : "var(--text-muted)",
+                }}
+              >
+                Elections
+              </Link>
+            </>
           )}
           {showAdmin && (
             <Link
@@ -238,17 +254,30 @@ export function SiteHeader({ profile }: SiteHeaderProps) {
                   </span>
                 </Link>
                 {showProgress && (
-                  <Link
-                    href="/progress"
-                    onClick={() => setMobileOpen(false)}
-                    className="flex min-h-[48px] items-center justify-between px-4 sm:px-6"
-                    style={{ borderColor: "var(--border-rule)" }}
-                  >
-                    <span>My Progress</span>
-                    <span style={{ color: "var(--brand-ieee-blue)" }} aria-hidden="true">
-                      →
-                    </span>
-                  </Link>
+                  <>
+                    <Link
+                      href="/progress"
+                      onClick={() => setMobileOpen(false)}
+                      className="flex min-h-[48px] items-center justify-between px-4 sm:px-6"
+                      style={{ borderColor: "var(--border-rule)" }}
+                    >
+                      <span>My Progress</span>
+                      <span style={{ color: "var(--brand-ieee-blue)" }} aria-hidden="true">
+                        →
+                      </span>
+                    </Link>
+                    <Link
+                      href="/elections"
+                      onClick={() => setMobileOpen(false)}
+                      className="flex min-h-[48px] items-center justify-between px-4 sm:px-6"
+                      style={{ borderColor: "var(--border-rule)" }}
+                    >
+                      <span>Elections</span>
+                      <span style={{ color: "var(--brand-ieee-blue)" }} aria-hidden="true">
+                        →
+                      </span>
+                    </Link>
+                  </>
                 )}
                 <Link
                   href="/profile"

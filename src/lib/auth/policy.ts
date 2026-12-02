@@ -167,6 +167,13 @@ export function canManageResumes(
   return Boolean(profile.is_admin || profile.can_manage_resumes);
 }
 
+export function canManageElections(
+  profile: Pick<UserProfile, "is_admin" | "can_manage_elections"> | null
+): boolean {
+  if (!profile) return false;
+  return Boolean(profile.is_admin || profile.can_manage_elections);
+}
+
 export function canViewRoster(
   profile: Pick<
     UserProfile,

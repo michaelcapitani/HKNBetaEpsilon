@@ -7,6 +7,7 @@ const ADMIN_TABS = [
   { href: "/admin/progress", label: "Progress Matrix" },
   { href: "/admin/semesters", label: "Semesters" },
   { href: "/admin/resumes", label: "Resume Book" },
+  { href: "/admin/elections", label: "Elections" },
   { href: "/admin/content", label: "Content CMS" },
   { href: "/admin/leadership", label: "Leadership" },
   { href: "/admin/sponsors", label: "Sponsors" },
