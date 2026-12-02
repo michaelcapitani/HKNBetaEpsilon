@@ -1,0 +1,480 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import {
+  Award,
+  CheckCircle2,
+  Download,
+  Search,
+  XCircle,
+} from "lucide-react";
+import type {
+  MemberProgressRow,
+  RequirementCategoryRow,
+  RequirementTrack,
+  SemesterRow,
+} from "@/lib/progress/types";
+import { buildProgressMatrixCsv } from "@/lib/progress/engine";
+import { StatusLabel } from "@/components/ui/status-label";
+import {
+  awardAdhocCreditAction,
+  toggleManualCheckAction,
+} from "@/app/admin/progress/actions";
+
+interface ProgressMatrixConsoleProps {
+  semesters: SemesterRow[];
+  activeSemester: SemesterRow;
+  track: RequirementTrack;
+  categories: RequirementCategoryRow[];
+  rows: MemberProgressRow[];
+  canEdit: boolean;
+}
+
+export function ProgressMatrixConsole({
+  semesters,
+  activeSemester,
+  track,
+  categories,
+  rows,
+  canEdit,
+}: ProgressMatrixConsoleProps) {
+  const [query, setQuery] = React.useState("");
+  const [banner, setBanner] = React.useState<{
+    ok: boolean;
+    message: string;
+  } | null>(null);
+  const [isPending, startTransition] = React.useTransition();
+
+  const filteredRows = React.useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return rows;
+    return rows.filter(
+      (r) =>
+        r.profile.full_name.toLowerCase().includes(q) ||
+        r.profile.email.toLowerCase().includes(q) ||
+        (r.profile.uniqname ?? "").toLowerCase().includes(q)
+    );
+  }, [rows, query]);
+
+  const completeCount = rows.filter((r) => r.allComplete).length;
+  const onTrackCount = rows.filter(
+    (r) => !r.allComplete && r.allProjectedComplete
+  ).length;
+
+  function handleExportCsv() {
+    const csv = buildProgressMatrixCsv(filteredRows, categories);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `hkn-progress-${activeSemester.slug}-${track}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function handleToggleCheck(
+    categoryId: string,
+    profileId: string,
+    nextVal: boolean
+  ) {
+    startTransition(async () => {
+      const res = await toggleManualCheckAction(
+        activeSemester.id,
+        categoryId,
+        profileId,
+        nextVal
+      );
+      setBanner(res);
+    });
+  }
+
+  function handleAwardAdhoc(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const formData = new FormData(form);
+    startTransition(async () => {
+      const res = await awardAdhocCreditAction(formData);
+      setBanner(res);
+      if (res.ok) form.reset();
+    });
+  }
+
+  return (
+    <div className="space-y-8">
+      {banner && (
+        <div
+          role="status"
+          className="flex items-center justify-between gap-4 border-l-4 px-4 py-3 text-sm"
+          style={{
+            backgroundColor: "var(--bg-surface)",
+            borderColor: banner.ok
+              ? "var(--status-approved)"
+              : "var(--brand-scarlet)",
+          }}
+        >
+          <div className="flex items-center gap-2">
+            {banner.ok ? (
+              <CheckCircle2
+                className="h-4 w-4 shrink-0"
+                style={{ color: "var(--status-approved)" }}
+                aria-hidden="true"
+              />
+            ) : (
+              <XCircle
+                className="h-4 w-4 shrink-0"
+                style={{ color: "var(--brand-scarlet)" }}
+                aria-hidden="true"
+              />
+            )}
+            <span>{banner.message}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setBanner(null)}
+            className="font-tech text-xs font-bold uppercase underline"
+            style={{ color: "var(--text-muted)" }}
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {/* Semester + Track Navigation & CSV Export */}
+      <div
+        className="flex flex-col gap-4 border-b pb-4 lg:flex-row lg:items-center lg:justify-between"
+        style={{ borderColor: "var(--border-rule)" }}
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          {semesters.map((sem) => (
+            <Link
+              key={sem.id}
+              href={`/admin/progress?semester=${sem.slug}&track=${track}`}
+              className="inline-flex min-h-[44px] items-center border px-3 font-ui text-xs font-bold uppercase tracking-wider"
+              style={{
+                borderColor:
+                  sem.id === activeSemester.id
+                    ? "var(--brand-gold)"
+                    : "var(--border-rule)",
+                backgroundColor:
+                  sem.id === activeSemester.id
+                    ? "var(--bg-surface)"
+                    : "transparent",
+              }}
+            >
+              {sem.name}
+            </Link>
+          ))}
+
+          <span className="mx-1 text-xs" style={{ color: "var(--text-muted)" }}>
+            |
+          </span>
+
+          <Link
+            href={`/admin/progress?semester=${activeSemester.slug}&track=electee`}
+            className="inline-flex min-h-[44px] items-center border px-3 font-tech text-xs font-bold uppercase"
+            style={{
+              borderColor:
+                track === "electee"
+                  ? "var(--brand-ieee-blue)"
+                  : "var(--border-rule)",
+              color:
+                track === "electee"
+                  ? "var(--brand-ieee-blue)"
+                  : "var(--text-muted)",
+            }}
+          >
+            Electees
+          </Link>
+          <Link
+            href={`/admin/progress?semester=${activeSemester.slug}&track=active_member`}
+            className="inline-flex min-h-[44px] items-center border px-3 font-tech text-xs font-bold uppercase"
+            style={{
+              borderColor:
+                track === "active_member"
+                  ? "var(--brand-ieee-blue)"
+                  : "var(--border-rule)",
+              color:
+                track === "active_member"
+                  ? "var(--brand-ieee-blue)"
+                  : "var(--text-muted)",
+            }}
+          >
+            Active Members
+          </Link>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleExportCsv}
+          className="inline-flex min-h-[44px] items-center gap-2 px-4 font-ui text-xs font-bold uppercase tracking-wider text-white"
+          style={{
+            backgroundColor: "#002855",
+            borderBottom: "3px solid #FFC72C",
+          }}
+        >
+          <Download className="h-4 w-4" aria-hidden="true" />
+          <span>Export CSV ({filteredRows.length})</span>
+        </button>
+      </div>
+
+      {/* Summary Strip + Search */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-4 font-tech text-xs uppercase tracking-wider">
+          <span>
+            Total: <strong>{rows.length}</strong>
+          </span>
+          <span style={{ color: "var(--status-approved)" }}>
+            Complete: <strong>{completeCount}</strong>
+          </span>
+          <span style={{ color: "var(--status-pending)" }}>
+            On Track: <strong>{onTrackCount}</strong>
+          </span>
+        </div>
+
+        <div className="relative w-full sm:max-w-xs">
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2"
+            style={{ color: "var(--text-muted)" }}
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Filter members..."
+            aria-label="Filter progress matrix"
+            className="min-h-[44px] w-full border pl-10 pr-3 text-sm"
+            style={{
+              backgroundColor: "var(--bg-canvas)",
+              borderColor: "var(--border-rule)",
+            }}
+          />
+        </div>
+      </div>
+
+      {/* Chapter Progress Matrix Table */}
+      <div
+        className="overflow-x-auto border"
+        style={{ borderColor: "var(--border-rule)" }}
+      >
+        <table className="w-full text-left text-xs">
+          <thead
+            className="border-b font-tech uppercase tracking-wider"
+            style={{
+              borderColor: "var(--border-rule)",
+              backgroundColor: "var(--bg-surface)",
+              color: "var(--text-muted)",
+            }}
+          >
+            <tr>
+              <th className="px-4 py-3">Member</th>
+              <th className="px-4 py-3">Standing</th>
+              {categories.map((cat) => (
+                <th key={cat.id} className="px-4 py-3 whitespace-nowrap">
+                  <div>{cat.name}</div>
+                  <div className="text-[10px] font-normal">
+                    Target: {Number(cat.target_value)} {cat.unit}
+                  </div>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y" style={{ borderColor: "var(--border-rule)" }}>
+            {filteredRows.map((row) => (
+              <tr key={row.profile.id}>
+                <td className="px-4 py-3 whitespace-nowrap">
+                  <div className="font-semibold text-sm">
+                    {row.profile.full_name ||
+                      row.profile.uniqname ||
+                      row.profile.email}
+                  </div>
+                  <div
+                    className="font-tech text-[11px]"
+                    style={{ color: "var(--text-muted)" }}
+                  >
+                    {row.profile.email}
+                  </div>
+                </td>
+                <td className="px-4 py-3 whitespace-nowrap">
+                  {row.allComplete ? (
+                    <StatusLabel tone="approved" label="Complete" />
+                  ) : row.allProjectedComplete ? (
+                    <StatusLabel tone="pending" label="On Track" />
+                  ) : (
+                    <StatusLabel
+                      tone="neutral"
+                      label={`${row.completedCount}/${row.totalCategories}`}
+                    />
+                  )}
+                </td>
+                {row.categories.map((summary) => (
+                  <td
+                    key={summary.category.id}
+                    className="px-4 py-3 whitespace-nowrap"
+                  >
+                    {summary.category.unit === "checklist" ? (
+                      canEdit ? (
+                        <button
+                          type="button"
+                          disabled={isPending}
+                          onClick={() =>
+                            handleToggleCheck(
+                              summary.category.id,
+                              row.profile.id,
+                              !summary.manualChecked
+                            )
+                          }
+                          className="inline-flex min-h-[44px] items-center border px-3 font-tech text-xs font-bold uppercase disabled:opacity-50"
+                          style={{
+                            borderColor: summary.manualChecked
+                              ? "var(--status-approved)"
+                              : "var(--border-rule)",
+                            color: summary.manualChecked
+                              ? "var(--status-approved)"
+                              : "var(--text-muted)",
+                          }}
+                        >
+                          {summary.manualChecked ? "✓ Verified" : "Mark Done"}
+                        </button>
+                      ) : (
+                        <StatusLabel
+                          tone={summary.manualChecked ? "approved" : "neutral"}
+                          label={summary.manualChecked ? "Verified" : "Pending"}
+                        />
+                      )
+                    ) : (
+                      <div className="space-y-0.5 font-tech">
+                        <div
+                          className="font-bold"
+                          style={{
+                            color: summary.isComplete
+                              ? "var(--status-approved)"
+                              : "var(--text-primary)",
+                          }}
+                        >
+                          {summary.approved} / {summary.target}
+                        </div>
+                        {summary.projected > 0 && (
+                          <div
+                            className="text-[11px]"
+                            style={{ color: "var(--status-pending)" }}
+                          >
+                            +{summary.projected} signed up
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </td>
+                ))}
+              </tr>
+            ))}
+
+            {filteredRows.length === 0 && (
+              <tr>
+                <td
+                  colSpan={2 + categories.length}
+                  className="px-4 py-10 text-center text-sm"
+                  style={{ color: "var(--text-muted)" }}
+                >
+                  No members found in this track for {activeSemester.name}.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Award Ad-Hoc Officer Credit Form */}
+      {canEdit && rows.length > 0 && categories.length > 0 && (
+        <form
+          onSubmit={handleAwardAdhoc}
+          className="border p-5 space-y-4"
+          style={{
+            borderColor: "var(--border-rule)",
+            backgroundColor: "var(--bg-surface)",
+          }}
+        >
+          <input type="hidden" name="semester_id" value={activeSemester.id} />
+          <div className="flex items-center gap-2 font-tech text-xs font-bold uppercase tracking-wider">
+            <Award className="h-4 w-4" aria-hidden="true" />
+            <span>Award Ad-Hoc Officer Credit</span>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <select
+              name="profile_id"
+              required
+              className="min-h-[44px] border px-3 text-xs"
+              style={{
+                backgroundColor: "var(--bg-canvas)",
+                borderColor: "var(--border-rule)",
+              }}
+            >
+              <option value="">Select Member...</option>
+              {rows.map((r) => (
+                <option key={r.profile.id} value={r.profile.id}>
+                  {r.profile.full_name || r.profile.email}
+                </option>
+              ))}
+            </select>
+
+            <select
+              name="requirement_category_id"
+              required
+              className="min-h-[44px] border px-3 text-xs"
+              style={{
+                backgroundColor: "var(--bg-canvas)",
+                borderColor: "var(--border-rule)",
+              }}
+            >
+              <option value="">Select Category...</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+
+            <input
+              name="credits"
+              type="number"
+              step="0.25"
+              required
+              defaultValue="1"
+              placeholder="Credits"
+              className="min-h-[44px] border px-3 font-tech text-sm"
+              style={{
+                backgroundColor: "var(--bg-canvas)",
+                borderColor: "var(--border-rule)",
+              }}
+            />
+
+            <input
+              name="reason"
+              type="text"
+              required
+              placeholder="Reason (e.g., Outside outreach)"
+              className="min-h-[44px] border px-3 text-sm lg:col-span-2"
+              style={{
+                backgroundColor: "var(--bg-canvas)",
+                borderColor: "var(--border-rule)",
+              }}
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={isPending}
+            className="inline-flex min-h-[44px] items-center px-5 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
+            style={{
+              backgroundColor: "#002855",
+              borderBottom: "3px solid #FFC72C",
+            }}
+          >
+            Award Ad-Hoc Credit
+          </button>
+        </form>
+      )}
+    </div>
+  );
+}

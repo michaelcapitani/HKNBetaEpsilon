@@ -42,14 +42,18 @@ export default async function AdminEventsPage() {
       supabase
         .from("semesters")
         .select("id, name, is_active")
-        .order("start_date", { ascending: false }),
+        .order("starts_on", { ascending: false }),
       supabase
         .from("requirement_categories")
-        .select("id, name, audience")
+        .select("id, name, track")
         .order("sort_order", { ascending: true }),
     ]);
     semesters = semRows ?? [];
-    categories = catRows ?? [];
+    categories = (catRows ?? []).map((c) => ({
+      id: c.id,
+      name: c.name,
+      audience: c.track,
+    }));
   }
 
   return (

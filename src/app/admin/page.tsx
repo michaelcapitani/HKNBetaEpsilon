@@ -6,6 +6,7 @@ import {
   canCreateEvents,
   canEditSiteContent,
   canManageMembers,
+  canManageProgress,
   canViewRoster,
 } from "@/lib/auth/policy";
 import { HairlineSection, ResponsiveLedger } from "@/components/ui/hairline-section";
@@ -41,6 +42,7 @@ export default async function AdminOverviewPage() {
   const canEditMembers = canManageMembers(profile);
   const canSeeRoster = canViewRoster(profile);
   const canManageEvents = canCreateEvents(profile);
+  const canEditProgress = canManageProgress(profile);
 
   return (
     <div>
@@ -188,12 +190,48 @@ export default async function AdminOverviewPage() {
               accentTone: "blue",
             },
             {
-              id: "phase-4",
-              primary: "Semesters, Requirement Rules & Chapter Progress Matrix",
-              secondary: "Scheduled for Phase 4 (/admin/semesters · /admin/progress)",
-              meta: "Phase 4",
-              status: <StatusLabel tone="pending" label="Upcoming" />,
-              accentTone: "gold",
+              id: "phase-4-semesters",
+              primary: (
+                <Link
+                  href="/admin/semesters"
+                  className="hover:underline"
+                  style={{ color: "var(--brand-ieee-blue)" }}
+                >
+                  Semesters & Requirement Rules
+                </Link>
+              ),
+              secondary:
+                "Configure active semesters and Electee / Active Member hour, event, point, and checklist rules",
+              meta: "/admin/semesters",
+              status: (
+                <StatusLabel
+                  tone={canEditProgress || canEdit ? "approved" : "neutral"}
+                  label={canEditProgress || canEdit ? "Live · Edit" : "Read Only"}
+                />
+              ),
+              accentTone: "blue",
+            },
+            {
+              id: "phase-4-progress",
+              primary: (
+                <Link
+                  href="/admin/progress"
+                  className="hover:underline"
+                  style={{ color: "var(--brand-ieee-blue)" }}
+                >
+                  Chapter Progress Matrix & CSV Export
+                </Link>
+              ),
+              secondary:
+                "Track dual-stage Approved + Projected standings, toggle manual checklists, award ad-hoc credits, and export CSV",
+              meta: "/admin/progress",
+              status: (
+                <StatusLabel
+                  tone={canEditProgress ? "approved" : canSeeRoster ? "neutral" : "pending"}
+                  label={canEditProgress ? "Live · Edit" : canSeeRoster ? "Read Only" : "Restricted"}
+                />
+              ),
+              accentTone: "blue",
             },
           ]}
         />

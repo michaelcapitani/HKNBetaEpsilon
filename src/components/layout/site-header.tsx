@@ -7,7 +7,7 @@ import { Menu, X } from "lucide-react";
 import { ChapterLockup } from "@/components/ui/chapter-lockup";
 import { ThemeToggle } from "./theme-toggle";
 import type { UserProfile } from "@/lib/auth/policy";
-import { canAccessAdminConsole } from "@/lib/auth/policy";
+import { canAccessAdminConsole, isHknMember } from "@/lib/auth/policy";
 
 interface SiteHeaderProps {
   profile: UserProfile | null;
@@ -25,6 +25,7 @@ export function SiteHeader({ profile }: SiteHeaderProps) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const showAdmin = canAccessAdminConsole(profile);
+  const showProgress = isHknMember(profile);
 
   React.useEffect(() => {
     setMobileOpen(false);
@@ -91,6 +92,22 @@ export function SiteHeader({ profile }: SiteHeaderProps) {
               }}
             >
               Directory
+            </Link>
+          )}
+          {showProgress && (
+            <Link
+              href="/progress"
+              className="inline-flex h-full items-center border-b-2 transition-colors hover:opacity-80"
+              style={{
+                borderColor: pathname.startsWith("/progress")
+                  ? "var(--brand-gold)"
+                  : "transparent",
+                color: pathname.startsWith("/progress")
+                  ? "var(--text-primary)"
+                  : "var(--text-muted)",
+              }}
+            >
+              Progress
             </Link>
           )}
           {showAdmin && (
@@ -220,6 +237,19 @@ export function SiteHeader({ profile }: SiteHeaderProps) {
                     →
                   </span>
                 </Link>
+                {showProgress && (
+                  <Link
+                    href="/progress"
+                    onClick={() => setMobileOpen(false)}
+                    className="flex min-h-[48px] items-center justify-between px-4 sm:px-6"
+                    style={{ borderColor: "var(--border-rule)" }}
+                  >
+                    <span>My Progress</span>
+                    <span style={{ color: "var(--brand-ieee-blue)" }} aria-hidden="true">
+                      →
+                    </span>
+                  </Link>
+                )}
                 <Link
                   href="/profile"
                   onClick={() => setMobileOpen(false)}
