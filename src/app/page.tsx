@@ -1,340 +1,414 @@
 import Link from "next/link";
+import { Award, BookOpen, Building2, Coffee, GraduationCap } from "lucide-react";
 import { TripleDiamondBackdrop } from "@/components/ui/triple-diamond";
-import { CapacityBar } from "@/components/ui/capacity-bar";
+import { HairlineSection, ResponsiveLedger } from "@/components/ui/hairline-section";
+import { StatusLabel } from "@/components/ui/status-label";
+import { MarkdownContent } from "@/components/ui/markdown-content";
+import {
+  getActiveSemester,
+  getChapterAwards,
+  getImpactMetrics,
+  getSiteContentMap,
+  getSponsors,
+} from "@/lib/cms/queries";
 
-const LEGACY_STATS = [
-  { value: "1941", label: "Chapter Founded", tone: "default" as const },
-  { value: "180+", label: "Active Members", tone: "default" as const },
-  { value: "1,200+", label: "Annual Service Hours", tone: "blue" as const },
-  { value: "20+", label: "Corporate Partners", tone: "gold" as const },
-];
+export const dynamic = "force-dynamic";
 
-const CAMPUS_SERVICES = [
-  {
-    title: "200/300-Level EECS Tutoring",
-    action: "Services →",
-    description:
-      "Weekly drop-in help sessions and exam reviews across core digital logic, circuits, and software courses.",
-  },
-  {
-    title: "dB Cafe (2306 EECS)",
-    action: "Hours →",
-    description:
-      "Student-operated study lounge and cafe fostering community and late-night collaboration across EE, CE, and CS.",
-  },
-  {
-    title: "Corporate & IEEE Recruiting",
-    action: "Partner →",
-    description:
-      "Tech talks, sponsorship tiers, and expiring recruiter links to our opt-in Member Résumé Book.",
-  },
-];
+export default async function HomePage() {
+  const [content, metrics, awards, sponsors, activeSemester] = await Promise.all([
+    getSiteContentMap(["home_hero", "home_about", "home_pillars"]),
+    getImpactMetrics(),
+    getChapterAwards(),
+    getSponsors(),
+    getActiveSemester(),
+  ]);
 
-const SAMPLE_EVENTS = [
-  {
-    month: "DEC",
-    day: "05",
-    title: "EECS 270 / 280 Exam Review Night",
-    meta: "1670 Beyster · Service · 2.0 hrs · 2 Shifts",
-    filled: 7,
-    capacity: 10,
-    readout: "7 / 10 FILLED",
-  },
-  {
-    month: "DEC",
-    day: "08",
-    title: "Silicon Architecture Tech Talk",
-    meta: "1303 EECS · Professional · Open to @umich.edu",
-    filled: 34,
-    capacity: 60,
-    readout: "34 / 60 RSVP",
-  },
-  {
-    month: "DEC",
-    day: "10",
-    title: "End-of-Semester Board Game Social",
-    meta: "dB Cafe (2306 EECS) · Social · 1.0 credit",
-    filled: 18,
-    capacity: 20,
-    readout: "18 / 20 RSVP",
-  },
-];
+  const hero = content.home_hero;
+  const about = content.home_about;
+  const pillars = content.home_pillars;
 
-export default function HomePage() {
   return (
     <div>
-      {/* Full-Bleed IEEE-HKN Navy Hero Band */}
+      {/* Full-Bleed IEEE-HKN Navy Architectural Hero */}
       <section className="relative overflow-hidden bg-[#002855] text-white">
-        <TripleDiamondBackdrop
-          onNavy
-          className="absolute -bottom-8 -right-6 h-72 w-96"
-        />
+        <div className="pointer-events-none absolute -right-16 top-1/2 -translate-y-1/2 hidden sm:block">
+          <TripleDiamondBackdrop
+            onNavy={true}
+            className="h-[340px] w-[340px]"
+          />
+        </div>
 
-        <div className="relative z-10 mx-auto grid max-w-6xl grid-cols-1 items-end gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-12 lg:px-8">
-          <div className="space-y-5 lg:col-span-8">
-            <div className="font-tech text-xs font-semibold uppercase tracking-widest text-[#FFC72C]">
-              Beta Epsilon Chapter · University of Michigan EECS · Est. 1941
+        <div className="relative mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
+          <div className="max-w-2xl space-y-6">
+            <div className="inline-flex items-center gap-2 border-l-4 border-[#FFC72C] pl-3 font-tech text-xs font-semibold uppercase tracking-widest text-[#FFC72C]">
+              {hero?.eyebrow || "University of Michigan · Est. 1941"} · {activeSemester.name}
             </div>
 
-            <h1 className="font-editorial text-3xl font-normal leading-tight text-white sm:text-5xl">
-              Excellence in Scholarship, Character &amp; Attitude.
+            <h1 className="font-editorial text-3xl font-normal leading-tight tracking-tight text-white sm:text-5xl">
+              {hero?.title || "IEEE-Eta Kappa Nu · Beta Epsilon Chapter"}
             </h1>
 
-            <p className="max-w-2xl text-sm leading-relaxed text-[#CBD5E1] sm:text-base">
-              The Beta Epsilon Chapter of{" "}
-              <strong className="font-semibold text-white">
-                IEEE-Eta Kappa Nu (IEEE-HKN)
-              </strong>{" "}
-              recognizes Michigan EECS students for superior scholarship,
-              character, and attitude—serving campus through peer tutoring, dB
-              Cafe, technical outreach, and corporate partnerships.
-            </p>
+            <div className="text-sm sm:text-base leading-relaxed text-slate-200">
+              <MarkdownContent
+                source={
+                  hero?.body_md ||
+                  "The Beta Epsilon Chapter of **IEEE-Eta Kappa Nu (IEEE-HKN)** recognizes scholarship, character, and attitude among Electrical Engineering, Computer Engineering, and Computer Science students at the University of Michigan."
+                }
+                className="[&_p]:text-slate-200 [&_strong]:text-white"
+              />
+            </div>
 
-            <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:flex-wrap sm:items-center">
-              <a
-                href="#requirements"
-                className="inline-flex min-h-[44px] items-center justify-center bg-[#FFC72C] px-5 font-ui text-xs font-bold uppercase tracking-wider text-[#002855] transition-opacity hover:opacity-90"
-              >
-                Membership Requirements
-              </a>
-              <a
-                href="#events"
-                className="inline-flex min-h-[44px] items-center justify-center border border-white/55 px-5 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-white/10"
-              >
-                Chapter Calendar →
-              </a>
+            <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:flex-wrap">
               <Link
-                href="/login"
-                className="inline-flex min-h-[44px] items-center justify-center px-2 font-ui text-xs font-semibold uppercase tracking-wider text-[#FFC72C] underline underline-offset-4 hover:text-white"
+                href="/requirements"
+                className="inline-flex min-h-[48px] items-center justify-center bg-[#FFC72C] px-6 font-ui text-xs font-bold uppercase tracking-wider text-[#002855] transition-opacity hover:opacity-90"
               >
-                Member Sign In
+                Explore Requirements →
               </Link>
-            </div>
-          </div>
-
-          <div className="hidden space-y-4 border-l border-white/25 pl-6 lg:col-span-4 lg:block">
-            <div className="ieee-wedge-corner-br flex aspect-[4/3] w-full flex-col justify-between border border-white/20 bg-[#001B3A] p-4">
-              <span className="font-tech text-xs font-semibold uppercase tracking-wider text-[#FFC72C]">
-                Chapter Media · Phase 1
-              </span>
-              <p className="text-xs leading-snug text-[#CBD5E1]">
-                Original Beta Epsilon chapter photography + official full-color
-                IEEE-HKN Crest uploaded via the Admin CMS.
-              </p>
-            </div>
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-ui font-semibold text-white">
-                IEEE-HKN Outstanding Chapter
-              </span>
-              <span className="bg-[#BA0C2F] px-2 py-0.5 font-tech font-bold text-white">
-                2026
-              </span>
+              <Link
+                href="/services"
+                className="inline-flex min-h-[48px] items-center justify-center border border-white/40 px-6 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-white/10"
+              >
+                Student Services
+              </Link>
+              <Link
+                href="/companies"
+                className="inline-flex min-h-[48px] items-center justify-center border border-[#44C8F5]/60 px-6 font-ui text-xs font-bold uppercase tracking-wider text-[#44C8F5] transition-colors hover:bg-[#44C8F5]/10"
+              >
+                Partner With Us
+              </Link>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Quantified Legacy Strip (4-col desktop, 2x2 mobile) */}
+      {/* Legacy & Impact 4-Column (2x2 Mobile) Strip */}
       <section
+        aria-label="Chapter impact metrics"
         className="border-b"
         style={{
+          backgroundColor: "var(--bg-surface)",
           borderColor: "var(--border-rule)",
-          backgroundColor: "var(--bg-canvas)",
         }}
       >
-        <div className="mx-auto grid max-w-6xl grid-cols-2 px-4 sm:grid-cols-4 sm:px-6 lg:px-8">
-          {LEGACY_STATS.map((stat, idx) => (
+        <div className="mx-auto grid max-w-6xl grid-cols-2 divide-x divide-y md:grid-cols-4 md:divide-y-0" style={{ borderColor: "var(--border-rule)" }}>
+          {metrics.slice(0, 4).map((metric) => (
             <div
-              key={stat.label}
-              className={`py-5 ${
-                idx < 2 ? "border-b sm:border-b-0" : ""
-              } ${idx % 2 === 0 ? "border-r pr-4" : "pl-4 sm:px-6"} ${
-                idx === 1 ? "sm:border-r" : ""
-              } ${idx === 3 ? "sm:pl-6" : ""}`}
+              key={metric.id}
+              className="px-4 py-6 sm:px-6"
               style={{ borderColor: "var(--border-rule)" }}
             >
               <div
-                className="font-tech text-2xl font-bold sm:text-3xl"
-                style={{
-                  color:
-                    stat.tone === "blue"
-                      ? "var(--brand-ieee-blue)"
-                      : stat.tone === "gold"
-                        ? "var(--brand-gold-ink)"
-                        : "var(--text-primary)",
-                }}
+                className="font-tech text-2xl font-bold tabular-nums sm:text-3xl"
+                style={{ color: "var(--brand-ieee-blue)" }}
               >
-                {stat.value}
+                {metric.value}
               </div>
-              <div
-                className="mt-1 font-ui text-xs font-semibold uppercase tracking-wider"
-                style={{ color: "var(--text-muted)" }}
-              >
-                {stat.label}
+              <div className="mt-1 font-ui text-xs font-bold uppercase tracking-wider">
+                {metric.label}
               </div>
+              {metric.detail && (
+                <div
+                  className="mt-0.5 text-xs"
+                  style={{ color: "var(--text-muted)" }}
+                >
+                  {metric.detail}
+                </div>
+              )}
             </div>
           ))}
         </div>
       </section>
 
-      {/* Two-Column Editorial Section: Campus Services & Upcoming Events */}
-      <section
-        id="requirements"
-        className="border-b"
-        style={{
-          borderColor: "var(--border-rule)",
-          backgroundColor: "var(--bg-canvas)",
-        }}
+      {/* Who We Are + Three Pillars + IEEE-HKN Awards */}
+      <HairlineSection
+        eyebrow={about?.eyebrow || "Who We Are"}
+        title={about?.title || "Scholarship, Character, and Attitude in Michigan EECS"}
+        action={
+          <Link
+            href="/leadership"
+            className="inline-flex min-h-[44px] items-center font-tech text-xs font-semibold uppercase tracking-wider hover:underline"
+            style={{ color: "var(--brand-ieee-blue)" }}
+          >
+            Meet Chapter Leadership →
+          </Link>
+        }
       >
-        <div className="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:px-8">
-          {/* Left Column: Campus Impact */}
-          <div className="space-y-5 lg:col-span-5">
-            <div>
-              <div
-                className="font-tech text-xs font-bold uppercase tracking-widest"
-                style={{ color: "var(--brand-scarlet)" }}
-              >
-                Campus Impact
-              </div>
-              <h2 className="mt-1 font-editorial text-2xl font-normal sm:text-3xl">
-                Serving Michigan EECS
-              </h2>
-            </div>
-
+        <div className="grid gap-8 lg:grid-cols-12">
+          <div className="space-y-6 lg:col-span-7">
+            <MarkdownContent source={about?.body_md || ""} />
             <div
-              className="divide-y border-b border-t"
+              className="border-t pt-6"
               style={{ borderColor: "var(--border-rule)" }}
             >
-              {CAMPUS_SERVICES.map((svc) => (
-                <div
-                  key={svc.title}
-                  className="space-y-1.5 py-4"
-                  style={{ borderColor: "var(--border-rule)" }}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-ui text-sm font-bold sm:text-base">
-                      {svc.title}
-                    </h3>
-                    <span
-                      className="font-tech text-xs font-semibold uppercase"
-                      style={{ color: "var(--brand-ieee-blue)" }}
-                    >
-                      {svc.action}
-                    </span>
-                  </div>
-                  <p
-                    className="text-sm leading-relaxed"
-                    style={{ color: "var(--text-secondary)" }}
-                  >
-                    {svc.description}
-                  </p>
-                </div>
-              ))}
+              <h3 className="mb-3 font-ui text-xs font-bold uppercase tracking-widest" style={{ color: "var(--brand-ieee-blue)" }}>
+                {pillars?.title || "Three Pillars of IEEE-HKN"}
+              </h3>
+              <MarkdownContent source={pillars?.body_md || ""} />
             </div>
           </div>
 
-          {/* Right Column: Upcoming Multi-Shift Schedule Preview */}
-          <div id="events" className="space-y-5 lg:col-span-7">
-            <div className="flex flex-wrap items-end justify-between gap-2">
-              <div>
-                <div
-                  className="font-tech text-xs font-bold uppercase tracking-widest"
-                  style={{ color: "var(--brand-ieee-blue)" }}
-                >
-                  Upcoming Schedule
-                </div>
-                <h2 className="mt-1 font-editorial text-2xl font-normal sm:text-3xl">
-                  Next Chapter Events
-                </h2>
-              </div>
-              <span
-                className="font-tech text-xs font-bold uppercase tracking-wider"
-                style={{ color: "var(--text-muted)" }}
-              >
-                Live Events · Phase 3
-              </span>
-            </div>
-
+          <div className="space-y-4 lg:col-span-5">
             <div
-              className="divide-y border-b border-t"
-              style={{ borderColor: "var(--border-rule)" }}
+              className="border p-5 space-y-4"
+              style={{
+                borderColor: "var(--border-rule)",
+                borderTop: "3px solid #002855",
+                backgroundColor: "var(--bg-surface)",
+              }}
             >
-              {SAMPLE_EVENTS.map((ev) => (
-                <div
-                  key={ev.title}
-                  className="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center"
-                  style={{ borderColor: "var(--border-rule)" }}
-                >
-                  <div className="flex items-start gap-4">
-                    <div className="w-11 shrink-0">
-                      <div
-                        className="font-tech text-xs font-bold uppercase"
+              <div className="flex items-center justify-between">
+                <span className="font-tech text-xs font-bold uppercase tracking-widest" style={{ color: "var(--status-pending)" }}>
+                  IEEE-HKN Honors
+                </span>
+                <Award className="h-4 w-4" style={{ color: "var(--status-pending)" }} aria-hidden={true} />
+              </div>
+
+              <div className="divide-y" style={{ borderColor: "var(--border-rule)" }}>
+                {awards.map((award) => (
+                  <div
+                    key={award.id}
+                    className="py-3 first:pt-0 last:pb-0 space-y-1"
+                    style={{ borderColor: "var(--border-rule)" }}
+                  >
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="font-ui text-sm font-bold">{award.title}</span>
+                      <span
+                        className="font-tech text-xs font-semibold tabular-nums shrink-0"
                         style={{ color: "var(--brand-ieee-blue)" }}
                       >
-                        {ev.month}
-                      </div>
-                      <div className="font-tech text-xl font-bold leading-none">
-                        {ev.day}
-                      </div>
+                        {award.award_year}
+                      </span>
                     </div>
-                    <div className="space-y-0.5">
-                      <h3 className="font-ui text-sm font-bold sm:text-base">
-                        {ev.title}
-                      </h3>
-                      <p
-                        className="text-xs sm:text-sm"
-                        style={{ color: "var(--text-muted)" }}
-                      >
-                        {ev.meta}
-                      </p>
-                    </div>
+                    <p className="text-xs leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                      {award.description}
+                    </p>
                   </div>
-
-                  <CapacityBar
-                    filled={ev.filled}
-                    capacity={ev.capacity}
-                    label={ev.readout}
-                    className="w-full sm:w-32 shrink-0"
-                  />
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           </div>
         </div>
-      </section>
+      </HairlineSection>
 
-      {/* Corporate Partnerships Band */}
-      <section
-        id="companies"
-        style={{ backgroundColor: "var(--bg-surface)" }}
+      {/* Serving Michigan EECS — Student Services */}
+      <HairlineSection
+        eyebrow="Student Services"
+        eyebrowTone="blue"
+        title="Academic Support & North Campus Community"
+        action={
+          <Link
+            href="/services"
+            className="inline-flex min-h-[44px] items-center font-tech text-xs font-semibold uppercase tracking-wider hover:underline"
+            style={{ color: "var(--brand-ieee-blue)" }}
+          >
+            All Student Services →
+          </Link>
+        }
       >
-        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-4 py-10 sm:flex-row sm:items-center sm:px-6 lg:px-8">
-          <div className="max-w-xl space-y-1.5">
-            <div
-              className="font-tech text-xs font-bold uppercase tracking-widest"
+        <div
+          className="grid divide-y border md:grid-cols-3 md:divide-x md:divide-y-0"
+          style={{ borderColor: "var(--border-rule)" }}
+        >
+          <div className="p-6 space-y-3" style={{ borderColor: "var(--border-rule)" }}>
+            <BookOpen className="h-5 w-5" style={{ color: "var(--brand-ieee-blue)" }} aria-hidden={true} />
+            <h3 className="font-editorial text-xl">EECS Peer Tutoring</h3>
+            <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+              Free drop-in tutoring in the EECS Building across core EE, CE, and CS courses staffed by Beta Epsilon scholars.
+            </p>
+            <Link
+              href="/services#tutoring"
+              className="inline-flex min-h-[44px] items-center font-tech text-xs font-semibold uppercase tracking-wider"
               style={{ color: "var(--brand-ieee-blue)" }}
             >
-              Corporate &amp; Recruiting Partners
-            </div>
-            <h2 className="font-editorial text-2xl font-normal">
-              Connect With Top Michigan EECS Talent
-            </h2>
-            <p
-              className="text-sm leading-relaxed"
-              style={{ color: "var(--text-secondary)" }}
-            >
-              Sponsor a technical workshop, host an info session, or request an
-              expiring recruiter link to our opt-in Member Résumé Book.
-            </p>
+              Tutoring Details →
+            </Link>
           </div>
 
-          <a
-            href="mailto:hkn-officers@umich.edu?subject=IEEE-HKN%20Beta%20Epsilon%20Corporate%20Partnership"
-            className="inline-flex min-h-[44px] w-full items-center justify-center bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-[#FFC72C] transition-opacity hover:opacity-90 sm:w-auto"
-            style={{ borderLeft: "4px solid #FFC72C" }}
+          <div className="p-6 space-y-3" style={{ borderColor: "var(--border-rule)" }}>
+            <Coffee className="h-5 w-5" style={{ color: "var(--status-pending)" }} aria-hidden={true} />
+            <h3 className="font-editorial text-xl">The dB Cafe</h3>
+            <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+              Student-run coffee and snack lounge in the EECS Building funding chapter outreach and academic services.
+            </p>
+            <Link
+              href="/services#db-cafe"
+              className="inline-flex min-h-[44px] items-center font-tech text-xs font-semibold uppercase tracking-wider"
+              style={{ color: "var(--brand-ieee-blue)" }}
+            >
+              Hours & Menu Info →
+            </Link>
+          </div>
+
+          <div className="p-6 space-y-3" style={{ borderColor: "var(--border-rule)" }}>
+            <GraduationCap className="h-5 w-5" style={{ color: "var(--brand-scarlet)" }} aria-hidden={true} />
+            <h3 className="font-editorial text-xl">Exam Reviews & Bylaws</h3>
+            <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+              Pre-exam review sessions for foundational EECS classes plus transparent chapter governance documentation.
+            </p>
+            <Link
+              href="/services#bylaws"
+              className="inline-flex min-h-[44px] items-center font-tech text-xs font-semibold uppercase tracking-wider"
+              style={{ color: "var(--brand-ieee-blue)" }}
+            >
+              Resources & Bylaws →
+            </Link>
+          </div>
+        </div>
+      </HairlineSection>
+
+      {/* Upcoming Schedule Preview (Wired to live Events in Phase 3) */}
+      <HairlineSection
+        id="events"
+        eyebrow={`${activeSemester.name} Schedule`}
+        eyebrowTone="gold"
+        title="Chapter Events & Electee Milestones"
+        action={
+          <Link
+            href="/requirements/electing"
+            className="inline-flex min-h-[44px] items-center font-tech text-xs font-semibold uppercase tracking-wider hover:underline"
+            style={{ color: "var(--brand-ieee-blue)" }}
           >
-            Partner With Beta Epsilon →
-          </a>
+            View Semester Requirements →
+          </Link>
+        }
+      >
+        <ResponsiveLedger
+          rows={[
+            {
+              id: "milestone-info",
+              primary: "Electee Information Session",
+              secondary: "Overview of Beta Epsilon requirements, dB Cafe, and service shifts",
+              meta: "EECS Building · Early Term",
+              status: <StatusLabel tone="approved" label="Open to Invitees" />,
+              accentTone: "blue",
+            },
+            {
+              id: "milestone-tutoring",
+              primary: "Weekly EECS Peer Tutoring & Review Blocks",
+              secondary: "EECS 203, 215, 216, 270, 280, 281, 311, 312, 370",
+              meta: "EECS Building · Weekly",
+              status: <StatusLabel tone="approved" label="Drop-In" />,
+              accentTone: "blue",
+            },
+            {
+              id: "milestone-corporate",
+              primary: "Corporate Tech Talks & Recruiting Mixers",
+              secondary: "Engineering deep dives hosted with industry partners",
+              meta: "North Campus · See Portal",
+              status: <StatusLabel tone="pending" label="Live RSVP in Phase 3" />,
+              accentTone: "gold",
+            },
+          ]}
+        />
+      </HairlineSection>
+
+      {/* For Students / For Companies Split Band + Sponsor Preview */}
+      <section
+        id="companies"
+        className="border-t"
+        style={{
+          backgroundColor: "var(--bg-surface)",
+          borderColor: "var(--border-rule)",
+        }}
+      >
+        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8 space-y-10">
+          <div className="grid gap-6 md:grid-cols-2">
+            <div
+              className="border p-6 space-y-4"
+              style={{
+                borderColor: "var(--border-rule)",
+                backgroundColor: "var(--bg-canvas)",
+                borderTop: "3px solid #00629B",
+              }}
+            >
+              <div className="font-tech text-xs font-bold uppercase tracking-widest" style={{ color: "var(--brand-ieee-blue)" }}>
+                For Michigan EECS Students
+              </div>
+              <h2 className="font-editorial text-2xl">Invited to Elect?</h2>
+              <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                Review invitation criteria, {activeSemester.name} electing credit targets, and active member standing requirements.
+              </p>
+              <div className="flex flex-wrap gap-3 pt-1">
+                <Link
+                  href="/requirements/invitation"
+                  className="inline-flex min-h-[44px] items-center bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white"
+                  style={{ borderBottom: "3px solid #FFC72C" }}
+                >
+                  Invitation & Electing Guide →
+                </Link>
+              </div>
+            </div>
+
+            <div
+              className="border p-6 space-y-4"
+              style={{
+                borderColor: "var(--border-rule)",
+                backgroundColor: "var(--bg-canvas)",
+                borderTop: "3px solid #FFC72C",
+              }}
+            >
+              <div className="flex items-center justify-between">
+                <span className="font-tech text-xs font-bold uppercase tracking-widest" style={{ color: "var(--status-pending)" }}>
+                  For Corporate Partners
+                </span>
+                <Building2 className="h-4 w-4" style={{ color: "var(--status-pending)" }} aria-hidden={true} />
+              </div>
+              <h2 className="font-editorial text-2xl">Recruit & Sponsor Beta Epsilon</h2>
+              <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                Host engineering tech talks, sponsor student services, and access our opt-in chapter Résumé Book.
+              </p>
+              <div className="flex flex-wrap gap-3 pt-1">
+                <Link
+                  href="/companies"
+                  className="inline-flex min-h-[44px] items-center border px-5 font-ui text-xs font-bold uppercase tracking-wider hover:opacity-80"
+                  style={{
+                    borderColor: "var(--brand-ieee-blue)",
+                    color: "var(--brand-ieee-blue)",
+                  }}
+                >
+                  Corporate Partnership Info →
+                </Link>
+              </div>
+            </div>
+          </div>
+
+          {sponsors.length > 0 && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="font-tech text-xs font-bold uppercase tracking-widest" style={{ color: "var(--text-muted)" }}>
+                  Chapter Sponsors & Partners
+                </span>
+                <Link
+                  href="/companies#sponsors"
+                  className="font-tech text-xs font-semibold uppercase tracking-wider hover:underline"
+                  style={{ color: "var(--brand-ieee-blue)" }}
+                >
+                  View Sponsor Wall →
+                </Link>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-3">
+                {sponsors.slice(0, 6).map((sponsor) => (
+                  <div
+                    key={sponsor.id}
+                    className="flex items-center justify-between border px-4 py-3"
+                    style={{
+                      borderColor: "var(--border-rule)",
+                      backgroundColor: "var(--bg-canvas)",
+                    }}
+                  >
+                    <span className="font-ui text-sm font-semibold">{sponsor.name}</span>
+                    <span
+                      className="font-tech text-xs uppercase tracking-wider"
+                      style={{ color: "var(--status-pending)" }}
+                    >
+                      {sponsor.tier}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </section>
     </div>

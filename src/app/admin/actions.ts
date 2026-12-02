@@ -1,0 +1,284 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { createServerSupabaseClient, getCurrentProfile } from "@/lib/supabase/server";
+import { canEditSiteContent } from "@/lib/auth/policy";
+import type {
+  ContentSectionGroup,
+  LeadershipGroup,
+  SponsorTier,
+} from "@/lib/cms/types";
+
+export interface ActionResult<T = undefined> {
+  ok: boolean;
+  message: string;
+  data?: T;
+}
+
+const ALLOWED_IMAGE_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/svg+xml",
+]);
+const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+
+async function requireContentEditor() {
+  const profile = await getCurrentProfile();
+  if (!profile || !canEditSiteContent(profile)) {
+    return { error: "Admin or Content Editor permission required.", profile: null };
+  }
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) {
+    return { error: "Supabase client is not configured.", profile: null };
+  }
+  return { error: null, profile, supabase };
+}
+
+function revalidatePublicSite() {
+  revalidatePath("/");
+  revalidatePath("/services");
+  revalidatePath("/requirements");
+  revalidatePath("/requirements/invitation");
+  revalidatePath("/requirements/electing");
+  revalidatePath("/requirements/active-member");
+  revalidatePath("/leadership");
+  revalidatePath("/companies");
+  revalidatePath("/admin/content");
+  revalidatePath("/admin/leadership");
+  revalidatePath("/admin/sponsors");
+}
+
+export async function saveSiteContentAction(input: {
+  slug: string;
+  title: string;
+  section_group: ContentSectionGroup;
+  eyebrow: string;
+  body_md: string;
+}): Promise<ActionResult> {
+  const auth = await requireContentEditor();
+  if (auth.error || !auth.supabase || !auth.profile) {
+    return { ok: false, message: auth.error ?? "Unauthorized" };
+  }
+
+  const slug = input.slug.trim();
+  const title = input.title.trim();
+  if (!slug || !title) {
+    return { ok: false, message: "Slug and title are required." };
+  }
+
+  const { error } = await auth.supabase.from("site_content").upsert(
+    {
+      slug,
+      title,
+      section_group: input.section_group,
+      eyebrow: input.eyebrow.trim(),
+      body_md: input.body_md,
+      updated_by: auth.profile.id,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "slug" }
+  );
+
+  if (error) {
+    return {
+      ok: false,
+      message: `Save failed: ${error.message}. Ensure the Phase 1 SQL migration has been applied.`,
+    };
+  }
+
+  revalidatePublicSite();
+  return { ok: true, message: `Saved "${title}" (${slug}).` };
+}
+
+export async function upsertLeadershipAction(input: {
+  id?: string;
+  full_name: string;
+  role_title: string;
+  role_group: LeadershipGroup;
+  role_description: string;
+  email: string;
+  photo_url: string;
+  sort_order: number;
+  is_active: boolean;
+}): Promise<ActionResult> {
+  const auth = await requireContentEditor();
+  if (auth.error || !auth.supabase) {
+    return { ok: false, message: auth.error ?? "Unauthorized" };
+  }
+
+  const full_name = input.full_name.trim();
+  const role_title = input.role_title.trim();
+  if (!full_name || !role_title) {
+    return { ok: false, message: "Full name and role title are required." };
+  }
+
+  const payload = {
+    full_name,
+    role_title,
+    role_group: input.role_group,
+    role_description: input.role_description.trim(),
+    email: input.email.trim() || null,
+    photo_url: input.photo_url.trim() || null,
+    sort_order: Number.isFinite(input.sort_order) ? input.sort_order : 0,
+    is_active: Boolean(input.is_active),
+    updated_at: new Date().toISOString(),
+  };
+
+  const isExistingUuid =
+    input.id &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      input.id
+    );
+
+  const query = isExistingUuid
+    ? auth.supabase.from("leadership_entries").update(payload).eq("id", input.id!)
+    : auth.supabase.from("leadership_entries").insert(payload);
+
+  const { error } = await query;
+  if (error) {
+    return {
+      ok: false,
+      message: `Could not save leadership entry: ${error.message}`,
+    };
+  }
+
+  revalidatePublicSite();
+  return { ok: true, message: `Saved ${full_name} (${role_title}).` };
+}
+
+export async function deleteLeadershipAction(id: string): Promise<ActionResult> {
+  const auth = await requireContentEditor();
+  if (auth.error || !auth.supabase) {
+    return { ok: false, message: auth.error ?? "Unauthorized" };
+  }
+
+  const { error } = await auth.supabase
+    .from("leadership_entries")
+    .delete()
+    .eq("id", id);
+
+  if (error) {
+    return { ok: false, message: `Delete failed: ${error.message}` };
+  }
+
+  revalidatePublicSite();
+  return { ok: true, message: "Leadership entry removed." };
+}
+
+export async function upsertSponsorAction(input: {
+  id?: string;
+  name: string;
+  tier: SponsorTier;
+  logo_url: string;
+  website_url: string;
+  description: string;
+  sort_order: number;
+  is_active: boolean;
+}): Promise<ActionResult> {
+  const auth = await requireContentEditor();
+  if (auth.error || !auth.supabase) {
+    return { ok: false, message: auth.error ?? "Unauthorized" };
+  }
+
+  const name = input.name.trim();
+  if (!name) {
+    return { ok: false, message: "Sponsor name is required." };
+  }
+
+  const payload = {
+    name,
+    tier: input.tier,
+    logo_url: input.logo_url.trim() || null,
+    website_url: input.website_url.trim() || null,
+    description: input.description.trim(),
+    sort_order: Number.isFinite(input.sort_order) ? input.sort_order : 0,
+    is_active: Boolean(input.is_active),
+    updated_at: new Date().toISOString(),
+  };
+
+  const isExistingUuid =
+    input.id &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      input.id
+    );
+
+  const query = isExistingUuid
+    ? auth.supabase.from("sponsors").update(payload).eq("id", input.id!)
+    : auth.supabase.from("sponsors").insert(payload);
+
+  const { error } = await query;
+  if (error) {
+    return { ok: false, message: `Could not save sponsor: ${error.message}` };
+  }
+
+  revalidatePublicSite();
+  return { ok: true, message: `Saved sponsor "${name}".` };
+}
+
+export async function deleteSponsorAction(id: string): Promise<ActionResult> {
+  const auth = await requireContentEditor();
+  if (auth.error || !auth.supabase) {
+    return { ok: false, message: auth.error ?? "Unauthorized" };
+  }
+
+  const { error } = await auth.supabase.from("sponsors").delete().eq("id", id);
+  if (error) {
+    return { ok: false, message: `Delete failed: ${error.message}` };
+  }
+
+  revalidatePublicSite();
+  return { ok: true, message: "Sponsor removed." };
+}
+
+export async function uploadPublicAssetAction(
+  formData: FormData
+): Promise<ActionResult<{ publicUrl: string }>> {
+  const auth = await requireContentEditor();
+  if (auth.error || !auth.supabase) {
+    return { ok: false, message: auth.error ?? "Unauthorized" };
+  }
+
+  const file = formData.get("file");
+  const folder = String(formData.get("folder") ?? "chapter").replace(
+    /[^a-z0-9_-]/gi,
+    ""
+  );
+
+  if (!(file instanceof File)) {
+    return { ok: false, message: "No file provided." };
+  }
+
+  if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+    return {
+      ok: false,
+      message: "Unsupported file type. Upload JPEG, PNG, WebP, or SVG.",
+    };
+  }
+
+  if (file.size > MAX_UPLOAD_BYTES) {
+    return { ok: false, message: "File exceeds 5 MB upload limit." };
+  }
+
+  const ext = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "png";
+  const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const buffer = await file.arrayBuffer();
+
+  const { error } = await auth.supabase.storage
+    .from("public-assets")
+    .upload(path, buffer, {
+      contentType: file.type,
+      upsert: false,
+    });
+
+  if (error) {
+    return { ok: false, message: `Upload failed: ${error.message}` };
+  }
+
+  const { data } = auth.supabase.storage.from("public-assets").getPublicUrl(path);
+  return {
+    ok: true,
+    message: "Image uploaded.",
+    data: { publicUrl: data.publicUrl },
+  };
+}

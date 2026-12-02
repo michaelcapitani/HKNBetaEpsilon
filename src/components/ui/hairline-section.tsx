@@ -2,6 +2,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 interface HairlineSectionProps {
+  id?: string;
   eyebrow?: string;
   eyebrowTone?: "blue" | "scarlet" | "gold";
   title?: string;
@@ -12,6 +13,7 @@ interface HairlineSectionProps {
 }
 
 export function HairlineSection({
+  id,
   eyebrow,
   eyebrowTone = "blue",
   title,
@@ -29,6 +31,7 @@ export function HairlineSection({
 
   return (
     <section
+      id={id}
       className={cn("border-b", className)}
       style={{
         borderColor: "var(--border-rule)",

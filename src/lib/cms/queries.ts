@@ -1,0 +1,215 @@
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import {
+  DEFAULT_ACTIVE_SEMESTER,
+  DEFAULT_CHAPTER_AWARDS,
+  DEFAULT_IMPACT_METRICS,
+  DEFAULT_LEADERSHIP_ENTRIES,
+  DEFAULT_REQUIREMENT_CATEGORIES,
+  DEFAULT_SITE_CONTENT,
+  DEFAULT_SPONSORS,
+} from "./defaults";
+import type {
+  ChapterAward,
+  ImpactMetric,
+  LeadershipEntry,
+  RequirementCategory,
+  RequirementTrack,
+  SemesterEntry,
+  SiteContentEntry,
+  SponsorEntry,
+} from "./types";
+
+export async function getSiteContentMap(
+  slugs?: string[]
+): Promise<Record<string, SiteContentEntry>> {
+  const result: Record<string, SiteContentEntry> = {};
+  const targetSlugs = slugs ?? Object.keys(DEFAULT_SITE_CONTENT);
+  for (const slug of targetSlugs) {
+    if (DEFAULT_SITE_CONTENT[slug]) {
+      result[slug] = DEFAULT_SITE_CONTENT[slug];
+    }
+  }
+
+  try {
+    const supabase = await createServerSupabaseClient();
+    if (!supabase) return result;
+
+    let query = supabase.from("site_content").select("*");
+    if (slugs && slugs.length > 0) {
+      query = query.in("slug", slugs);
+    }
+
+    const { data, error } = await query;
+    if (error || !data) return result;
+
+    for (const row of data as SiteContentEntry[]) {
+      result[row.slug] = row;
+    }
+    return result;
+  } catch {
+    return result;
+  }
+}
+
+export async function getAllSiteContent(): Promise<SiteContentEntry[]> {
+  const map = await getSiteContentMap();
+  const order = Object.keys(DEFAULT_SITE_CONTENT);
+  return Object.values(map).sort((a, b) => {
+    const ia = order.indexOf(a.slug);
+    const ib = order.indexOf(b.slug);
+    if (ia === -1 && ib === -1) return a.slug.localeCompare(b.slug);
+    if (ia === -1) return 1;
+    if (ib === -1) return -1;
+    return ia - ib;
+  });
+}
+
+export async function getActiveSemester(): Promise<SemesterEntry> {
+  try {
+    const supabase = await createServerSupabaseClient();
+    if (!supabase) return DEFAULT_ACTIVE_SEMESTER;
+
+    const { data, error } = await supabase
+      .from("semesters")
+      .select("*")
+      .eq("is_active", true)
+      .maybeSingle<SemesterEntry>();
+
+    if (error || !data) return DEFAULT_ACTIVE_SEMESTER;
+    return data;
+  } catch {
+    return DEFAULT_ACTIVE_SEMESTER;
+  }
+}
+
+export async function getRequirementCategories(
+  track?: RequirementTrack
+): Promise<{ semester: SemesterEntry; categories: RequirementCategory[] }> {
+  const semester = await getActiveSemester();
+  const fallback = DEFAULT_REQUIREMENT_CATEGORIES.filter((c) =>
+    track ? c.track === track : true
+  );
+
+  try {
+    const supabase = await createServerSupabaseClient();
+    if (!supabase || semester.id.startsWith("default-")) {
+      return { semester, categories: fallback };
+    }
+
+    let query = supabase
+      .from("requirement_categories")
+      .select("*")
+      .eq("semester_id", semester.id)
+      .order("sort_order", { ascending: true });
+
+    if (track) {
+      query = query.eq("track", track);
+    }
+
+    const { data, error } = await query;
+    if (error || !data || data.length === 0) {
+      return { semester, categories: fallback };
+    }
+
+    return {
+      semester,
+      categories: (data as RequirementCategory[]).map((row) => ({
+        ...row,
+        target_value: Number(row.target_value),
+      })),
+    };
+  } catch {
+    return { semester, categories: fallback };
+  }
+}
+
+export async function getLeadershipEntries(
+  includeInactive = false
+): Promise<LeadershipEntry[]> {
+  try {
+    const supabase = await createServerSupabaseClient();
+    if (!supabase) return DEFAULT_LEADERSHIP_ENTRIES;
+
+    let query = supabase
+      .from("leadership_entries")
+      .select("*")
+      .order("role_group", { ascending: true })
+      .order("sort_order", { ascending: true });
+
+    if (!includeInactive) {
+      query = query.eq("is_active", true);
+    }
+
+    const { data, error } = await query;
+    if (error || !data || data.length === 0) {
+      return includeInactive ? [] : DEFAULT_LEADERSHIP_ENTRIES;
+    }
+
+    return data as LeadershipEntry[];
+  } catch {
+    return includeInactive ? [] : DEFAULT_LEADERSHIP_ENTRIES;
+  }
+}
+
+export async function getSponsors(
+  includeInactive = false
+): Promise<SponsorEntry[]> {
+  try {
+    const supabase = await createServerSupabaseClient();
+    if (!supabase) return DEFAULT_SPONSORS;
+
+    let query = supabase
+      .from("sponsors")
+      .select("*")
+      .order("sort_order", { ascending: true });
+
+    if (!includeInactive) {
+      query = query.eq("is_active", true);
+    }
+
+    const { data, error } = await query;
+    if (error || !data || data.length === 0) {
+      return includeInactive ? [] : DEFAULT_SPONSORS;
+    }
+
+    return data as SponsorEntry[];
+  } catch {
+    return includeInactive ? [] : DEFAULT_SPONSORS;
+  }
+}
+
+export async function getImpactMetrics(): Promise<ImpactMetric[]> {
+  try {
+    const supabase = await createServerSupabaseClient();
+    if (!supabase) return DEFAULT_IMPACT_METRICS;
+
+    const { data, error } = await supabase
+      .from("impact_metrics")
+      .select("*")
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true });
+
+    if (error || !data || data.length === 0) return DEFAULT_IMPACT_METRICS;
+    return data as ImpactMetric[];
+  } catch {
+    return DEFAULT_IMPACT_METRICS;
+  }
+}
+
+export async function getChapterAwards(): Promise<ChapterAward[]> {
+  try {
+    const supabase = await createServerSupabaseClient();
+    if (!supabase) return DEFAULT_CHAPTER_AWARDS;
+
+    const { data, error } = await supabase
+      .from("chapter_awards")
+      .select("*")
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true });
+
+    if (error || !data || data.length === 0) return DEFAULT_CHAPTER_AWARDS;
+    return data as ChapterAward[];
+  } catch {
+    return DEFAULT_CHAPTER_AWARDS;
+  }
+}

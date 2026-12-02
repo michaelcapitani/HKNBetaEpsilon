@@ -1,0 +1,73 @@
+import Link from "next/link";
+import { HairlineSection, ResponsiveLedger } from "@/components/ui/hairline-section";
+import { MarkdownContent } from "@/components/ui/markdown-content";
+import { StatusLabel } from "@/components/ui/status-label";
+import { RequirementsSubnav } from "@/components/requirements/requirements-subnav";
+import { getRequirementCategories, getSiteContentMap } from "@/lib/cms/queries";
+
+export const dynamic = "force-dynamic";
+
+export const metadata = {
+  title: "Electing Requirements · IEEE-HKN Beta Epsilon",
+};
+
+export default async function ElectingRequirementsPage() {
+  const [content, { semester, categories }] = await Promise.all([
+    getSiteContentMap(["req_electing"]),
+    getRequirementCategories("electee"),
+  ]);
+  const doc = content.req_electing;
+
+  return (
+    <div>
+      <section className="bg-[#002855] text-white">
+        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8 space-y-2">
+          <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
+            {doc?.eyebrow || "Step 02 · Electing"} · {semester.name}
+          </div>
+          <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
+            {doc?.title || "Electing Requirements"}
+          </h1>
+        </div>
+      </section>
+
+      <RequirementsSubnav activePath="/requirements/electing" />
+
+      <HairlineSection
+        eyebrow="Overview"
+        eyebrowTone="blue"
+        title="Completing Your Electing Semester"
+      >
+        <div className="max-w-3xl">
+          <MarkdownContent source={doc?.body_md || ""} />
+        </div>
+      </HairlineSection>
+
+      <HairlineSection
+        eyebrow={`${semester.name} Targets`}
+        eyebrowTone="gold"
+        title="Electee Credit Categories"
+        action={
+          <Link
+            href="/requirements/active-member"
+            className="inline-flex min-h-[44px] items-center font-tech text-xs font-semibold uppercase tracking-wider hover:underline"
+            style={{ color: "var(--brand-ieee-blue)" }}
+          >
+            Next: Active Member Standing →
+          </Link>
+        }
+      >
+        <ResponsiveLedger
+          rows={categories.map((cat) => ({
+            id: cat.id,
+            primary: cat.name,
+            secondary: cat.description,
+            meta: `${cat.target_value} ${cat.unit}`,
+            status: <StatusLabel tone="pending" label="Required" />,
+            accentTone: "gold",
+          }))}
+        />
+      </HairlineSection>
+    </div>
+  );
+}
