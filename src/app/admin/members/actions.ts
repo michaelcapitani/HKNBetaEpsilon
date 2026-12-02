@@ -12,6 +12,7 @@ import {
   type MembershipStatus,
 } from "@/lib/auth/policy";
 import { parseMemberRosterCsv } from "@/lib/members/csv";
+import { sendEmail } from "@/lib/email/mailer";
 
 export interface MemberActionResult {
   ok: boolean;
@@ -326,7 +327,7 @@ export async function reviewElecteeRequestAction(
 
   const { data: reqRow, error: fetchError } = await supabase
     .from("electee_requests")
-    .select("id, profile_id, major, grad_term, full_name, status")
+    .select("id, profile_id, email, major, grad_term, full_name, status")
     .eq("id", requestId)
     .maybeSingle();
 
@@ -365,6 +366,16 @@ export async function reviewElecteeRequestAction(
         ok: false,
         message: `Request marked approved, but profile upgrade failed: ${promoteError.message}`,
       };
+    }
+
+    if (reqRow.email) {
+      const siteUrl =
+        process.env.NEXT_PUBLIC_SITE_URL ?? "https://hkn.eecs.umich.edu";
+      await sendEmail({
+        to: reqRow.email,
+        subject: "IEEE-HKN Beta Epsilon — Electee Status Approved!",
+        text: `Hi ${reqRow.full_name || "there"},\n\nWelcome to IEEE-Eta Kappa Nu (Beta Epsilon Chapter)! Your Electee status has been approved.\n\nComplete your quick Electee Onboarding profile here: ${siteUrl}/onboarding\n\n— IEEE-HKN Beta Epsilon Chapter`,
+      });
     }
   }
 

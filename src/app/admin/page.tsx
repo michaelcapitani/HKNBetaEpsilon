@@ -14,6 +14,8 @@ import {
 import { HairlineSection, ResponsiveLedger } from "@/components/ui/hairline-section";
 import { StatusLabel } from "@/components/ui/status-label";
 import { AdminSubnav } from "@/components/admin/admin-subnav";
+import { MailerTestCard } from "@/components/admin/mailer-test-card";
+import { isMailerConfigured } from "@/lib/email/mailer";
 
 export const dynamic = "force-dynamic";
 
@@ -284,6 +286,19 @@ export default async function AdminOverviewPage() {
           ]}
         />
       </HairlineSection>
+
+      {profile.is_admin && (
+        <HairlineSection
+          eyebrow="Integrations"
+          eyebrowTone="gold"
+          title="Chapter Emailer Webhook"
+        >
+          <MailerTestCard
+            configured={isMailerConfigured()}
+            defaultRecipient={profile.email}
+          />
+        </HairlineSection>
+      )}
     </div>
   );
 }
