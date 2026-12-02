@@ -293,6 +293,21 @@ export function ElectionsAdminConsole({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
+                      {pos.voting_status !== "pending" && (
+                        <button
+                          type="button"
+                          disabled={isPending}
+                          onClick={() => handlePositionVoting(pos.id, "pending", null)}
+                          className="inline-flex min-h-[44px] items-center border px-4 font-ui text-xs font-bold uppercase tracking-wider disabled:opacity-50"
+                          style={{
+                            borderColor: "var(--border-rule)",
+                            color: "var(--text-primary)",
+                          }}
+                        >
+                          Reopen Nominations
+                        </button>
+                      )}
+
                       {pos.voting_status !== "open" && (
                         <button
                           type="button"

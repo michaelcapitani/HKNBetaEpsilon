@@ -112,7 +112,9 @@ export async function updatePositionVotingAction(
   }
 
   const payload: Record<string, unknown> = { voting_status: votingStatus };
-  if (winnerProfileId !== undefined) {
+  if (votingStatus === "pending") {
+    payload.winner_profile_id = null;
+  } else if (winnerProfileId !== undefined) {
     payload.winner_profile_id = winnerProfileId;
   }
 
@@ -132,9 +134,11 @@ export async function updatePositionVotingAction(
     message:
       votingStatus === "open"
         ? "Secret ballot opened for this position."
-        : winnerProfileId
-          ? "Ballot closed and winner recorded."
-          : "Ballot status updated.",
+        : votingStatus === "pending"
+          ? "Position returned to Nominations (voting paused)."
+          : winnerProfileId
+            ? "Ballot closed and winner recorded."
+            : "Ballot closed.",
   };
 }
 
