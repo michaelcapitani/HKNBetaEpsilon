@@ -5,6 +5,17 @@ export type MembershipStatus =
   | "inactive_member"
   | "alumni";
 
+export const MEMBERSHIP_STATUS_OPTIONS: ReadonlyArray<{
+  value: MembershipStatus;
+  label: string;
+}> = [
+  { value: "umich_user", label: "UMich User" },
+  { value: "electee", label: "Electee" },
+  { value: "active_member", label: "Active Member" },
+  { value: "inactive_member", label: "Inactive Member" },
+  { value: "alumni", label: "Alumni" },
+];
+
 export interface UserProfile {
   id: string;
   auth_user_id: string | null;
@@ -15,6 +26,7 @@ export interface UserProfile {
   membership_status: MembershipStatus;
   is_officer: boolean;
   officer_title: string | null;
+  officer_description?: string | null;
   is_advisor: boolean;
   is_admin: boolean;
   can_create_events: boolean;
@@ -26,10 +38,23 @@ export interface UserProfile {
   open_to_contact: boolean;
   profile_completed: boolean;
   calendar_feed_token: string;
+  major?: string | null;
+  grad_term?: string | null;
+  initiation_term?: string | null;
+  bio?: string | null;
+  interests?: string[] | null;
+  linkedin_url?: string | null;
+  github_url?: string | null;
+  website_url?: string | null;
 }
 
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
+}
+
+export function isValidEmailFormat(email: string): boolean {
+  const normalized = normalizeEmail(email);
+  return /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(normalized);
 }
 
 export function isUmichEmail(email: string): boolean {
@@ -83,6 +108,84 @@ export function canEditSiteContent(
 ): boolean {
   if (!profile) return false;
   return Boolean(profile.is_admin || profile.can_edit_content);
+}
+
+export function canManageMembers(
+  profile: Pick<UserProfile, "is_admin" | "can_manage_members"> | null
+): boolean {
+  if (!profile) return false;
+  return Boolean(profile.is_admin || profile.can_manage_members);
+}
+
+export function canManageAdminFlags(
+  profile: Pick<UserProfile, "is_admin" | "is_advisor"> | null
+): boolean {
+  if (!profile) return false;
+  return Boolean(profile.is_admin || profile.is_advisor);
+}
+
+export function canViewRoster(
+  profile: Pick<
+    UserProfile,
+    "is_admin" | "is_advisor" | "is_officer" | "can_manage_members"
+  > | null
+): boolean {
+  if (!profile) return false;
+  return Boolean(
+    profile.is_admin ||
+      profile.is_advisor ||
+      profile.is_officer ||
+      profile.can_manage_members
+  );
+}
+
+export function isHknMember(
+  profile: Pick<
+    UserProfile,
+    "membership_status" | "is_admin" | "is_advisor" | "is_officer"
+  > | null
+): boolean {
+  if (!profile) return false;
+  if (profile.is_admin || profile.is_advisor || profile.is_officer) return true;
+  return profile.membership_status !== "umich_user";
+}
+
+export function needsElecteeOnboarding(
+  profile: Pick<UserProfile, "membership_status" | "profile_completed"> | null
+): boolean {
+  if (!profile) return false;
+  return profile.membership_status === "electee" && !profile.profile_completed;
+}
+
+export function formatMembershipStatus(status: MembershipStatus): string {
+  switch (status) {
+    case "umich_user":
+      return "UMich User";
+    case "electee":
+      return "Electee";
+    case "active_member":
+      return "Active Member";
+    case "inactive_member":
+      return "Inactive Member";
+    case "alumni":
+      return "Alumni";
+  }
+}
+
+export function sanitizeExternalUrl(raw: string | null | undefined): string | null {
+  const trimmed = (raw ?? "").trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(
+      /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`
+    );
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      return null;
+    }
+    return parsed.toString();
+  } catch {
+    return null;
+  }
 }
 
 export function sanitizeRedirectPath(nextPath: string | null | undefined): string {

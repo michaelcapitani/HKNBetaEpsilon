@@ -2,6 +2,7 @@ import Link from "next/link";
 
 const ADMIN_TABS = [
   { href: "/admin", label: "Overview" },
+  { href: "/admin/members", label: "Members & Roles" },
   { href: "/admin/content", label: "Content CMS" },
   { href: "/admin/leadership", label: "Leadership" },
   { href: "/admin/sponsors", label: "Sponsors" },

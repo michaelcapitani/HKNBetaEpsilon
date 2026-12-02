@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { sanitizeRedirectPath } from "@/lib/auth/policy";
+import {
+  needsElecteeOnboarding,
+  sanitizeRedirectPath,
+  type UserProfile,
+} from "@/lib/auth/policy";
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
@@ -22,13 +26,22 @@ export async function GET(request: Request) {
   }
 
   // Enforce @umich.edu OR allowlisted email & auto-claim pre-seeded profile
-  const { error: claimError } = await supabase.rpc("claim_my_profile");
+  const { data: claimedProfile, error: claimError } =
+    await supabase.rpc("claim_my_profile");
   if (claimError) {
     await supabase.auth.signOut();
     const reason = claimError.message.includes("EMAIL_NOT_ALLOWED")
       ? "email_not_allowed"
       : "auth_failed";
     return NextResponse.redirect(`${origin}/login?error=${reason}`);
+  }
+
+  // Route newly approved electees with incomplete profiles to Guided Onboarding
+  if (
+    claimedProfile &&
+    needsElecteeOnboarding(claimedProfile as Partial<UserProfile> as UserProfile)
+  ) {
+    return NextResponse.redirect(`${origin}/onboarding`);
   }
 
   return NextResponse.redirect(`${origin}${nextPath}`);

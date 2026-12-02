@@ -1,8 +1,8 @@
 import * as React from "react";
-import { Check, Clock, AlertCircle, Minus } from "lucide-react";
+import { Check, Clock, AlertCircle, Minus, Info } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export type StatusTone = "approved" | "pending" | "alert" | "neutral";
+export type StatusTone = "approved" | "pending" | "alert" | "info" | "neutral";
 
 interface StatusLabelProps {
   tone: StatusTone;
@@ -17,6 +17,7 @@ const TONE_META: Record<
   approved: { colorVar: "var(--status-approved)", Icon: Check },
   pending: { colorVar: "var(--status-pending)", Icon: Clock },
   alert: { colorVar: "var(--status-alert)", Icon: AlertCircle },
+  info: { colorVar: "var(--brand-ieee-blue)", Icon: Info },
   neutral: { colorVar: "var(--text-muted)", Icon: Minus },
 };
 
