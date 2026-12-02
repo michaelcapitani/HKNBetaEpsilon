@@ -7,6 +7,7 @@ import {
   canEditSiteContent,
   canManageMembers,
   canManageProgress,
+  canManageResumes,
   canViewRoster,
 } from "@/lib/auth/policy";
 import { HairlineSection, ResponsiveLedger } from "@/components/ui/hairline-section";
@@ -43,6 +44,7 @@ export default async function AdminOverviewPage() {
   const canSeeRoster = canViewRoster(profile);
   const canManageEvents = canCreateEvents(profile);
   const canEditProgress = canManageProgress(profile);
+  const canEditResumes = canManageResumes(profile);
 
   return (
     <div>
@@ -229,6 +231,28 @@ export default async function AdminOverviewPage() {
                 <StatusLabel
                   tone={canEditProgress ? "approved" : canSeeRoster ? "neutral" : "pending"}
                   label={canEditProgress ? "Live · Edit" : canSeeRoster ? "Read Only" : "Restricted"}
+                />
+              ),
+              accentTone: "blue",
+            },
+            {
+              id: "phase-5a-resumes",
+              primary: (
+                <Link
+                  href="/admin/resumes"
+                  className="hover:underline"
+                  style={{ color: "var(--brand-ieee-blue)" }}
+                >
+                  Corporate Résumé Book & Recruiter Share Links
+                </Link>
+              ),
+              secondary:
+                "Browse opted-in PDF résumés, download filtered ZIP packets, and manage expiring recruiter links",
+              meta: "/admin/resumes",
+              status: (
+                <StatusLabel
+                  tone={canEditResumes ? "approved" : "pending"}
+                  label={canEditResumes ? "Live · Edit" : "Restricted"}
                 />
               ),
               accentTone: "blue",

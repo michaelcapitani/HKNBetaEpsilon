@@ -160,6 +160,13 @@ export function canManageProgress(
   );
 }
 
+export function canManageResumes(
+  profile: Pick<UserProfile, "is_admin" | "can_manage_resumes"> | null
+): boolean {
+  if (!profile) return false;
+  return Boolean(profile.is_admin || profile.can_manage_resumes);
+}
+
 export function canViewRoster(
   profile: Pick<
     UserProfile,

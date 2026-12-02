@@ -3,13 +3,16 @@ import { redirect } from "next/navigation";
 import { createServerSupabaseClient, getCurrentProfile } from "@/lib/supabase/server";
 import {
   formatMembershipStatus,
+  isHknMember,
   needsElecteeOnboarding,
 } from "@/lib/auth/policy";
 import type { ElecteeRequestRow } from "@/lib/members/types";
+import type { MemberResumeRow } from "@/lib/resumes/types";
 import { StatusLabel } from "@/components/ui/status-label";
 import { HairlineSection } from "@/components/ui/hairline-section";
 import { ProfileEditorForm } from "@/components/profile/profile-editor-form";
 import { ElecteeRequestCard } from "@/components/profile/electee-request-card";
+import { ResumeUploadCard } from "@/components/profile/resume-upload-card";
 
 export const dynamic = "force-dynamic";
 
@@ -21,9 +24,10 @@ export default async function ProfilePage() {
   }
 
   let latestRequest: ElecteeRequestRow | null = null;
-  if (profile.membership_status === "umich_user") {
-    const supabase = await createServerSupabaseClient();
-    if (supabase) {
+  let ownResume: MemberResumeRow | null = null;
+  const supabase = await createServerSupabaseClient();
+  if (supabase) {
+    if (profile.membership_status === "umich_user") {
       const { data } = await supabase
         .from("electee_requests")
         .select("*")
@@ -32,6 +36,14 @@ export default async function ProfilePage() {
         .limit(1)
         .maybeSingle<ElecteeRequestRow>();
       latestRequest = data ?? null;
+    }
+    if (isHknMember(profile)) {
+      const { data } = await supabase
+        .from("member_resumes")
+        .select("*")
+        .eq("profile_id", profile.id)
+        .maybeSingle<MemberResumeRow>();
+      ownResume = data ?? null;
     }
   }
 
@@ -120,6 +132,16 @@ export default async function ProfilePage() {
         >
           <ProfileEditorForm profile={profile} mode="profile" />
         </HairlineSection>
+
+        {isHknMember(profile) && (
+          <HairlineSection
+            eyebrow="Career & Recruiting"
+            eyebrowTone="gold"
+            title="Opt-In Corporate Résumé Book"
+          >
+            <ResumeUploadCard profileId={profile.id} resume={ownResume} />
+          </HairlineSection>
+        )}
 
         <HairlineSection
           eyebrow="Permissions & Integrations"
