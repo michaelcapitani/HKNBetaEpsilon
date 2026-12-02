@@ -1,0 +1,127 @@
+@import "tailwindcss";
+
+/*
+ * IEEE-Eta Kappa Nu (IEEE-HKN) Beta Epsilon Chapter Design Tokens
+ * Harmonized with IEEE-HKN Identity Guidelines (20-EA-337) + UMich VSO Policy
+ * Synced with Figma: https://www.figma.com/design/Y2dfhxR99uO0SrDXtOxJoo
+ */
+
+:root {
+  --bg-canvas: #ffffff;
+  --bg-surface: #f5f7fa;
+  --border-rule: #cbd5e1;
+  --text-primary: #0b1220;
+  --text-secondary: #334155;
+  --text-muted: #475569;
+
+  --brand-navy: #002855;
+  --brand-navy-deep: #001b3a;
+  --brand-gold: #ffc72c;
+  --brand-gold-ink: #8a5d00;
+  --brand-ieee-blue: #00629b;
+  --brand-scarlet: #ba0c2f;
+  --brand-cool-gray: #75787b;
+
+  --diamond-navy: #002855;
+  --status-approved: #00629b;
+  --status-pending: #8a5d00;
+  --status-alert: #ba0c2f;
+  --bar-approved: #00629b;
+  --focus-ring: #00629b;
+
+  --bar-projected: repeating-linear-gradient(
+    -45deg,
+    #ffc72c,
+    #ffc72c 5px,
+    #002855 5px,
+    #002855 6.5px
+  );
+}
+
+.dark {
+  --bg-canvas: #071629;
+  --bg-surface: #0d223d;
+  --border-rule: #1e3554;
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+
+  --brand-navy: #002855;
+  --brand-navy-deep: #030c1a;
+  --brand-gold: #ffc72c;
+  --brand-gold-ink: #ffc72c;
+  --brand-ieee-blue: #44c8f5;
+  --brand-scarlet: #f06a78;
+  --brand-cool-gray: #94a3b8;
+
+  /* IEEE-HKN PDF p.16: reverse navy diamond to white on dark navy backgrounds */
+  --diamond-navy: #ffffff;
+  --status-approved: #44c8f5;
+  --status-pending: #ffc72c;
+  --status-alert: #f06a78;
+  --bar-approved: #44c8f5;
+  --focus-ring: #ffc72c;
+
+  --bar-projected: repeating-linear-gradient(
+    -45deg,
+    #ffc72c,
+    #ffc72c 5px,
+    #0d223d 5px,
+    #0d223d 7px
+  );
+}
+
+@layer base {
+  html {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: "Open Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+.font-editorial {
+  font-family: "Source Serif 4", Georgia, "Times New Roman", serif;
+  letter-spacing: -0.015em;
+}
+
+.font-ui {
+  font-family: "IBM Plex Sans", "Open Sans", sans-serif;
+}
+
+.font-tech {
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* IEEE Master Brand 45° Wedge Accent (PDF p.17) */
+.ieee-wedge-right {
+  clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 100%, 0 100%);
+}
+
+.ieee-wedge-corner-br {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
