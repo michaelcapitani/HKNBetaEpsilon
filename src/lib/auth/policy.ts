@@ -78,6 +78,13 @@ export function canAccessAdminConsole(profile: Pick<
   );
 }
 
+export function canEditSiteContent(
+  profile: Pick<UserProfile, "is_admin" | "can_edit_content"> | null
+): boolean {
+  if (!profile) return false;
+  return Boolean(profile.is_admin || profile.can_edit_content);
+}
+
 export function sanitizeRedirectPath(nextPath: string | null | undefined): string {
   if (!nextPath || !nextPath.startsWith("/") || nextPath.startsWith("//")) {
     return "/";

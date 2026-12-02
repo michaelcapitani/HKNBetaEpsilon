@@ -1,10 +1,14 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentProfile } from "@/lib/supabase/server";
-import { canAccessAdminConsole } from "@/lib/auth/policy";
+import { canAccessAdminConsole, canEditSiteContent } from "@/lib/auth/policy";
 import { HairlineSection, ResponsiveLedger } from "@/components/ui/hairline-section";
 import { StatusLabel } from "@/components/ui/status-label";
+import { AdminSubnav } from "@/components/admin/admin-subnav";
 
-export default async function AdminBootstrapPage() {
+export const dynamic = "force-dynamic";
+
+export default async function AdminOverviewPage() {
   const profile = await getCurrentProfile();
 
   if (!profile) {
@@ -27,47 +31,122 @@ export default async function AdminBootstrapPage() {
     );
   }
 
-  return (
-    <HairlineSection
-      eyebrow="Phase 0 Bootstrap Admin Gate"
-      eyebrowTone="gold"
-      title="Officer & Admin Console"
-    >
-      <p className="max-w-2xl text-sm" style={{ color: "var(--text-secondary)" }}>
-        Authenticated as{" "}
-        <span className="font-tech font-semibold">{profile.email}</span> (
-        {profile.is_admin ? "Admin" : profile.is_advisor ? "Advisor" : "Officer"}
-        ). Phase 1–5 modules will mount directly under this protected shell.
-      </p>
+  const canEdit = canEditSiteContent(profile);
 
-      <ResponsiveLedger
-        rows={[
-          {
-            id: "phase-1",
-            primary: "Content, Leadership & Sponsor CMS",
-            secondary: "/admin/content · /admin/leadership · /admin/sponsors",
-            meta: "Phase 1",
-            status: <StatusLabel tone="pending" label="Upcoming" />,
-            accentTone: "blue",
-          },
-          {
-            id: "phase-2",
-            primary: "Members, CSV Import, Electee Queue & Permissions",
-            secondary: "/admin/members",
-            meta: "Phase 2",
-            status: <StatusLabel tone="pending" label="Upcoming" />,
-            accentTone: "gold",
-          },
-          {
-            id: "phase-4",
-            primary: "Semesters, Requirement Rules & Chapter Progress Matrix",
-            secondary: "/admin/semesters · /admin/progress",
-            meta: "Phase 4",
-            status: <StatusLabel tone="pending" label="Upcoming" />,
-            accentTone: "blue",
-          },
-        ]}
-      />
-    </HairlineSection>
+  return (
+    <div>
+      <section className="bg-[#002855] text-white">
+        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 space-y-2">
+          <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
+            Officer & Admin Console
+          </div>
+          <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
+            Chapter Administration
+          </h1>
+          <p className="text-sm text-slate-200">
+            Signed in as{" "}
+            <span className="font-tech font-semibold text-white">
+              {profile.email}
+            </span>{" "}
+            ({profile.is_admin ? "Admin" : profile.is_advisor ? "Advisor" : "Officer"}).
+          </p>
+        </div>
+      </section>
+
+      <AdminSubnav activePath="/admin" />
+
+      <HairlineSection
+        eyebrow="Active Modules"
+        eyebrowTone="blue"
+        title="Zero-Code Content & Portal Management"
+      >
+        <ResponsiveLedger
+          rows={[
+            {
+              id: "cms-content",
+              primary: (
+                <Link
+                  href="/admin/content"
+                  className="hover:underline"
+                  style={{ color: "var(--brand-ieee-blue)" }}
+                >
+                  Site Content Markdown CMS
+                </Link>
+              ),
+              secondary:
+                "Edit Home, Student Services, Requirements, and Corporate copy with live preview",
+              meta: "/admin/content",
+              status: (
+                <StatusLabel
+                  tone={canEdit ? "approved" : "neutral"}
+                  label={canEdit ? "Live · Edit" : "Read Only"}
+                />
+              ),
+              accentTone: "blue",
+            },
+            {
+              id: "cms-leadership",
+              primary: (
+                <Link
+                  href="/admin/leadership"
+                  className="hover:underline"
+                  style={{ color: "var(--brand-ieee-blue)" }}
+                >
+                  Officers & Faculty Advisors
+                </Link>
+              ),
+              secondary:
+                "Manage Executive Board, Committee Chairs, role descriptions, and headshots",
+              meta: "/admin/leadership",
+              status: (
+                <StatusLabel
+                  tone={canEdit ? "approved" : "neutral"}
+                  label={canEdit ? "Live · Edit" : "Read Only"}
+                />
+              ),
+              accentTone: "blue",
+            },
+            {
+              id: "cms-sponsors",
+              primary: (
+                <Link
+                  href="/admin/sponsors"
+                  className="hover:underline"
+                  style={{ color: "var(--brand-ieee-blue)" }}
+                >
+                  Tiered Sponsor Wall
+                </Link>
+              ),
+              secondary:
+                "Manage Platinum, Gold, Silver, and Bronze corporate partners and logos",
+              meta: "/admin/sponsors",
+              status: (
+                <StatusLabel
+                  tone={canEdit ? "approved" : "neutral"}
+                  label={canEdit ? "Live · Edit" : "Read Only"}
+                />
+              ),
+              accentTone: "blue",
+            },
+            {
+              id: "phase-2",
+              primary: "Members, CSV Import, Electee Queue & Permissions",
+              secondary: "Scheduled for Phase 2 (/admin/members)",
+              meta: "Phase 2",
+              status: <StatusLabel tone="pending" label="Upcoming" />,
+              accentTone: "gold",
+            },
+            {
+              id: "phase-4",
+              primary: "Semesters, Requirement Rules & Chapter Progress Matrix",
+              secondary: "Scheduled for Phase 4 (/admin/semesters · /admin/progress)",
+              meta: "Phase 4",
+              status: <StatusLabel tone="pending" label="Upcoming" />,
+              accentTone: "gold",
+            },
+          ]}
+        />
+      </HairlineSection>
+    </div>
   );
 }

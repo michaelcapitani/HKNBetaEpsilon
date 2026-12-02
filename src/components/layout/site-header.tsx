@@ -14,10 +14,10 @@ interface SiteHeaderProps {
 }
 
 const PUBLIC_LINKS = [
-  { href: "/", label: "About" },
-  { href: "/#requirements", label: "Requirements" },
-  { href: "/#events", label: "Events" },
-  { href: "/#companies", label: "Companies" },
+  { href: "/services", label: "Services" },
+  { href: "/requirements", label: "Requirements" },
+  { href: "/leadership", label: "Leadership" },
+  { href: "/companies", label: "Companies" },
 ];
 
 export function SiteHeader({ profile }: SiteHeaderProps) {
