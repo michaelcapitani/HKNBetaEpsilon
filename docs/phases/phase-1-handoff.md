@@ -1,6 +1,6 @@
 # Phase 1 Handoff — Public Website, Core Semester Schema & Admin CMS
 
-- **Branch:** `phase-1-public-cms`
+- **Branch:** `phase-1-public-cms` (merged to `main`)
 - **Repository:** [michaelcapitani/HKNBetaEpsilon](https://github.com/michaelcapitani/HKNBetaEpsilon)
 - **Supabase Project:** `hkn-beta-epsilon` (`ref: uqrxewnkrbddcjwhqjjg`, region `us-east-2`, org `HKN`)
 - **Completed:** 2026-12-02
@@ -33,16 +33,12 @@
 
 ---
 
-## One-Step Cloud Action Needed for Live CMS Persistence
-Run `supabase/migrations/202612020002_phase1_public_cms_and_semesters.sql` in the [Supabase SQL Editor](https://supabase.com/dashboard/project/uqrxewnkrbddcjwhqjjg/sql/new). *(Public pages render canonical defaults cleanly even before running the SQL; applying it enables live saving & image uploads in `/admin/content`, `/admin/leadership`, and `/admin/sponsors`.)*
-
----
-
 ## Verification Results
 - [x] `npm run typecheck` (`tsc --noEmit`) — passed with 0 errors
 - [x] `npm run lint` (`eslint .`) — passed with 0 warnings/errors
 - [x] `npm run test` (`vitest run`) — 9/9 tests passed (`policy.test.ts` + `markdown.test.ts`)
 - [x] `npm run build` (`next build`) — all Phase 1 public and admin routes compiled cleanly offline
+- [x] **Supabase SQL Migration:** `202612020002_phase1_public_cms_and_semesters.sql` applied and verified live (`semesters`, `requirement_categories`, `site_content`, `leadership_entries`, `sponsors`, `impact_metrics`, `chapter_awards` all seeded with RLS enabled)
 
 ---
 
