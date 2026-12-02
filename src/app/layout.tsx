@@ -15,6 +15,8 @@ import { ThemeProvider } from "@/components/providers/theme-provider";
 import { BrandAccentRule } from "@/components/ui/brand-accent-rule";
 import { SiteHeader } from "@/components/layout/site-header";
 import { WedgeFooter } from "@/components/layout/wedge-footer";
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { getCurrentProfile } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -50,6 +52,8 @@ export default async function RootLayout({
           </main>
           <WedgeFooter />
         </ThemeProvider>
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );
