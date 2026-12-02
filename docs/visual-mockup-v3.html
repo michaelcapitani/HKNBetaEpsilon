@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IEEE-HKN Beta Epsilon — Accessible Desktop &amp; Mobile Mockup (v3)</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    /* Strict IEEE-HKN (PDF p.14) + UMich VSO-safe accessible palette — ZERO off-brand green */
+    .hkn-v3 {
+      --canvas: #FFFFFF;
+      --canvas-alt: #F5F7FA;
+      --ink: #0B1220;
+      --ink-secondary: #334155;
+      --ink-muted: #475569; /* >= 7:1 on #FFFFFF */
+      --rule: #CBD5E1;
+      --navy: #002855;      /* PMS 295 / UMich Blue harmony */
+      --navy-deep: #001B3A;
+      --gold: #FFC72C;      /* PMS 123 C / Maize harmony */
+      --gold-ink: #8A5D00;  /* 5.5:1 on #FFFFFF */
+      --ieee-blue: #00629B; /* PMS 3015 — 6.4:1 on #FFFFFF (Approved / Complete / Interactive) */
+      --scarlet: #BA0C2F;   /* PMS 200 C — 6.4:1 on #FFFFFF (Alert / Full / Pending) */
+      --diamond-navy: #002855;
+      --status-approved: #00629B;
+      --status-pending: #8A5D00;
+      --status-alert: #BA0C2F;
+      --bar-approved: #00629B;
+      --bar-projected: repeating-linear-gradient(
+        -45deg,
+        #FFC72C,
+        #FFC72C 5px,
+        #002855 5px,
+        #002855 6.5px
+      );
+      --focus-ring: #00629B;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    .hkn-v3.is-dark {
+      --canvas: #071629;
+      --canvas-alt: #0D223D;
+      --ink: #F8FAFC;
+      --ink-secondary: #CBD5E1;
+      --ink-muted: #94A3B8; /* >= 6.8:1 on #071629 */
+      --rule: #1E3554;
+      --navy: #002855;
+      --navy-deep: #030C1A;
+      --gold: #FFC72C;
+      --gold-ink: #FFC72C;  /* 12.1:1 on #071629 */
+      --ieee-blue: #44C8F5; /* IEEE Process Cyan 60% — 9.6:1 on #071629 */
+      --scarlet: #F06A78;   /* IEEE Scarlet tint — 6.3:1 on #071629 */
+      --diamond-navy: #FFFFFF; /* IEEE-HKN p.16: reverse navy diamond to white on dark navy */
+      --status-approved: #44C8F5;
+      --status-pending: #FFC72C;
+      --status-alert: #F06A78;
+      --bar-approved: #44C8F5;
+      --bar-projected: repeating-linear-gradient(
+        -45deg,
+        #FFC72C,
+        #FFC72C 5px,
+        #0D223D 5px,
+        #0D223D 7px
+      );
+      --focus-ring: #FFC72C;
+    }
+
+    .hkn-v3 :focus-visible {
+      outline: 3px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    .font-editorial {
+      font-family: Georgia, "Times New Roman", Cambria, serif;
+      letter-spacing: -0.015em;
+    }
+
+    .font-tech {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .wedge-right {
+      clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 100%, 0 100%);
+    }
+
+    .wedge-corner-br {
+      clip-path: polygon(0 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%);
+    }
+
+    /* Mobile Viewport Simulator */
+    .viewport-mobile {
+      max-width: 390px !important;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .viewport-mobile .desktop-only {
+      display: none !important;
+    }
+    .viewport-mobile .mobile-only {
+      display: flex !important;
+    }
+    .viewport-mobile .mobile-stack {
+      grid-template-columns: 1fr !important;
+    }
+    .viewport-mobile .mobile-2col {
+      grid-template-columns: repeat(2, 1fr) !important;
+    }
+    .viewport-mobile .mobile-pad {
+      padding-left: 16px !important;
+      padding-right: 16px !important;
+    }
+    .viewport-mobile .mobile-full {
+      width: 100% !important;
+      justify-content: center;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-3 sm:p-5">
+  <div class="max-w-6xl mx-auto space-y-4">
+    <!-- Control Strip -->
+    <div class="bg-[var(--card)] border border-[var(--border)] p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-xs font-mono uppercase tracking-widest px-2 py-0.5 bg-[var(--primary)] text-[var(--primary-foreground)]">Concept v3</span>
+          <h1 class="text-sm sm:text-base font-semibold">IEEE-HKN + UMich Strict Palette · Desktop &amp; Mobile · WCAG AA+</h1>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)] mt-1">
+          Synced with Figma. Zero off-brand green (Approved = IEEE Blue/Cyan + icon, Projected = IEEE Gold + stripe, Alert = Scarlet), 44px touch targets, and live Desktop / 390px Mobile preview.
+        </p>
+      </div>
+      <div class="flex items-center gap-2 flex-wrap">
+        <div class="flex items-center border border-[var(--border)] bg-[var(--content)] text-xs overflow-x-auto whitespace-nowrap" role="tablist" aria-label="Mockup pages">
+          <button onclick="go('home')" data-p="home" class="v3-tab px-3 py-2 font-medium border-r border-[var(--border)]">Home</button>
+          <button onclick="go('directory')" data-p="directory" class="v3-tab px-3 py-2 font-medium border-r border-[var(--border)]">Directory</button>
+          <button onclick="go('events')" data-p="events" class="v3-tab px-3 py-2 font-medium border-r border-[var(--border)]">Events</button>
+          <button onclick="go('progress')" data-p="progress" class="v3-tab px-3 py-2 font-medium">My Progress</button>
+        </div>
+        <div class="flex items-center border border-[var(--border)] bg-[var(--content)] text-xs" role="group" aria-label="Viewport size">
+          <button onclick="setViewport('desktop')" id="vpDesktop" class="px-3 py-2 font-medium border-r border-[var(--border)]">Desktop</button>
+          <button onclick="setViewport('mobile')" id="vpMobile" class="px-3 py-2 font-medium">Mobile (390px)</button>
+        </div>
+        <button onclick="flipTheme()" class="px-3 py-2 text-xs font-medium border border-[var(--border)] bg-[var(--content)]">
+          <span id="tText">Dark Mode</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Simulated Website Viewport -->
+    <div id="stage" class="hkn-v3 border border-[var(--border)] shadow-xl overflow-hidden transition-all" style="background: var(--canvas); color: var(--ink);">
+      <!-- Top IEEE-HKN 3-Color Brand Rule (Navy / Gold / Scarlet) -->
+      <div class="h-1.5 flex" aria-hidden="true">
+        <div style="width: 72%; background: #002855;"></div>
+        <div style="width: 18%; background: #FFC72C;"></div>
+        <div style="width: 10%; background: #BA0C2F;"></div>
+      </div>
+
+      <!-- Accessible Header (Desktop Nav + 44x44 Mobile Drawer Trigger) -->
+      <header class="border-b relative" style="background: var(--canvas); border-color: var(--rule);">
+        <div class="max-w-5xl mx-auto px-5 sm:px-8 mobile-pad h-16 flex items-center justify-between gap-3">
+          <button onclick="go('home')" class="flex items-center gap-3 text-left shrink-0 min-h-[44px]" aria-label="IEEE-Eta Kappa Nu Beta Epsilon Home">
+            <svg width="38" height="24" viewBox="0 0 60 40" aria-hidden="true">
+              <polygon points="30,2 58,20 30,38 2,20" fill="none" stroke="currentColor" stroke-width="3.5" style="color: var(--diamond-navy);" />
+              <polygon points="30,7 50,20 30,33 10,20" fill="currentColor" style="color: var(--diamond-navy);" />
+              <text x="30" y="23.5" text-anchor="middle" font-size="11" font-weight="800" fill="var(--canvas)">HKN</text>
+            </svg>
+            <span class="font-bold text-sm tracking-tight desktop-only" style="color: var(--diamond-navy);">IEEE-Eta Kappa Nu</span>
+            <span class="h-6 w-px desktop-only" style="background: var(--rule);"></span>
+            <div class="leading-tight">
+              <div class="text-xs font-bold tracking-wide uppercase" style="color: var(--ieee-blue);">Beta Epsilon</div>
+              <div class="font-tech" style="font-size: 11px; color: var(--ink-muted);">ANN ARBOR, MI</div>
+            </div>
+          </button>
+
+          <!-- Desktop Nav -->
+          <nav class="hidden md:flex desktop-only items-center h-full gap-6 text-xs font-semibold tracking-wide uppercase" aria-label="Main navigation">
+            <button onclick="go('home')" data-n="home" class="snav h-full border-b-2 transition flex items-center">About</button>
+            <button onclick="go('home')" class="h-full border-b-2 border-transparent flex items-center" style="color: var(--ink-muted);">Requirements</button>
+            <button onclick="go('events')" data-n="events" class="snav h-full border-b-2 transition flex items-center">Events</button>
+            <button onclick="go('directory')" data-n="directory" class="snav h-full border-b-2 transition flex items-center">Directory</button>
+            <button onclick="go('home')" class="h-full border-b-2 border-transparent flex items-center" style="color: var(--ink-muted);">Companies</button>
+          </nav>
+
+          <!-- Desktop Actions -->
+          <div class="hidden md:flex desktop-only items-center gap-3 shrink-0">
+            <button onclick="flipTheme()" class="min-w-[44px] min-h-[44px] px-3 border font-tech text-xs font-semibold uppercase" style="border-color: var(--rule); color: var(--ink);" aria-label="Toggle color theme">
+              <span id="navThemeLbl">DARK</span>
+            </button>
+            <button onclick="go('progress')" class="min-h-[44px] px-4 text-xs font-bold tracking-wide uppercase" style="background: #002855; color: #FFFFFF; border-bottom: 3px solid #FFC72C;">
+              My Portal
+            </button>
+          </div>
+
+          <!-- Mobile Actions (>= 44x44px accessible touch targets) -->
+          <div class="flex md:hidden mobile-only items-center gap-2">
+            <button onclick="flipTheme()" class="min-w-[44px] min-h-[44px] border font-tech text-xs font-bold uppercase flex items-center justify-center" style="border-color: var(--rule); color: var(--ink);" aria-label="Toggle color theme">
+              <span id="mobThemeLbl">DK</span>
+            </button>
+            <button onclick="toggleMobileMenu()" id="mobMenuBtn" class="min-w-[44px] min-h-[44px] border flex items-center justify-center" style="border-color: var(--rule); color: var(--ink);" aria-expanded="false" aria-controls="mobileDrawer" aria-label="Open navigation menu">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Real Accessible Mobile Navigation Drawer -->
+        <div id="mobileDrawer" class="hidden border-t" style="background: var(--canvas); border-color: var(--rule);">
+          <nav class="flex flex-col divide-y text-xs font-bold uppercase tracking-wider" style="border-color: var(--rule);" aria-label="Mobile navigation">
+            <button onclick="go('home'); toggleMobileMenu(false)" class="text-left px-5 min-h-[48px] flex items-center justify-between"><span>About / Home</span><span style="color: var(--ieee-blue);">→</span></button>
+            <button onclick="go('events'); toggleMobileMenu(false)" class="text-left px-5 min-h-[48px] flex items-center justify-between"><span>Events &amp; Shifts</span><span style="color: var(--ieee-blue);">→</span></button>
+            <button onclick="go('directory'); toggleMobileMenu(false)" class="text-left px-5 min-h-[48px] flex items-center justify-between"><span>Membership Directory</span><span style="color: var(--ieee-blue);">→</span></button>
+            <button onclick="go('progress'); toggleMobileMenu(false)" class="text-left px-5 min-h-[48px] flex items-center justify-between" style="background: #002855; color: #FFC72C;"><span>My Progress &amp; Portal</span><span>→</span></button>
+          </nav>
+        </div>
+      </header>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 1: HOME                                              -->
+      <!-- ========================================================= -->
+      <main id="v-home" class="v3-view">
+        <section class="relative overflow-hidden" style="background: #002855; color: #FFFFFF;">
+          <svg class="absolute -right-6 -bottom-8 w-96 h-72 pointer-events-none opacity-40" viewBox="0 0 360 270" fill="none" aria-hidden="true">
+            <polygon points="150,25 255,105 150,185 45,105" stroke="#BA0C2F" stroke-width="2" />
+            <polygon points="235,80 290,122 235,164 180,122" stroke="#FFFFFF" stroke-width="2" />
+            <polygon points="260,130 330,184 260,238 190,184" stroke="#FFC72C" stroke-width="2.5" />
+          </svg>
+
+          <div class="max-w-5xl mx-auto px-5 sm:px-8 mobile-pad py-10 sm:py-14 relative z-10 grid grid-cols-1 md:grid-cols-12 mobile-stack gap-8 items-end">
+            <div class="md:col-span-8 space-y-4">
+              <div class="font-tech text-xs uppercase tracking-widest" style="color: #FFC72C;">
+                Beta Epsilon Chapter · University of Michigan EECS · Est. 1941
+              </div>
+              <h2 class="font-editorial text-3xl sm:text-5xl font-normal leading-tight text-white">
+                Excellence in Scholarship, Character &amp; Attitude.
+              </h2>
+              <p class="text-sm sm:text-base leading-relaxed max-w-xl" style="color: #E2E8F0;">
+                The Beta Epsilon Chapter of <strong class="text-white font-semibold">IEEE-Eta Kappa Nu (IEEE-HKN)</strong> honors Michigan EECS students—serving campus through peer tutoring, dB Cafe, technical outreach, and corporate partnerships.
+              </p>
+              <div class="flex flex-wrap items-center gap-3 pt-2">
+                <button onclick="go('progress')" class="min-h-[44px] px-5 text-xs font-bold uppercase tracking-wider mobile-full flex items-center" style="background: #FFC72C; color: #002855;">
+                  Membership Requirements
+                </button>
+                <button onclick="go('events')" class="min-h-[44px] px-5 text-xs font-bold uppercase tracking-wider border text-white mobile-full flex items-center" style="border-color: rgba(255,255,255,0.55);">
+                  Chapter Calendar →
+                </button>
+              </div>
+            </div>
+
+            <div class="md:col-span-4 border-l pl-6 space-y-4 desktop-only hidden md:block" style="border-color: rgba(255,255,255,0.25);">
+              <div class="aspect-[4/3] w-full flex flex-col justify-between p-4 wedge-corner-br border" style="background: #001B3A; border-color: rgba(255,255,255,0.2);">
+                <span class="font-tech text-xs uppercase tracking-wider" style="color: #FFC72C;">Chapter Photo</span>
+                <div class="text-xs leading-snug text-slate-200">Original Beta Epsilon photography + official full-color IEEE-HKN Crest.</div>
+              </div>
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-semibold text-white">IEEE-HKN Outstanding Chapter</span>
+                <span class="font-tech px-2 py-0.5 font-bold" style="background: #BA0C2F; color: #FFFFFF;">2026</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Legacy & Impact Strip (4-col desktop, 2x2 mobile) -->
+        <section class="border-b" style="border-color: var(--rule); background: var(--canvas);">
+          <div class="max-w-5xl mx-auto px-5 sm:px-8 mobile-pad grid grid-cols-2 sm:grid-cols-4 mobile-2col">
+            <div class="py-5 pr-4 border-b sm:border-b-0 border-r" style="border-color: var(--rule);">
+              <div class="font-tech text-2xl sm:text-3xl font-bold">1941</div>
+              <div class="text-xs mt-1 uppercase tracking-wider font-semibold" style="color: var(--ink-muted);">Founded</div>
+            </div>
+            <div class="py-5 pl-4 sm:px-6 border-b sm:border-b-0 sm:border-r" style="border-color: var(--rule);">
+              <div class="font-tech text-2xl sm:text-3xl font-bold">180+</div>
+              <div class="text-xs mt-1 uppercase tracking-wider font-semibold" style="color: var(--ink-muted);">Members</div>
+            </div>
+            <div class="py-5 pr-4 sm:px-6 border-r" style="border-color: var(--rule);">
+              <div class="font-tech text-2xl sm:text-3xl font-bold" style="color: var(--ieee-blue);">1,200+</div>
+              <div class="text-xs mt-1 uppercase tracking-wider font-semibold" style="color: var(--ink-muted);">Service Hrs</div>
+            </div>
+            <div class="py-5 pl-4 sm:pl-6">
+              <div class="font-tech text-2xl sm:text-3xl font-bold" style="color: var(--gold-ink);">20+</div>
+              <div class="text-xs mt-1 uppercase tracking-wider font-semibold" style="color: var(--ink-muted);">Partners</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Editorial Two-Column Feature (Stacks cleanly on mobile) -->
+        <section class="max-w-5xl mx-auto px-5 sm:px-8 mobile-pad py-10 grid grid-cols-1 md:grid-cols-12 mobile-stack gap-10">
+          <div class="md:col-span-5 space-y-5">
+            <div>
+              <div class="font-tech text-xs font-bold uppercase tracking-widest" style="color: var(--scarlet);">Campus Impact</div>
+              <h3 class="font-editorial text-2xl font-normal mt-1">Serving Michigan EECS</h3>
+            </div>
+            <div class="divide-y border-t border-b" style="border-color: var(--rule);">
+              <div class="py-4 space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <h4 class="font-bold text-sm">200/300-Level EECS Tutoring</h4>
+                  <span class="font-tech text-xs font-semibold" style="color: var(--ieee-blue);">SERVICES →</span>
+                </div>
+                <p class="text-sm leading-relaxed" style="color: var(--ink-secondary);">Weekly drop-in help sessions and exam reviews across digital logic, circuits, and software courses.</p>
+              </div>
+              <div class="py-4 space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <h4 class="font-bold text-sm">dB Cafe (2306 EECS)</h4>
+                  <span class="font-tech text-xs font-semibold" style="color: var(--ieee-blue);">HOURS →</span>
+                </div>
+                <p class="text-sm leading-relaxed" style="color: var(--ink-secondary);">Student-operated study lounge and cafe supporting collaboration across EE, CE, and CS cohorts.</p>
+              </div>
+              <div class="py-4 space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <h4 class="font-bold text-sm">Corporate &amp; IEEE Recruiting</h4>
+                  <span class="font-tech text-xs font-semibold" style="color: var(--ieee-blue);">PARTNER →</span>
+                </div>
+                <p class="text-sm leading-relaxed" style="color: var(--ink-secondary);">Tech talks, sponsorships, and expiring recruiter links to our opt-in Member Résumé Book.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="md:col-span-7 space-y-5">
+            <div class="flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <div class="font-tech text-xs font-bold uppercase tracking-widest" style="color: var(--ieee-blue);">Upcoming Schedule</div>
+                <h3 class="font-editorial text-2xl font-normal mt-1">Next Chapter Events</h3>
+              </div>
+              <button onclick="go('events')" class="font-tech text-xs font-bold uppercase tracking-wider underline underline-offset-4 min-h-[44px] flex items-center" style="color: var(--ieee-blue);">Full Calendar →</button>
+            </div>
+            <div class="divide-y border-t border-b" style="border-color: var(--rule);">
+              <button onclick="go('events')" class="w-full text-left py-4 flex flex-wrap items-center justify-between gap-3 hover:opacity-85 transition">
+                <div class="flex items-start gap-4">
+                  <div class="w-11 shrink-0">
+                    <div class="font-tech text-xs font-bold" style="color: var(--ieee-blue);">DEC</div>
+                    <div class="font-tech text-xl font-bold leading-none">05</div>
+                  </div>
+                  <div class="space-y-0.5">
+                    <div class="font-bold text-sm">EECS 270 / 280 Exam Review Night</div>
+                    <div class="text-xs" style="color: var(--ink-muted);">1670 Beyster · Service · 2.0 hrs · 2 Shifts</div>
+                  </div>
+                </div>
+                <div class="space-y-1 min-w-[96px]">
+                  <div class="font-tech text-xs font-bold" style="color: var(--ieee-blue);">7 / 10 FILLED</div>
+                  <div class="w-24 h-1.5" style="background: var(--rule);"><div class="h-full" style="width:70%; background: var(--ieee-blue);"></div></div>
+                </div>
+              </button>
+
+              <button onclick="go('events')" class="w-full text-left py-4 flex flex-wrap items-center justify-between gap-3 hover:opacity-85 transition">
+                <div class="flex items-start gap-4">
+                  <div class="w-11 shrink-0">
+                    <div class="font-tech text-xs font-bold" style="color: var(--gold-ink);">DEC</div>
+                    <div class="font-tech text-xl font-bold leading-none">08</div>
+                  </div>
+                  <div class="space-y-0.5">
+                    <div class="font-bold text-sm">Silicon Architecture Tech Talk</div>
+                    <div class="text-xs" style="color: var(--ink-muted);">1303 EECS · Professional · Open to @umich.edu</div>
+                  </div>
+                </div>
+                <div class="space-y-1 min-w-[96px]">
+                  <div class="font-tech text-xs font-bold" style="color: var(--gold-ink);">34 / 60 RSVP</div>
+                  <div class="w-24 h-1.5" style="background: var(--rule);"><div class="h-full" style="width:57%; background: #FFC72C;"></div></div>
+                </div>
+              </button>
+
+              <button onclick="go('events')" class="w-full text-left py-4 flex flex-wrap items-center justify-between gap-3 hover:opacity-85 transition">
+                <div class="flex items-start gap-4">
+                  <div class="w-11 shrink-0">
+                    <div class="font-tech text-xs font-bold" style="color: var(--scarlet);">DEC</div>
+                    <div class="font-tech text-xl font-bold leading-none">10</div>
+                  </div>
+                  <div class="space-y-0.5">
+                    <div class="font-bold text-sm">End-of-Semester Board Game Social</div>
+                    <div class="text-xs" style="color: var(--ink-muted);">dB Cafe (2306 EECS) · Social · 1.0 credit</div>
+                  </div>
+                </div>
+                <div class="space-y-1 min-w-[96px]">
+                  <div class="font-tech text-xs font-bold" style="color: var(--scarlet);">18 / 20 RSVP</div>
+                  <div class="w-24 h-1.5" style="background: var(--rule);"><div class="h-full" style="width:90%; background: var(--scarlet);"></div></div>
+                </div>
+              </button>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 2: DIRECTORY (ZERO GREEN · ACCESSIBLE STATUS LABELS) -->
+      <!-- ========================================================= -->
+      <main id="v-directory" class="v3-view hidden">
+        <section class="max-w-5xl mx-auto px-5 sm:px-8 mobile-pad py-8 space-y-6">
+          <div class="flex flex-wrap items-end justify-between gap-4 border-b pb-4" style="border-color: var(--rule);">
+            <div>
+              <div class="font-tech text-xs font-bold uppercase tracking-widest" style="color: var(--ieee-blue);">Member Access · Tiered Directory</div>
+              <h2 class="font-editorial text-2xl sm:text-3xl mt-1">Membership Directory</h2>
+            </div>
+            <div class="flex items-center gap-4 text-xs font-bold uppercase tracking-wider overflow-x-auto whitespace-nowrap">
+              <button onclick="setDir('all')" data-d="all" class="dtab min-h-[44px] border-b-2">All (6)</button>
+              <button onclick="setDir('active')" data-d="active" class="dtab min-h-[44px] border-b-2">Actives</button>
+              <button onclick="setDir('electee')" data-d="electee" class="dtab min-h-[44px] border-b-2">Electees</button>
+              <button onclick="setDir('officer')" data-d="officer" class="dtab min-h-[44px] border-b-2">Officers</button>
+              <button onclick="setDir('alumni')" data-d="alumni" class="dtab min-h-[44px] border-b-2">Alumni</button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 text-xs">
+            <label class="sr-only" for="qInput">Search members</label>
+            <input id="qInput" oninput="drawDir()" type="text" placeholder="Search name, major, company, or interest..." class="flex-1 min-w-[200px] min-h-[44px] px-3 border text-sm" style="background: var(--canvas); border-color: var(--rule); color: var(--ink);" />
+            <select id="qTerm" onchange="drawDir()" aria-label="Filter by cohort" class="min-h-[44px] px-3 border text-xs font-tech" style="background: var(--canvas); border-color: var(--rule); color: var(--ink);">
+              <option value="all">COHORT: ALL</option>
+              <option value="FA26">COHORT: FA26</option>
+              <option value="WN26">COHORT: WN26</option>
+              <option value="FA25">COHORT: FA25</option>
+              <option value="FA23">COHORT: FA23</option>
+            </select>
+            <label class="inline-flex items-center gap-2 min-h-[44px] px-3 border cursor-pointer select-none" style="border-color: var(--rule);">
+              <input id="qContact" onchange="drawDir()" type="checkbox" class="w-4 h-4" />
+              <span class="font-medium">Open to Contact</span>
+            </label>
+          </div>
+
+          <div id="dGrid" class="grid grid-cols-1 sm:grid-cols-3 mobile-stack gap-6 pt-1"></div>
+        </section>
+
+        <!-- Accessible Slide-Over Profile Drawer -->
+        <div id="drawer" class="hidden fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-labelledby="drName" style="background: rgba(3, 12, 26, 0.7);">
+          <div class="w-full max-w-md h-full overflow-y-auto p-6 space-y-6 border-l-4" style="background: var(--canvas); border-color: #FFC72C; color: var(--ink);">
+            <div class="flex items-start justify-between gap-4 border-b pb-5" style="border-color: var(--rule);">
+              <div class="flex items-center gap-4">
+                <div id="drAv" class="w-14 h-14 flex items-center justify-center font-tech text-lg font-bold text-white shrink-0" style="background: #002855;"></div>
+                <div>
+                  <h3 id="drName" class="font-editorial text-xl"></h3>
+                  <div id="drSub" class="font-tech text-xs mt-0.5" style="color: var(--ieee-blue);"></div>
+                </div>
+              </div>
+              <button onclick="closeDr()" class="min-h-[44px] px-3 font-tech text-xs uppercase border" style="border-color: var(--rule);">Close ✕</button>
+            </div>
+            <div class="space-y-1.5">
+              <div class="font-tech text-xs uppercase tracking-widest" style="color: var(--ink-muted);">Affiliation &amp; Bio</div>
+              <div id="drOrg" class="text-sm font-bold"></div>
+              <p id="drBio" class="text-sm leading-relaxed" style="color: var(--ink-secondary);"></p>
+            </div>
+            <div class="space-y-2">
+              <div class="font-tech text-xs uppercase tracking-widest" style="color: var(--ink-muted);">Technical Focus</div>
+              <div id="drInt" class="flex flex-wrap gap-2"></div>
+            </div>
+            <div id="drContact" class="border-t pt-5 space-y-2" style="border-color: var(--rule);"></div>
+          </div>
+        </div>
+      </main>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 3: MULTI-SHIFT EVENTS (ZERO GREEN · MOBILE STACKED)  -->
+      <!-- ========================================================= -->
+      <main id="v-events" class="v3-view hidden">
+        <section class="max-w-5xl mx-auto px-5 sm:px-8 mobile-pad py-8 space-y-8">
+          <div class="flex flex-wrap items-end justify-between gap-4 border-b pb-4" style="border-color: var(--rule);">
+            <div>
+              <div class="font-tech text-xs font-bold uppercase tracking-widest" style="color: var(--ieee-blue);">Schedule &amp; Shifts</div>
+              <h2 class="font-editorial text-2xl sm:text-3xl mt-1">Chapter Events</h2>
+            </div>
+            <div class="flex flex-wrap gap-3 text-xs">
+              <button onclick="alert('Copied personal subscribable iCal feed URL!')" class="min-h-[44px] px-4 border font-semibold uppercase tracking-wider" style="border-color: var(--rule);">Subscribe (.ics)</button>
+              <button class="min-h-[44px] px-4 font-bold uppercase tracking-wider" style="background: #FFC72C; color: #002855;">+ New Event</button>
+            </div>
+          </div>
+
+          <div class="space-y-5">
+            <div class="flex flex-wrap items-start justify-between gap-4">
+              <div class="space-y-1.5 max-w-2xl">
+                <div class="font-tech text-xs uppercase tracking-widest" style="color: var(--scarlet);">SERVICE · SAT DEC 6 · 10:00 AM – 4:00 PM · EECS ATRIUM</div>
+                <h3 class="font-editorial text-2xl">Detroit STEM Outreach Workshop</h3>
+                <p class="text-sm leading-relaxed" style="color: var(--ink-secondary);">Lead breadboard and Arduino modules for visiting high school students. Select any shift below; credits count toward Electee and Active Service Hours.</p>
+              </div>
+              <button onclick="alert('Opens pre-filled Google Calendar tab (1 click to Save, zero OAuth warning).')" class="min-h-[44px] px-4 border text-xs font-bold uppercase tracking-wider mobile-full flex items-center" style="border-color: var(--ieee-blue); color: var(--ieee-blue);">
+                + Add to Google Calendar
+              </button>
+            </div>
+
+            <div class="border-t border-b divide-y" style="border-color: var(--rule);">
+              <div class="py-4 flex flex-wrap items-center justify-between gap-4">
+                <div class="space-y-1">
+                  <div class="font-bold text-sm">Shift 1 — Setup &amp; Morning Lab <span class="font-tech text-xs font-normal" style="color: var(--ink-muted);">10:00–13:00</span></div>
+                  <div class="font-tech text-xs font-semibold" style="color: var(--ieee-blue);">DEFAULT 3.0 SERVICE HRS · <span id="s1c">4 / 6</span> FILLED</div>
+                </div>
+                <div class="flex items-center gap-4 mobile-full">
+                  <div class="w-28 h-2 desktop-only hidden sm:block" style="background: var(--rule);">
+                    <div id="s1b" class="h-full transition-all" style="width: 66%; background: var(--ieee-blue);"></div>
+                  </div>
+                  <button id="s1btn" onclick="rsvp(1)" class="min-h-[44px] px-5 text-xs font-bold uppercase tracking-wider mobile-full" style="background: #002855; color: #FFFFFF;">Sign Up</button>
+                </div>
+              </div>
+
+              <div class="py-4 flex flex-wrap items-center justify-between gap-4">
+                <div class="space-y-1">
+                  <div class="font-bold text-sm">Shift 2 — Afternoon Build &amp; Teardown <span class="font-tech text-xs font-normal" style="color: var(--ink-muted);">13:00–16:00</span></div>
+                  <div class="font-tech text-xs font-semibold" style="color: var(--scarlet);">! DEFAULT 3.0 SERVICE HRS · 6 / 6 FULL (WAITLIST OPEN)</div>
+                </div>
+                <div class="flex items-center gap-4 mobile-full">
+                  <div class="w-28 h-2 desktop-only hidden sm:block" style="background: var(--rule);">
+                    <div class="h-full" style="width: 100%; background: var(--scarlet);"></div>
+                  </div>
+                  <button id="s2btn" onclick="rsvp(2)" class="min-h-[44px] px-5 text-xs font-bold uppercase tracking-wider border mobile-full" style="border-color: var(--ink); color: var(--ink);">Join Waitlist</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Creator Controls (Stacks cleanly into cards on Mobile — Zero Overflow) -->
+            <div class="border-l-4 pl-4 sm:pl-5 space-y-4" style="border-color: #FFC72C;">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div class="font-tech text-xs font-bold uppercase tracking-widest" style="color: var(--gold-ink);">Creator Controls · Attendance &amp; Credit Overrides</div>
+                  <div class="text-xs mt-0.5" style="color: var(--ink-muted);">Adjust awarded hours per attendee or in bulk (e.g., 3.0 → 4.0 hrs), add walk-ins, or flash a check-in QR.</div>
+                </div>
+                <div class="flex flex-wrap gap-2 text-xs">
+                  <button onclick="bulkOverride()" class="min-h-[44px] px-3 border font-tech font-bold uppercase" style="border-color: var(--rule);">Set All → 4.0 hrs</button>
+                  <button onclick="alert('15-min Check-In Code: HKN-4829')" class="min-h-[44px] px-3 font-tech font-bold uppercase" style="background: #002855; color: #FFC72C;">Show QR Code</button>
+                </div>
+              </div>
+              <div class="divide-y border-t border-b" style="border-color: var(--rule);">
+                <div class="py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <div>
+                    <div class="font-bold text-sm">Maya Lin <span class="font-normal text-xs" style="color: var(--ink-muted);">(Electee)</span></div>
+                    <div class="font-tech font-bold mt-0.5" style="color: var(--status-approved);">✓ QR CHECKED IN</div>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <label class="font-tech flex items-center gap-1.5">
+                      <span>HRS:</span>
+                      <input type="number" step="0.5" value="4.0" class="ov-in font-tech w-20 min-h-[40px] px-2 border" style="background: var(--canvas); border-color: var(--rule);" />
+                    </label>
+                    <label class="inline-flex items-center gap-1.5 min-h-[40px] px-2 border cursor-pointer" style="border-color: var(--rule);">
+                      <input type="checkbox" checked class="w-4 h-4" />
+                      <span class="font-tech font-bold">APPROVE</span>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <div>
+                    <div class="font-bold text-sm">Devon Patel <span class="font-normal text-xs" style="color: var(--ink-muted);">(Active Member)</span></div>
+                    <div class="font-tech font-bold mt-0.5" style="color: var(--status-pending);">◷ RSVP</div>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <label class="font-tech flex items-center gap-1.5">
+                      <span>HRS:</span>
+                      <input type="number" step="0.5" value="3.0" class="ov-in font-tech w-20 min-h-[40px] px-2 border" style="background: var(--canvas); border-color: var(--rule);" />
+                    </label>
+                    <label class="inline-flex items-center gap-1.5 min-h-[40px] px-2 border cursor-pointer" style="border-color: var(--rule);">
+                      <input type="checkbox" checked class="w-4 h-4" />
+                      <span class="font-tech font-bold">APPROVE</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 4: MY PROGRESS (ZERO GREEN · DUAL-STAGE + LEDGER)    -->
+      <!-- ========================================================= -->
+      <main id="v-progress" class="v3-view hidden">
+        <section class="max-w-5xl mx-auto px-5 sm:px-8 mobile-pad py-8 space-y-8">
+          <div class="flex flex-wrap items-end justify-between gap-4 border-b pb-4" style="border-color: var(--rule);">
+            <div>
+              <div class="font-tech text-xs font-bold uppercase tracking-widest" style="color: var(--gold-ink);">Fall 2026 · Electee Track</div>
+              <h2 class="font-editorial text-2xl sm:text-3xl mt-1">Activity &amp; Requirements Progress</h2>
+            </div>
+            <div class="flex flex-wrap items-center gap-4 font-tech text-xs uppercase">
+              <span class="flex items-center gap-2"><span class="w-4 h-2.5 inline-block" style="background: var(--bar-approved);"></span> Approved</span>
+              <span class="flex items-center gap-2"><span class="w-4 h-2.5 inline-block" style="background: var(--bar-projected);"></span> Signed Up (Projected)</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-12 mobile-stack gap-10">
+            <div class="md:col-span-8 divide-y border-t border-b" style="border-color: var(--rule);">
+              <div class="py-5 space-y-2.5">
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                  <div class="font-bold text-base">Service Hours</div>
+                  <div class="font-tech text-xs">
+                    <span class="font-bold" style="color: var(--status-approved);">6.0 / 10.0 APPROVED</span>
+                    <span class="mx-1.5" style="color: var(--rule);">|</span>
+                    <span class="font-semibold" style="color: var(--status-pending);">+3.0 SIGNED UP</span>
+                  </div>
+                </div>
+                <div class="h-3 w-full flex" role="progressbar" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100" aria-label="Service Hours: 6 of 10 approved, 3 signed up" style="background: var(--rule);">
+                  <div style="width: 60%; background: var(--bar-approved);"></div>
+                  <div style="width: 30%; background: var(--bar-projected);"></div>
+                </div>
+                <div class="flex flex-wrap justify-between gap-2 text-xs" style="color: var(--ink-muted);">
+                  <span>1.0 hour still needed beyond signed-up shifts</span>
+                  <button onclick="go('events')" class="font-tech font-bold uppercase underline underline-offset-4" style="color: var(--ieee-blue);">Browse Service Events →</button>
+                </div>
+              </div>
+
+              <div class="py-5 space-y-2.5">
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                  <div class="font-bold text-base">Social Events</div>
+                  <div class="font-tech text-xs font-bold" style="color: var(--status-approved);">✓ 2 / 2 COMPLETE</div>
+                </div>
+                <div class="h-3 w-full flex" role="progressbar" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100" aria-label="Social Events: 2 of 2 complete" style="background: var(--rule);">
+                  <div style="width: 100%; background: var(--bar-approved);"></div>
+                </div>
+              </div>
+
+              <div class="py-5 space-y-2.5">
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                  <div class="font-bold text-base">Professional / Corporate Events</div>
+                  <div class="font-tech text-xs">
+                    <span style="color: var(--ink-muted);">0 / 1 APPROVED</span>
+                    <span class="mx-1.5" style="color: var(--rule);">|</span>
+                    <span class="font-bold" style="color: var(--status-pending);">◷ +1 SIGNED UP (ON TRACK)</span>
+                  </div>
+                </div>
+                <div class="h-3 w-full flex" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="Professional Events: 0 of 1 approved, 1 signed up" style="background: var(--rule);">
+                  <div style="width: 100%; background: var(--bar-projected);"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="md:col-span-4 space-y-3">
+              <div class="font-tech text-xs font-bold uppercase tracking-widest" style="color: var(--ink-muted);">Non-Event Checklist</div>
+              <ul class="divide-y border-t border-b text-sm" style="border-color: var(--rule);">
+                <li class="py-3 flex justify-between gap-2"><span>Profile Onboarding</span><span class="font-tech text-xs font-bold" style="color: var(--status-approved);">✓ DONE</span></li>
+                <li class="py-3 flex justify-between gap-2"><span>Electee Dues</span><span class="font-tech text-xs font-bold" style="color: var(--status-approved);">✓ VERIFIED</span></li>
+                <li class="py-3 flex justify-between gap-2"><span>Electee Interview</span><span class="font-tech text-xs font-bold" style="color: var(--status-alert);">! PENDING</span></li>
+                <li class="py-3 flex justify-between gap-2"><span>Résumé Book (Opt-In)</span><span class="font-tech text-xs font-bold" style="color: var(--status-pending);">✓ OPTED IN</span></li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Stacked Responsive Activity Ledger (No horizontal scrolling on mobile) -->
+          <div class="space-y-3">
+            <div class="font-tech text-xs font-bold uppercase tracking-widest" style="color: var(--ink-muted);">Recent Activity Ledger</div>
+            <div class="divide-y border-t border-b" style="border-color: var(--rule);">
+              <div class="py-3.5 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div class="font-bold text-sm">North Campus Clean-Up Day</div>
+                  <div class="font-tech text-xs mt-0.5" style="color: var(--ink-muted);">2026-11-18 · Service · <span style="color: var(--status-pending);">6.0 hrs (override from 5.0)</span></div>
+                </div>
+                <span class="font-tech text-xs font-bold" style="color: var(--status-approved);">✓ APPROVED</span>
+              </div>
+              <div class="py-3.5 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div class="font-bold text-sm">Detroit STEM Outreach — Shift 1</div>
+                  <div class="font-tech text-xs mt-0.5" style="color: var(--ink-muted);">2026-12-06 · Service · +3.0 hrs</div>
+                </div>
+                <span class="font-tech text-xs font-bold" style="color: var(--status-pending);">◷ SIGNED UP</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Architectural IEEE-Wedge Footer -->
+      <footer style="background: #002855; color: #E2E8F0;">
+        <div class="flex" aria-hidden="true">
+          <div class="h-2 wedge-right" style="width: 38%; background: #FFC72C;"></div>
+          <div class="h-2 flex-1" style="background: #001B3A;"></div>
+        </div>
+        <div class="max-w-5xl mx-auto px-5 sm:px-8 mobile-pad py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs">
+          <div class="space-y-1">
+            <div class="font-bold text-white tracking-wide">IEEE-Eta Kappa Nu (IEEE-HKN) · Beta Epsilon Chapter</div>
+            <div class="opacity-85">Voluntary Student Organization at the University of Michigan · EECS Building, Ann Arbor, MI</div>
+          </div>
+          <div class="flex flex-wrap items-center gap-4 font-tech">
+            <a href="#bug" onclick="event.preventDefault(); alert('Opens GitHub Issues bug/feature template!')" class="underline underline-offset-4" style="color: #FFC72C;">REPORT A BUG</a>
+            <span class="opacity-85">hkn-officers@umich.edu</span>
+          </div>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    const people = [
+      { id: 1, name: "Maya Lin", ini: "ML", status: "electee", label: "Electee", cohort: "FA26", major: "CE '27", org: "Michigan Embedded Systems Lab", open: true, bio: "Junior in Computer Engineering working on FPGA accelerators and low-power RISC-V cores.", interests: ["FPGA", "Computer Architecture", "Embedded C++"], email: "mayalin@umich.edu", linkedin: "linkedin.com/in/mayalin" },
+      { id: 2, name: "Devon Patel", ini: "DP", status: "officer", label: "Vice President", cohort: "WN26", major: "EE '26", org: "Apple · Incoming Silicon", open: true, bio: "Vice President & EECS 270 IA. Happy to discuss ASIC internships and digital design.", interests: ["VLSI", "ASIC Design", "Signal Processing"], email: "dpatel@umich.edu", linkedin: "linkedin.com/in/dpatel" },
+      { id: 3, name: "Elena Rostova", ini: "ER", status: "active", label: "Active Member", cohort: "FA25", major: "CS '26", org: "NVIDIA · Systems Intern", open: true, bio: "Focused on GPU kernels, compilers, and distributed ML systems.", interests: ["CUDA", "Compilers", "Systems"], email: "erostova@umich.edu", linkedin: "linkedin.com/in/erostova" },
+      { id: 4, name: "Jordan Kim", ini: "JK", status: "active", label: "Active Member", cohort: "FA25", major: "EE '27", org: "UMich Robotics", open: false, bio: "Pre-imported member profile (default privacy: Do Not Contact until opted in).", interests: ["Power Electronics", "Controls"], email: null, linkedin: null },
+      { id: 5, name: "Priya Nair", ini: "PN", status: "alumni", label: "Alumni", cohort: "FA23", major: "CE '24", org: "Qualcomm · Senior Engineer", open: true, bio: "Former Service Chair. Happy to review Michigan EECS résumés for SoC & firmware roles.", interests: ["SoC Verification", "Firmware", "Wireless"], email: "pnair@umich.edu", linkedin: "linkedin.com/in/priyanair" },
+      { id: 6, name: "Samir Haddad", ini: "SH", status: "officer", label: "Service Chair", cohort: "WN26", major: "CS / EE '26", org: "dB Cafe Lead", open: true, bio: "Coordinates K-12 STEM outreach workshops and 200-level EECS tutoring nights.", interests: ["Robotics", "ML Systems", "Teaching"], email: "shaddad@umich.edu", linkedin: "linkedin.com/in/shaddad" }
+    ];
+
+    let curDir = "all";
+    let dark = false;
+    let s1 = false;
+    let s2 = false;
+    let vp = "desktop";
+
+    function go(p) {
+      document.querySelectorAll(".v3-view").forEach(v => v.classList.add("hidden"));
+      document.getElementById("v-" + p).classList.remove("hidden");
+
+      document.querySelectorAll(".v3-tab").forEach(b => {
+        const on = b.dataset.p === p;
+        b.style.background = on ? "var(--primary)" : "transparent";
+        b.style.color = on ? "var(--primary-foreground)" : "var(--muted-foreground)";
+      });
+
+      document.querySelectorAll(".snav").forEach(b => {
+        const on = b.dataset.n === p;
+        b.style.borderColor = on ? "#FFC72C" : "transparent";
+        b.style.color = on ? "var(--ink)" : "var(--ink-muted)";
+      });
+
+      if (p === "directory") drawDir();
+    }
+
+    function setViewport(mode) {
+      vp = mode;
+      const stage = document.getElementById("stage");
+      stage.classList.toggle("viewport-mobile", mode === "mobile");
+      document.getElementById("vpDesktop").style.background = mode === "desktop" ? "var(--primary)" : "transparent";
+      document.getElementById("vpDesktop").style.color = mode === "desktop" ? "var(--primary-foreground)" : "var(--muted-foreground)";
+      document.getElementById("vpMobile").style.background = mode === "mobile" ? "var(--primary)" : "transparent";
+      document.getElementById("vpMobile").style.color = mode === "mobile" ? "var(--primary-foreground)" : "var(--muted-foreground)";
+      toggleMobileMenu(false);
+    }
+
+    function toggleMobileMenu(force) {
+      const dr = document.getElementById("mobileDrawer");
+      const btn = document.getElementById("mobMenuBtn");
+      const open = typeof force === "boolean" ? force : dr.classList.contains("hidden");
+      dr.classList.toggle("hidden", !open);
+      btn.setAttribute("aria-expanded", String(open));
+    }
+
+    function flipTheme() {
+      dark = !dark;
+      document.getElementById("stage").classList.toggle("is-dark", dark);
+      document.getElementById("tText").textContent = dark ? "Light Mode" : "Dark Mode";
+      document.getElementById("navThemeLbl").textContent = dark ? "LIGHT" : "DARK";
+      document.getElementById("mobThemeLbl").textContent = dark ? "LT" : "DK";
+    }
+
+    function setDir(tab) {
+      curDir = tab;
+      document.querySelectorAll(".dtab").forEach(b => {
+        const on = b.dataset.d === tab;
+        b.style.borderColor = on ? "var(--ieee-blue)" : "transparent";
+        b.style.color = on ? "var(--ink)" : "var(--ink-muted)";
+      });
+      drawDir();
+    }
+
+    function drawDir() {
+      const q = (document.getElementById("qInput").value || "").toLowerCase();
+      const term = document.getElementById("qTerm").value;
+      const cOnly = document.getElementById("qContact").checked;
+
+      const list = people.filter(m => {
+        if (curDir !== "all" && m.status !== curDir) return false;
+        if (term !== "all" && m.cohort !== term) return false;
+        if (cOnly && !m.open) return false;
+        if (q && ![m.name, m.major, m.org, m.label, ...m.interests].join(" ").toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const el = document.getElementById("dGrid");
+      if (!list.length) {
+        el.innerHTML = `<div class="col-span-full py-10 text-center font-tech text-xs border-t border-b" style="border-color:var(--rule);color:var(--ink-muted);">NO MATCHING MEMBERS</div>`;
+        return;
+      }
+
+      el.innerHTML = list.map(m => `
+        <button onclick="openDr(${m.id})" class="text-left group border-b pb-3" style="border-color: var(--rule);">
+          <div class="relative aspect-[4/3] w-full flex items-center justify-center border-b-4" style="background: #002855; border-color: ${m.open ? '#FFC72C' : '#75787B'};">
+            <span class="font-tech text-2xl font-bold tracking-widest text-white">${m.ini}</span>
+            <span class="absolute top-2 left-2 font-tech text-xs px-1.5 py-0.5 font-bold" style="background: #001B3A; color: #FFC72C;">${m.cohort}</span>
+          </div>
+          <div class="pt-3 space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-sm">${m.name}</span>
+              <span class="font-tech text-xs font-bold" style="color: ${m.open ? 'var(--status-approved)' : 'var(--ink-muted)'};">${m.open ? '✓ CONTACT' : 'PRIVATE'}</span>
+            </div>
+            <div class="font-tech text-xs" style="color: var(--ieee-blue);">${m.label} · ${m.major}</div>
+            <div class="text-xs truncate" style="color: var(--ink-muted);">${m.org}</div>
+          </div>
+        </button>
+      `).join("");
+    }
+
+    function openDr(id) {
+      const m = people.find(x => x.id === id);
+      if (!m) return;
+      document.getElementById("drAv").textContent = m.ini;
+      document.getElementById("drName").textContent = m.name;
+      document.getElementById("drSub").textContent = `${m.label.toUpperCase()} · ${m.major} · ${m.cohort}`;
+      document.getElementById("drOrg").textContent = m.org;
+      document.getElementById("drBio").textContent = m.bio;
+      document.getElementById("drInt").innerHTML = m.interests.map(i =>
+        `<span class="font-tech text-xs px-2 py-1 border" style="border-color:var(--rule);">${i}</span>`
+      ).join("");
+      document.getElementById("drContact").innerHTML = m.open
+        ? `<div class="font-tech text-xs font-bold uppercase" style="color:var(--status-approved);">✓ OPEN TO CONTACT</div>
+           <div class="font-tech text-xs">${m.email}</div>
+           <div class="font-tech text-xs" style="color:var(--ieee-blue);">${m.linkedin}</div>`
+        : `<div class="font-tech text-xs font-bold uppercase" style="color:var(--ink-muted);">DO NOT CONTACT (DEFAULT PRIVACY)</div>
+           <div class="text-xs" style="color:var(--ink-muted);">Contact details remain hidden until this member opts in.</div>`;
+      document.getElementById("drawer").classList.remove("hidden");
+    }
+
+    function closeDr() { document.getElementById("drawer").classList.add("hidden"); }
+
+    function rsvp(n) {
+      if (n === 1) {
+        s1 = !s1;
+        document.getElementById("s1c").textContent = s1 ? "5 / 6" : "4 / 6";
+        document.getElementById("s1b").style.width = s1 ? "83%" : "66%";
+        const b = document.getElementById("s1btn");
+        b.textContent = s1 ? "✓ Signed Up (Cancel)" : "Sign Up";
+        b.style.background = s1 ? "#00629B" : "#002855";
+      } else {
+        s2 = !s2;
+        document.getElementById("s2btn").textContent = s2 ? "◷ Waitlisted (#1)" : "Join Waitlist";
+      }
+    }
+
+    function bulkOverride() {
+      document.querySelectorAll(".ov-in").forEach(i => i.value = "4.0");
+    }
+
+    setDir("all");
+    setViewport("desktop");
+    go("home");
+  </script>
+</body>
+</html>
