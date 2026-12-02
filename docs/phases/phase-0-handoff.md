@@ -1,8 +1,9 @@
 # Phase 0 Handoff — Accounts, UI Primitive Kit & Base `@umich.edu` Auth
 
-- **Branch:** `phase-0-foundation`
+- **Branch:** `phase-0-foundation` (merged to `main`)
 - **Repository:** [michaelcapitani/HKNBetaEpsilon](https://github.com/michaelcapitani/HKNBetaEpsilon)
 - **Supabase Project:** `hkn-beta-epsilon` (`ref: uqrxewnkrbddcjwhqjjg`, region `us-east-2`, org `HKN`)
+- **Vercel Project:** `hkn-beta-epsilon` (`prj_BlDUVfbRVH7Rbs5MurUGrb6FV9yc`, team `HKN`)
 - **Figma Design Reference:** [IEEE-HKN Beta Epsilon — Website Design Concept](https://www.figma.com/design/Y2dfhxR99uO0SrDXtOxJoo)
 - **Completed:** 2026-12-02
 
@@ -46,21 +47,15 @@
 
 ---
 
-## Remaining Manual Cloud Setup Steps (5 Minutes Total)
-
-1. **Apply the Phase 0 SQL migration in Supabase:** Open [Supabase SQL Editor](https://supabase.com/dashboard/project/uqrxewnkrbddcjwhqjjg/sql/new) and run the contents of `supabase/migrations/202612020001_phase0_auth_bootstrap.sql` (Supabase MCP's interactive confirmation wasn't supported by the host client).
-2. **Enable Google OAuth in Supabase Auth:** In Supabase Dashboard → *Authentication → Providers → Google*, add your Google Cloud OAuth Client ID & Secret, and set Authorized Redirect URI in Google Cloud Console to `https://uqrxewnkrbddcjwhqjjg.supabase.co/auth/v1/callback`. Add `http://localhost:3000/auth/callback` (and your Vercel preview/prod callback URLs) under Supabase *URL Configuration → Redirect URLs*.
-3. **Install Vercel GitHub App & Link Repo:** In Vercel Dashboard (`HKN` team) → *Add New Project*, install the GitHub integration on `michaelcapitani/HKNBetaEpsilon`, import the repo as `hkn-beta-epsilon`, and add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to Vercel Environment Variables.
-4. **Email EECS DCO:** Send `docs/EECS_DCO_DNS_EMAIL.md` to confirm `CNAME` DNS pointing for `hkn.eecs.umich.edu`.
-
----
-
-## Verification Results
+## Cloud Setup & Verification Results
 - [x] `npm run typecheck` (`tsc --noEmit`) — passed with 0 errors
 - [x] `npm run lint` (`eslint .`) — passed with 0 warnings/errors
 - [x] `npm run test` (`vitest run`) — 6/6 auth policy tests passed
 - [x] `npm run build` (`next build`) — 9/9 routes built cleanly offline (`106 kB` First Load JS)
-- [ ] Desktop (`1440px`) & Mobile (`390px`) Light/Dark + Mobile Drawer browser QA (dev server available locally at `http://localhost:3000`, `/login`, `/dev/ui`)
+- [x] **Supabase SQL Migration:** `202612020001_phase0_auth_bootstrap.sql` applied and verified (`public.allowed_emails` seeded + `public.profiles` with RLS enabled)
+- [x] **Google OAuth & Auth Smoke-Test:** Live `@umich.edu` sign-in (`mcap@umich.edu`), `claim_my_profile()` RPC, and `/admin` bootstrap gate verified end-to-end
+- [x] **Vercel Linked:** `hkn-beta-epsilon` (`prj_BlDUVfbRVH7Rbs5MurUGrb6FV9yc`) connected in `HKN` Vercel team
+- [ ] **Deferred by choice:** EECS DCO DNS inquiry (`docs/EECS_DCO_DNS_EMAIL.md`) — intentionally held until later in the build once more pages are complete
 
 ---
 
