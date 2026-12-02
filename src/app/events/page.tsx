@@ -1,0 +1,40 @@
+import { getCurrentProfile } from "@/lib/supabase/server";
+import { canCreateEvents } from "@/lib/auth/policy";
+import { getVisibleEventsWithShifts } from "@/lib/events/queries";
+import { EventsCatalogClient } from "@/components/events/events-catalog-client";
+
+export const dynamic = "force-dynamic";
+
+export default async function EventsPage() {
+  const profile = await getCurrentProfile();
+  const events = await getVisibleEventsWithShifts(profile);
+
+  return (
+    <div>
+      <section className="bg-[#002855] text-white">
+        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 space-y-2">
+          <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
+            IEEE-HKN Beta Epsilon · Chapter Schedule
+          </div>
+          <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
+            Events & Service Shifts
+          </h1>
+          <p className="max-w-2xl text-sm text-slate-200">
+            RSVP for multi-shift tutoring, outreach, professional development,
+            and chapter meetings. Sync directly to Google Calendar or your
+            personal iCal feed.
+          </p>
+        </div>
+      </section>
+
+      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+        <EventsCatalogClient
+          events={events}
+          isSignedIn={Boolean(profile)}
+          calendarFeedToken={profile?.calendar_feed_token ?? null}
+          canCreate={canCreateEvents(profile)}
+        />
+      </div>
+    </div>
+  );
+}

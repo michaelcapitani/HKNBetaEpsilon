@@ -1,0 +1,113 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { MapPin } from "lucide-react";
+import { createServerSupabaseClient, getCurrentProfile } from "@/lib/supabase/server";
+import { canApproveEvent } from "@/lib/auth/policy";
+import {
+  EVENT_TYPE_LABELS,
+  VISIBILITY_LABELS,
+  type EventRegistrationWithProfile,
+} from "@/lib/events/types";
+import { getVisibleEventsWithShifts } from "@/lib/events/queries";
+import { EventDetailClient } from "@/components/events/event-detail-client";
+
+export const dynamic = "force-dynamic";
+
+export default async function EventDetailPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ shift?: string; checkin?: string }>;
+}) {
+  const { id } = await params;
+  const { shift, checkin } = await searchParams;
+  const profile = await getCurrentProfile();
+
+  const events = await getVisibleEventsWithShifts(profile);
+  const event = events.find((e) => e.id === id);
+
+  if (!event) {
+    notFound();
+  }
+
+  const canApprove = canApproveEvent(profile, event.created_by);
+  let registrations: EventRegistrationWithProfile[] = [];
+
+  if (canApprove) {
+    const supabase = await createServerSupabaseClient();
+    if (supabase) {
+      const { data } = await supabase
+        .from("event_registrations")
+        .select(
+          "id, event_id, shift_id, profile_id, rsvp_status, attendance_status, is_walkin, credits_awarded, approved_by, approved_at, notes, created_at, profile:profiles!event_registrations_profile_id_fkey(id, full_name, email, uniqname, membership_status)"
+        )
+        .eq("event_id", event.id)
+        .order("created_at", { ascending: true });
+
+      registrations = ((data ?? []) as unknown as Array<
+        Omit<EventRegistrationWithProfile, "profile"> & {
+          profile:
+            | EventRegistrationWithProfile["profile"]
+            | Array<NonNullable<EventRegistrationWithProfile["profile"]>>;
+        }
+      >).map((row) => ({
+        ...row,
+        profile: Array.isArray(row.profile)
+          ? (row.profile[0] ?? null)
+          : row.profile,
+      }));
+    }
+  }
+
+  return (
+    <div>
+      <section className="bg-[#002855] text-white">
+        <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8 space-y-3">
+          <Link
+            href="/events"
+            className="inline-flex font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C] hover:underline"
+          >
+            ← Back to Events
+          </Link>
+
+          <div className="flex flex-wrap items-center gap-2 font-tech text-xs uppercase tracking-wider text-slate-300">
+            <span className="border border-white/30 px-2 py-0.5 text-white">
+              {EVENT_TYPE_LABELS[event.event_type]}
+            </span>
+            <span>{VISIBILITY_LABELS[event.visibility]}</span>
+            <span>· {Number(event.default_credit_value).toFixed(1)} Credit(s)</span>
+          </div>
+
+          <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
+            {event.title}
+          </h1>
+
+          {event.location && (
+            <div className="flex items-center gap-1.5 text-sm text-slate-200">
+              <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{event.location}</span>
+            </div>
+          )}
+
+          {event.description && (
+            <p className="max-w-3xl text-sm leading-relaxed text-slate-200">
+              {event.description}
+            </p>
+          )}
+        </div>
+      </section>
+
+      <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
+        <EventDetailClient
+          event={event}
+          registrations={registrations}
+          isSignedIn={Boolean(profile)}
+          canApprove={canApprove}
+          initialShiftId={shift}
+          initialCheckinCode={checkin}
+        />
+      </div>
+    </div>
+  );
+}

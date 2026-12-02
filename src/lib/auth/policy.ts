@@ -124,6 +124,28 @@ export function canManageAdminFlags(
   return Boolean(profile.is_admin || profile.is_advisor);
 }
 
+export function canCreateEvents(
+  profile: Pick<UserProfile, "is_admin" | "is_officer" | "can_create_events"> | null
+): boolean {
+  if (!profile) return false;
+  return Boolean(profile.is_admin || profile.is_officer || profile.can_create_events);
+}
+
+export function canApproveEvent(
+  profile: Pick<
+    UserProfile,
+    "id" | "is_admin" | "can_approve_any_attendance"
+  > | null,
+  eventCreatedBy: string | null | undefined
+): boolean {
+  if (!profile) return false;
+  return Boolean(
+    profile.is_admin ||
+      profile.can_approve_any_attendance ||
+      (eventCreatedBy && profile.id === eventCreatedBy)
+  );
+}
+
 export function canViewRoster(
   profile: Pick<
     UserProfile,
