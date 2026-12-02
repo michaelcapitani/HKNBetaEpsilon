@@ -146,6 +146,20 @@ export function canApproveEvent(
   );
 }
 
+export function canManageProgress(
+  profile: Pick<
+    UserProfile,
+    "is_admin" | "can_manage_members" | "can_approve_any_attendance"
+  > | null
+): boolean {
+  if (!profile) return false;
+  return Boolean(
+    profile.is_admin ||
+      profile.can_manage_members ||
+      profile.can_approve_any_attendance
+  );
+}
+
 export function canViewRoster(
   profile: Pick<
     UserProfile,

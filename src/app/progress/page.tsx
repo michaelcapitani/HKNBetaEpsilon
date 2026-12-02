@@ -1,0 +1,318 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getCurrentProfile } from "@/lib/supabase/server";
+import { formatMembershipStatus, isHknMember } from "@/lib/auth/policy";
+import { loadSemesters, loadTrackProgressMatrix } from "@/lib/progress/queries";
+import { DualProgressBar } from "@/components/ui/dual-progress-bar";
+import { StatusLabel } from "@/components/ui/status-label";
+import { HairlineSection } from "@/components/ui/hairline-section";
+
+export const dynamic = "force-dynamic";
+
+export default async function MyProgressPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ semester?: string; track?: string }>;
+}) {
+  const profile = await getCurrentProfile();
+  if (!profile) {
+    redirect("/login?next=/progress");
+  }
+
+  if (!isHknMember(profile)) {
+    return (
+      <HairlineSection
+        eyebrow="HKN Members Only"
+        eyebrowTone="blue"
+        title="Activity Progress Tracking"
+      >
+        <p className="max-w-xl text-sm" style={{ color: "var(--text-secondary)" }}>
+          Activity tracking is available to Beta Epsilon Electees and Active
+          Members. If you were invited to elect this semester, submit an electee
+          verification request from your{" "}
+          <Link
+            href="/profile"
+            className="underline"
+            style={{ color: "var(--brand-ieee-blue)" }}
+          >
+            Profile
+          </Link>
+          .
+        </p>
+      </HairlineSection>
+    );
+  }
+
+  const { semester: semesterSlug, track: queryTrack } = await searchParams;
+  const semesters = await loadSemesters();
+  const activeSemester =
+    semesters.find((s) => s.slug === semesterSlug) ??
+    semesters.find((s) => s.is_active) ??
+    semesters[0];
+
+  const defaultTrack =
+    profile.membership_status === "electee" ? "electee" : "active_member";
+  const track =
+    queryTrack === "electee" || queryTrack === "active_member"
+      ? queryTrack
+      : defaultTrack;
+
+  const { rows } = activeSemester
+    ? await loadTrackProgressMatrix({
+        semesterId: activeSemester.id,
+        track,
+        singleProfile: {
+          id: profile.id,
+          full_name: profile.full_name,
+          email: profile.email,
+          uniqname: profile.uniqname,
+          membership_status: profile.membership_status,
+        },
+      })
+    : { rows: [] };
+
+  const progress = rows[0] ?? null;
+
+  return (
+    <div>
+      <section className="bg-[#002855] text-white">
+        <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8 space-y-4">
+          <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
+            IEEE-HKN Beta Epsilon · Activity Tracker
+          </div>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div className="space-y-1">
+              <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
+                My Semester Progress
+              </h1>
+              <p className="text-sm text-slate-200">
+                {profile.full_name || profile.uniqname || profile.email} ·{" "}
+                {formatMembershipStatus(profile.membership_status)} ·{" "}
+                {activeSemester?.name ?? "No Active Semester"}
+              </p>
+            </div>
+
+            {progress && (
+              <div className="flex items-center gap-3 border border-white/25 bg-[#071629]/70 px-4 py-3">
+                <div>
+                  <div className="font-tech text-[11px] uppercase tracking-wider text-slate-300">
+                    Standing ({track === "electee" ? "Electee" : "Active"})
+                  </div>
+                  <div className="font-tech text-sm font-bold text-[#FFC72C]">
+                    {progress.allComplete
+                      ? "REQUIREMENTS COMPLETE"
+                      : progress.allProjectedComplete
+                        ? "ON TRACK (SIGNED UP)"
+                        : `${progress.completedCount} / ${progress.totalCategories} COMPLETE`}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
+        {/* Semester & Track Switcher */}
+        <div
+          className="flex flex-wrap items-center justify-between gap-4 border-b pb-4"
+          style={{ borderColor: "var(--border-rule)" }}
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            {semesters.map((sem) => {
+              const isSelected = sem.id === activeSemester?.id;
+              return (
+                <Link
+                  key={sem.id}
+                  href={`/progress?semester=${sem.slug}&track=${track}`}
+                  className="inline-flex min-h-[44px] items-center border px-3 font-ui text-xs font-bold uppercase tracking-wider"
+                  style={{
+                    borderColor: isSelected
+                      ? "var(--brand-gold)"
+                      : "var(--border-rule)",
+                    backgroundColor: isSelected
+                      ? "var(--bg-surface)"
+                      : "transparent",
+                    color: isSelected
+                      ? "var(--text-primary)"
+                      : "var(--text-muted)",
+                  }}
+                >
+                  {sem.name}
+                  {sem.is_active ? " · Active" : ""}
+                </Link>
+              );
+            })}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Link
+              href={`/progress?semester=${activeSemester?.slug ?? ""}&track=electee`}
+              className="inline-flex min-h-[44px] items-center border px-3 font-tech text-xs font-bold uppercase"
+              style={{
+                borderColor:
+                  track === "electee"
+                    ? "var(--brand-ieee-blue)"
+                    : "var(--border-rule)",
+                color:
+                  track === "electee"
+                    ? "var(--brand-ieee-blue)"
+                    : "var(--text-muted)",
+              }}
+            >
+              Electee Track
+            </Link>
+            <Link
+              href={`/progress?semester=${activeSemester?.slug ?? ""}&track=active_member`}
+              className="inline-flex min-h-[44px] items-center border px-3 font-tech text-xs font-bold uppercase"
+              style={{
+                borderColor:
+                  track === "active_member"
+                    ? "var(--brand-ieee-blue)"
+                    : "var(--border-rule)",
+                color:
+                  track === "active_member"
+                    ? "var(--brand-ieee-blue)"
+                    : "var(--text-muted)",
+              }}
+            >
+              Active Track
+            </Link>
+          </div>
+        </div>
+
+        {/* Dual-Stage Progress Legend */}
+        <div
+          className="flex flex-wrap items-center gap-6 text-xs"
+          style={{ color: "var(--text-secondary)" }}
+        >
+          <span className="inline-flex items-center gap-2">
+            <span
+              className="inline-block h-3 w-6"
+              style={{ backgroundColor: "var(--bar-approved)" }}
+            />
+            <strong>Approved</strong> (confirmed by event organizer or officer)
+          </span>
+          <span className="inline-flex items-center gap-2">
+            <span
+              className="inline-block h-3 w-6"
+              style={{ background: "var(--bar-projected)" }}
+            />
+            <strong>Projected</strong> (signed-up upcoming shifts pending approval)
+          </span>
+        </div>
+
+        {/* Category Dual-Stage Progress Bars */}
+        {progress && progress.categories.length > 0 ? (
+          <div
+            className="divide-y border-t border-b"
+            style={{ borderColor: "var(--border-rule)" }}
+          >
+            {progress.categories.map((summary) => (
+              <div key={summary.category.id} className="space-y-3 py-2">
+                <DualProgressBar
+                  title={summary.category.name}
+                  approved={summary.approved}
+                  projected={summary.projected}
+                  target={summary.target}
+                  unit={
+                    summary.category.unit === "checklist"
+                      ? "check"
+                      : summary.category.unit
+                  }
+                  helperText={summary.category.description || undefined}
+                  action={
+                    summary.category.unit !== "checklist" && !summary.isComplete ? (
+                      <Link
+                        href="/events"
+                        className="font-ui text-xs font-bold uppercase tracking-wider hover:underline"
+                        style={{ color: "var(--brand-ieee-blue)" }}
+                      >
+                        Browse Events →
+                      </Link>
+                    ) : undefined
+                  }
+                />
+
+                {/* Activity Breakdown */}
+                {(summary.approvedEvents.length > 0 ||
+                  summary.projectedEvents.length > 0 ||
+                  summary.adhocEntries.length > 0 ||
+                  summary.manualChecked) && (
+                  <div
+                    className="mb-4 ml-1 space-y-1.5 border-l-2 pl-4 text-xs"
+                    style={{ borderColor: "var(--border-rule)" }}
+                  >
+                    {summary.manualChecked && (
+                      <div className="flex items-center justify-between gap-2">
+                        <span>Verified on officer checklist</span>
+                        <StatusLabel tone="approved" label="Verified" />
+                      </div>
+                    )}
+                    {summary.approvedEvents.map((e) => (
+                      <div
+                        key={e.registration_id}
+                        className="flex flex-wrap items-center justify-between gap-2"
+                      >
+                        <Link
+                          href={`/events/${e.event_id}`}
+                          className="hover:underline"
+                        >
+                          {e.event_title} ({e.shift_label})
+                        </Link>
+                        <StatusLabel
+                          tone="approved"
+                          label={`+${e.effective_credits} approved`}
+                        />
+                      </div>
+                    ))}
+                    {summary.projectedEvents.map((e) => (
+                      <div
+                        key={e.registration_id}
+                        className="flex flex-wrap items-center justify-between gap-2"
+                      >
+                        <Link
+                          href={`/events/${e.event_id}`}
+                          className="hover:underline"
+                          style={{ color: "var(--text-secondary)" }}
+                        >
+                          {e.event_title} ({e.shift_label})
+                        </Link>
+                        <StatusLabel
+                          tone="pending"
+                          label={`+${e.effective_credits} signed up`}
+                        />
+                      </div>
+                    ))}
+                    {summary.adhocEntries.map((a) => (
+                      <div
+                        key={a.id}
+                        className="flex flex-wrap items-center justify-between gap-2"
+                      >
+                        <span>Officer credit: {a.reason}</span>
+                        <StatusLabel
+                          tone="info"
+                          label={`+${Number(a.credits)} ad-hoc`}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div
+            className="border p-8 text-center text-sm"
+            style={{
+              borderColor: "var(--border-rule)",
+              color: "var(--text-muted)",
+            }}
+          >
+            No requirement categories configured for this semester and track yet.
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

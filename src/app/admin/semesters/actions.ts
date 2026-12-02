@@ -1,0 +1,161 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { createServerSupabaseClient, getCurrentProfile } from "@/lib/supabase/server";
+import { canEditSiteContent, canManageProgress } from "@/lib/auth/policy";
+import type { RequirementTrack, RequirementUnit } from "@/lib/progress/types";
+
+export interface SemesterActionResult {
+  ok: boolean;
+  message: string;
+}
+
+function slugify(raw: string): string {
+  return raw
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+async function assertCanManageSemesters() {
+  const caller = await getCurrentProfile();
+  if (!caller || (!canManageProgress(caller) && !canEditSiteContent(caller))) {
+    return { supabase: null, error: "Semester management permission required." };
+  }
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return { supabase: null, error: "Supabase not configured." };
+  return { supabase, error: null };
+}
+
+export async function createSemesterAction(
+  formData: FormData
+): Promise<SemesterActionResult> {
+  const check = await assertCanManageSemesters();
+  if (check.error || !check.supabase) {
+    return { ok: false, message: check.error ?? "Unauthorized." };
+  }
+
+  const name = String(formData.get("name") ?? "").trim();
+  const startsOn = String(formData.get("starts_on") ?? "").trim();
+  const endsOn = String(formData.get("ends_on") ?? "").trim();
+
+  if (!name || !startsOn || !endsOn) {
+    return { ok: false, message: "Name, start date, and end date are required." };
+  }
+
+  const slug = slugify(name);
+  const { error } = await check.supabase.from("semesters").insert({
+    name,
+    slug,
+    starts_on: startsOn,
+    ends_on: endsOn,
+    is_active: false,
+  });
+
+  if (error) {
+    return { ok: false, message: `Could not create semester: ${error.message}` };
+  }
+
+  revalidatePath("/admin/semesters");
+  revalidatePath("/admin/progress");
+  revalidatePath("/progress");
+  revalidatePath("/requirements");
+  return { ok: true, message: `Created semester "${name}".` };
+}
+
+export async function setActiveSemesterAction(
+  semesterId: string
+): Promise<SemesterActionResult> {
+  const check = await assertCanManageSemesters();
+  if (check.error || !check.supabase) {
+    return { ok: false, message: check.error ?? "Unauthorized." };
+  }
+
+  // Clear existing active flag first to satisfy semesters_single_active_idx
+  await check.supabase
+    .from("semesters")
+    .update({ is_active: false })
+    .eq("is_active", true);
+
+  const { error } = await check.supabase
+    .from("semesters")
+    .update({ is_active: true })
+    .eq("id", semesterId);
+
+  if (error) {
+    return { ok: false, message: `Could not activate semester: ${error.message}` };
+  }
+
+  revalidatePath("/admin/semesters");
+  revalidatePath("/admin/progress");
+  revalidatePath("/progress");
+  revalidatePath("/requirements");
+  return { ok: true, message: "Active semester updated." };
+}
+
+export async function createRequirementCategoryAction(
+  formData: FormData
+): Promise<SemesterActionResult> {
+  const check = await assertCanManageSemesters();
+  if (check.error || !check.supabase) {
+    return { ok: false, message: check.error ?? "Unauthorized." };
+  }
+
+  const semesterId = String(formData.get("semester_id") ?? "").trim();
+  const track = String(formData.get("track") ?? "electee").trim() as RequirementTrack;
+  const name = String(formData.get("name") ?? "").trim();
+  const description = String(formData.get("description") ?? "").trim();
+  const unit = String(formData.get("unit") ?? "hours").trim() as RequirementUnit;
+  const targetVal = Number(formData.get("target_value") ?? 1);
+  const sortOrder = Number(formData.get("sort_order") ?? 50);
+
+  if (!semesterId || !name) {
+    return { ok: false, message: "Semester and category name are required." };
+  }
+
+  const { error } = await check.supabase.from("requirement_categories").insert({
+    semester_id: semesterId,
+    track,
+    slug: slugify(name),
+    name,
+    description,
+    unit,
+    target_value: Number.isNaN(targetVal) ? 1 : Math.max(0, targetVal),
+    sort_order: Number.isNaN(sortOrder) ? 50 : Math.floor(sortOrder),
+  });
+
+  if (error) {
+    return { ok: false, message: `Could not add requirement: ${error.message}` };
+  }
+
+  revalidatePath("/admin/semesters");
+  revalidatePath("/admin/progress");
+  revalidatePath("/progress");
+  revalidatePath("/requirements");
+  return { ok: true, message: `Added requirement "${name}".` };
+}
+
+export async function deleteRequirementCategoryAction(
+  categoryId: string
+): Promise<SemesterActionResult> {
+  const check = await assertCanManageSemesters();
+  if (check.error || !check.supabase) {
+    return { ok: false, message: check.error ?? "Unauthorized." };
+  }
+
+  const { error } = await check.supabase
+    .from("requirement_categories")
+    .delete()
+    .eq("id", categoryId);
+
+  if (error) {
+    return { ok: false, message: `Delete failed: ${error.message}` };
+  }
+
+  revalidatePath("/admin/semesters");
+  revalidatePath("/admin/progress");
+  revalidatePath("/progress");
+  revalidatePath("/requirements");
+  return { ok: true, message: "Requirement category removed." };
+}

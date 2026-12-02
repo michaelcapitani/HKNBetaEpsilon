@@ -1,0 +1,116 @@
+import { describe, expect, it } from "vitest";
+import { buildProgressMatrixCsv, computeMemberProgress } from "./engine";
+import type {
+  AdhocCreditRow,
+  ManualCheckRow,
+  ProgressEventEntry,
+  RequirementCategoryRow,
+} from "./types";
+
+const categories: RequirementCategoryRow[] = [
+  {
+    id: "cat-service",
+    semester_id: "sem-1",
+    track: "electee",
+    slug: "service",
+    name: "Service Hours",
+    description: "",
+    unit: "hours",
+    target_value: 5,
+    sort_order: 1,
+  },
+  {
+    id: "cat-dues",
+    semester_id: "sem-1",
+    track: "electee",
+    slug: "dues",
+    name: "Initiation Dues",
+    description: "",
+    unit: "checklist",
+    target_value: 1,
+    sort_order: 2,
+  },
+];
+
+const profile = {
+  id: "p-1",
+  full_name: "Alice, Jr.",
+  email: "alice@umich.edu",
+  uniqname: "alice",
+  membership_status: "electee",
+};
+
+describe("dual-stage progress engine", () => {
+  it("computes approved, projected, ad-hoc credits, and checklist completion", () => {
+    const events: ProgressEventEntry[] = [
+      {
+        registration_id: "r-1",
+        profile_id: "p-1",
+        event_id: "e-1",
+        event_title: "Tutoring",
+        shift_label: "Shift 1",
+        start_time: "2026-10-01T18:00:00Z",
+        semester_id: "sem-1",
+        requirement_category_id: "cat-service",
+        rsvp_status: "registered",
+        attendance_status: "approved",
+        effective_credits: 2.5,
+      },
+      {
+        registration_id: "r-2",
+        profile_id: "p-1",
+        event_id: "e-2",
+        event_title: "Outreach",
+        shift_label: "Main",
+        start_time: "2026-10-10T18:00:00Z",
+        semester_id: "sem-1",
+        requirement_category_id: "cat-service",
+        rsvp_status: "registered",
+        attendance_status: "pending",
+        effective_credits: 2.0,
+      },
+    ];
+
+    const adhoc: AdhocCreditRow[] = [
+      {
+        id: "a-1",
+        semester_id: "sem-1",
+        requirement_category_id: "cat-service",
+        profile_id: "p-1",
+        credits: 1.0,
+        reason: "Extra lab setup",
+        created_at: "2026-10-02T12:00:00Z",
+      },
+    ];
+
+    const checks: ManualCheckRow[] = [
+      {
+        id: "m-1",
+        semester_id: "sem-1",
+        requirement_category_id: "cat-dues",
+        profile_id: "p-1",
+        completed: true,
+        notes: "Paid via Venmo",
+        completed_at: "2026-10-03T12:00:00Z",
+      },
+    ];
+
+    const res = computeMemberProgress(profile, categories, events, checks, adhoc);
+
+    expect(res.categories[0].approved).toBe(3.5);
+    expect(res.categories[0].projected).toBe(2.0);
+    expect(res.categories[0].isComplete).toBe(false);
+    expect(res.categories[0].isProjectedComplete).toBe(true);
+
+    expect(res.categories[1].approved).toBe(1);
+    expect(res.categories[1].isComplete).toBe(true);
+    expect(res.categories[1].manualChecked).toBe(true);
+
+    expect(res.allComplete).toBe(false);
+    expect(res.allProjectedComplete).toBe(true);
+    expect(res.completedCount).toBe(1);
+
+    const csv = buildProgressMatrixCsv([res], categories);
+    expect(csv).toContain('"Alice, Jr.",alice@umich.edu,electee,On Track,1/2,3.5,2,5,1,0,1');
+  });
+});
