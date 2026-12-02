@@ -1,0 +1,91 @@
+import { redirect } from "next/navigation";
+import { createServerSupabaseClient, getCurrentProfile } from "@/lib/supabase/server";
+import {
+  canManageAdminFlags,
+  canManageMembers,
+  canViewRoster,
+  type UserProfile,
+} from "@/lib/auth/policy";
+import type { ElecteeRequestRow } from "@/lib/members/types";
+import { HairlineSection } from "@/components/ui/hairline-section";
+import { AdminSubnav } from "@/components/admin/admin-subnav";
+import { MembersConsole } from "@/components/admin/members-console";
+
+export const dynamic = "force-dynamic";
+
+export default async function AdminMembersPage() {
+  const profile = await getCurrentProfile();
+
+  if (!profile) {
+    redirect("/login?next=/admin/members");
+  }
+
+  if (!canViewRoster(profile)) {
+    return (
+      <HairlineSection
+        eyebrow="Access Restricted"
+        eyebrowTone="scarlet"
+        title="Roster Permissions Required"
+      >
+        <p className="max-w-xl text-sm" style={{ color: "var(--text-secondary)" }}>
+          You need Officer, Advisor, Admin, or{" "}
+          <code className="font-tech">can_manage_members</code> permissions to
+          view the chapter member console.
+        </p>
+      </HairlineSection>
+    );
+  }
+
+  const supabase = await createServerSupabaseClient();
+  let profiles: UserProfile[] = [];
+  let electeeRequests: ElecteeRequestRow[] = [];
+
+  if (supabase) {
+    const [{ data: profileRows }, { data: requestRows }] = await Promise.all([
+      supabase
+        .from("profiles")
+        .select("*")
+        .order("is_admin", { ascending: false })
+        .order("is_officer", { ascending: false })
+        .order("full_name", { ascending: true }),
+      supabase
+        .from("electee_requests")
+        .select("*")
+        .order("created_at", { ascending: false }),
+    ]);
+
+    profiles = (profileRows ?? []) as UserProfile[];
+    electeeRequests = (requestRows ?? []) as ElecteeRequestRow[];
+  }
+
+  return (
+    <div>
+      <section className="bg-[#002855] text-white">
+        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 space-y-2">
+          <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
+            Admin Console · Members & Roles
+          </div>
+          <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
+            Members, CSV Import & Permissions
+          </h1>
+          <p className="max-w-2xl text-sm text-slate-200">
+            Manage two-layer membership statuses, stackable Officer/Advisor/Admin
+            positions, granular permission flags, electee approvals, and bulk CSV
+            roster imports.
+          </p>
+        </div>
+      </section>
+
+      <AdminSubnav activePath="/admin/members" />
+
+      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+        <MembersConsole
+          profiles={profiles}
+          electeeRequests={electeeRequests}
+          canEditMembers={canManageMembers(profile)}
+          canEditAdminFlags={canManageAdminFlags(profile)}
+        />
+      </div>
+    </div>
+  );
+}

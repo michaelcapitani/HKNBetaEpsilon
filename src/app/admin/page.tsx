@@ -1,7 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentProfile } from "@/lib/supabase/server";
-import { canAccessAdminConsole, canEditSiteContent } from "@/lib/auth/policy";
+import {
+  canAccessAdminConsole,
+  canEditSiteContent,
+  canManageMembers,
+  canViewRoster,
+} from "@/lib/auth/policy";
 import { HairlineSection, ResponsiveLedger } from "@/components/ui/hairline-section";
 import { StatusLabel } from "@/components/ui/status-label";
 import { AdminSubnav } from "@/components/admin/admin-subnav";
@@ -32,6 +37,8 @@ export default async function AdminOverviewPage() {
   }
 
   const canEdit = canEditSiteContent(profile);
+  const canEditMembers = canManageMembers(profile);
+  const canSeeRoster = canViewRoster(profile);
 
   return (
     <div>
@@ -130,11 +137,31 @@ export default async function AdminOverviewPage() {
             },
             {
               id: "phase-2",
-              primary: "Members, CSV Import, Electee Queue & Permissions",
-              secondary: "Scheduled for Phase 2 (/admin/members)",
-              meta: "Phase 2",
-              status: <StatusLabel tone="pending" label="Upcoming" />,
-              accentTone: "gold",
+              primary: (
+                <Link
+                  href="/admin/members"
+                  className="hover:underline"
+                  style={{ color: "var(--brand-ieee-blue)" }}
+                >
+                  Members, CSV Import, Electee Queue & Permissions
+                </Link>
+              ),
+              secondary:
+                "Manage two-layer roles, granular permission flags, electee self-requests, and CSV roster imports",
+              meta: "/admin/members",
+              status: (
+                <StatusLabel
+                  tone={canEditMembers ? "approved" : canSeeRoster ? "neutral" : "pending"}
+                  label={
+                    canEditMembers
+                      ? "Live · Edit"
+                      : canSeeRoster
+                        ? "Read Only"
+                        : "Restricted"
+                  }
+                />
+              ),
+              accentTone: "blue",
             },
             {
               id: "phase-4",

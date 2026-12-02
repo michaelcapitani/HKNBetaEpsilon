@@ -76,6 +76,22 @@ export function SiteHeader({ profile }: SiteHeaderProps) {
               </Link>
             );
           })}
+          {profile && (
+            <Link
+              href="/members"
+              className="inline-flex h-full items-center border-b-2 transition-colors hover:opacity-80"
+              style={{
+                borderColor: pathname.startsWith("/members")
+                  ? "var(--brand-gold)"
+                  : "transparent",
+                color: pathname.startsWith("/members")
+                  ? "var(--text-primary)"
+                  : "var(--text-muted)",
+              }}
+            >
+              Directory
+            </Link>
+          )}
           {showAdmin && (
             <Link
               href="/admin"
@@ -100,7 +116,7 @@ export function SiteHeader({ profile }: SiteHeaderProps) {
           {profile ? (
             <div className="flex items-center gap-2">
               <Link
-                href={showAdmin ? "/admin" : "/"}
+                href="/profile"
                 className="inline-flex min-h-[44px] items-center px-4 font-ui text-xs font-bold uppercase tracking-wider text-white"
                 style={{
                   backgroundColor: "#002855",
@@ -189,6 +205,33 @@ export function SiteHeader({ profile }: SiteHeaderProps) {
                 </span>
               </Link>
             ))}
+
+            {profile && (
+              <>
+                <Link
+                  href="/members"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex min-h-[48px] items-center justify-between px-4 sm:px-6"
+                  style={{ borderColor: "var(--border-rule)" }}
+                >
+                  <span>Member Directory</span>
+                  <span style={{ color: "var(--brand-ieee-blue)" }} aria-hidden="true">
+                    →
+                  </span>
+                </Link>
+                <Link
+                  href="/profile"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex min-h-[48px] items-center justify-between px-4 sm:px-6"
+                  style={{ borderColor: "var(--border-rule)" }}
+                >
+                  <span>My Profile</span>
+                  <span style={{ color: "var(--brand-ieee-blue)" }} aria-hidden="true">
+                    →
+                  </span>
+                </Link>
+              </>
+            )}
 
             {showAdmin && (
               <Link
