@@ -1,7 +1,14 @@
 import { Mail } from "lucide-react";
 import { HairlineSection } from "@/components/ui/hairline-section";
 import { getActiveSemester, getLeadershipEntries } from "@/lib/cms/queries";
-import { LEADERSHIP_GROUP_META, sortLeadershipGroup } from "@/lib/cms/sorting";
+import {
+  findSharedGroupEmail,
+  groupAdvisors,
+  groupCommitteeChairs,
+  LEADERSHIP_GROUP_META,
+  sortLeadershipGroup,
+  type LeadershipSubgroup,
+} from "@/lib/cms/sorting";
 import type { LeadershipEntry } from "@/lib/cms/types";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +29,36 @@ function getInitials(name: string): string {
     .join("");
 }
 
-function LeadershipCard({ entry }: { entry: LeadershipEntry }) {
+function SharedEmailBadge({ email }: { email: string }) {
+  return (
+    <a
+      href={`mailto:${email}`}
+      className="inline-flex min-h-[36px] items-center gap-2 border px-3 py-1 font-tech text-xs font-semibold transition-colors hover:opacity-80"
+      style={{
+        borderColor: "var(--border-rule)",
+        backgroundColor: "var(--bg-surface)",
+        color: "var(--brand-ieee-blue)",
+      }}
+    >
+      <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden={true} />
+      <span>{email}</span>
+    </a>
+  );
+}
+
+function LeadershipCard({
+  entry,
+  suppressEmail,
+}: {
+  entry: LeadershipEntry;
+  suppressEmail?: string | null;
+}) {
+  const entryEmail = entry.email?.trim() || null;
+  const showCardEmail =
+    Boolean(entryEmail) &&
+    (!suppressEmail ||
+      entryEmail!.toLowerCase() !== suppressEmail.trim().toLowerCase());
+
   return (
     <article
       className="flex flex-col justify-between border p-5 space-y-4"
@@ -64,30 +100,78 @@ function LeadershipCard({ entry }: { entry: LeadershipEntry }) {
           </div>
         </div>
 
-        <p
-          className="text-sm leading-relaxed"
-          style={{ color: "var(--text-secondary)" }}
-        >
-          {entry.role_description}
-        </p>
+        {entry.role_description && (
+          <p
+            className="text-sm leading-relaxed"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            {entry.role_description}
+          </p>
+        )}
       </div>
 
-      {entry.email && (
+      {showCardEmail && entryEmail && (
         <div
           className="border-t pt-3"
           style={{ borderColor: "var(--border-rule)" }}
         >
           <a
-            href={`mailto:${entry.email}`}
+            href={`mailto:${entryEmail}`}
             className="inline-flex min-h-[44px] items-center gap-2 font-tech text-xs font-semibold hover:underline"
             style={{ color: "var(--brand-ieee-blue)" }}
           >
             <Mail className="h-3.5 w-3.5" aria-hidden={true} />
-            <span>{entry.email}</span>
+            <span>{entryEmail}</span>
           </a>
         </div>
       )}
     </article>
+  );
+}
+
+function SubgroupBlock({ subgroup }: { subgroup: LeadershipSubgroup }) {
+  return (
+    <div className="space-y-4">
+      <div
+        className="flex flex-wrap items-center justify-between gap-3 border-b pb-2.5"
+        style={{ borderColor: "var(--border-rule)" }}
+      >
+        <div className="flex items-baseline gap-2.5">
+          <h3 className="font-editorial text-xl font-normal">
+            {subgroup.label}
+          </h3>
+          {subgroup.members.length > 1 && (
+            <span
+              className="font-tech text-[11px] font-semibold uppercase tracking-wider"
+              style={{ color: "var(--text-muted)" }}
+            >
+              {subgroup.members.length} members
+            </span>
+          )}
+        </div>
+        {subgroup.sharedEmail && (
+          <SharedEmailBadge email={subgroup.sharedEmail} />
+        )}
+      </div>
+
+      <div
+        className={
+          subgroup.members.length === 2
+            ? "grid gap-5 sm:grid-cols-2"
+            : subgroup.members.length === 4
+              ? "grid gap-5 sm:grid-cols-2"
+              : "grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+        }
+      >
+        {subgroup.members.map((entry) => (
+          <LeadershipCard
+            key={entry.id}
+            entry={entry}
+            suppressEmail={subgroup.sharedEmail}
+          />
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -105,7 +189,7 @@ export default async function LeadershipPage() {
             Chapter Leadership · {semester.name}
           </div>
           <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
-            Officers & Advisors
+            Officers &amp; Advisors
           </h1>
           <p className="max-w-2xl text-sm sm:text-base text-slate-200 leading-relaxed">
             Meet the student officers, faculty advisor, and chapter advisors
@@ -115,8 +199,84 @@ export default async function LeadershipPage() {
       </section>
 
       {LEADERSHIP_GROUP_META.map((group) => {
+        if (group.key === "committee_chairs") {
+          const committees = groupCommitteeChairs(entries);
+          if (committees.length === 0) return null;
+
+          return (
+            <HairlineSection
+              key={group.key}
+              eyebrow={group.eyebrow}
+              eyebrowTone={group.tone}
+              title={group.title}
+            >
+              <div className="space-y-10">
+                {committees.map((committee) => (
+                  <SubgroupBlock key={committee.label} subgroup={committee} />
+                ))}
+              </div>
+            </HairlineSection>
+          );
+        }
+
+        if (group.key === "faculty_advisors") {
+          const advisorGroups = groupAdvisors(entries);
+          if (advisorGroups.length === 0) return null;
+
+          // If only a single advisor subgroup exists, hoist its shared email right into the section header
+          if (advisorGroups.length === 1) {
+            const only = advisorGroups[0];
+            return (
+              <HairlineSection
+                key={group.key}
+                eyebrow={group.eyebrow}
+                eyebrowTone={group.tone}
+                title={group.title}
+                action={
+                  only.sharedEmail ? (
+                    <SharedEmailBadge email={only.sharedEmail} />
+                  ) : undefined
+                }
+              >
+                <div
+                  className={
+                    only.members.length === 4
+                      ? "grid gap-5 sm:grid-cols-2"
+                      : "grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+                  }
+                >
+                  {only.members.map((entry) => (
+                    <LeadershipCard
+                      key={entry.id}
+                      entry={entry}
+                      suppressEmail={only.sharedEmail}
+                    />
+                  ))}
+                </div>
+              </HairlineSection>
+            );
+          }
+
+          return (
+            <HairlineSection
+              key={group.key}
+              eyebrow={group.eyebrow}
+              eyebrowTone={group.tone}
+              title={group.title}
+            >
+              <div className="space-y-10">
+                {advisorGroups.map((subgroup) => (
+                  <SubgroupBlock key={subgroup.label} subgroup={subgroup} />
+                ))}
+              </div>
+            </HairlineSection>
+          );
+        }
+
+        // Executive Board (hoist shared email if 2+ board members share one)
         const items = sortLeadershipGroup(entries, group.key);
         if (items.length === 0) return null;
+        const sharedEmail = findSharedGroupEmail(items);
 
         return (
           <HairlineSection
@@ -124,6 +284,9 @@ export default async function LeadershipPage() {
             eyebrow={group.eyebrow}
             eyebrowTone={group.tone}
             title={group.title}
+            action={
+              sharedEmail ? <SharedEmailBadge email={sharedEmail} /> : undefined
+            }
           >
             <div
               className={
@@ -133,7 +296,11 @@ export default async function LeadershipPage() {
               }
             >
               {items.map((entry) => (
-                <LeadershipCard key={entry.id} entry={entry} />
+                <LeadershipCard
+                  key={entry.id}
+                  entry={entry}
+                  suppressEmail={sharedEmail}
+                />
               ))}
             </div>
           </HairlineSection>

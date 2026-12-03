@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { LeadershipEntry, SponsorEntry } from "./types";
 import {
+  extractCommitteeName,
+  findSharedGroupEmail,
+  groupAdvisors,
+  groupCommitteeChairs,
   isFacultyAdvisorTitle,
   sortLeadershipGroup,
   sortSponsorsInTier,
@@ -166,5 +170,81 @@ describe("CMS leadership and sponsor sorting", () => {
       "a",
       "b",
     ]);
+  });
+
+  it("extracts committee names and groups co-chairs with shared email hoisting", () => {
+    expect(extractCommitteeName("Corporate Relations Co-Chair")).toBe(
+      "Corporate Relations"
+    );
+    expect(extractCommitteeName("Service Chair")).toBe("Service");
+    expect(extractCommitteeName("Webmaster")).toBe("Webmaster");
+
+    const entries: LeadershipEntry[] = [
+      makeLeader({
+        id: "1",
+        full_name: "Alice Smith",
+        role_title: "Service Co-Chair",
+        role_group: "committee_chairs",
+        email: "hkn-service@umich.edu",
+      }),
+      makeLeader({
+        id: "2",
+        full_name: "Bob Jones",
+        role_title: "Service Chair",
+        role_group: "committee_chairs",
+        email: "hkn-service@umich.edu",
+      }),
+      makeLeader({
+        id: "3",
+        full_name: "Carol Lin",
+        role_title: "Corporate Relations Chair",
+        role_group: "committee_chairs",
+        email: "hkn-corp@umich.edu",
+      }),
+    ];
+
+    const grouped = groupCommitteeChairs(entries);
+    expect(grouped.map((g) => g.label)).toEqual([
+      "Corporate Relations",
+      "Service",
+    ]);
+    expect(grouped[0].sharedEmail).toBeNull();
+    expect(grouped[1].sharedEmail).toBe("hkn-service@umich.edu");
+    expect(grouped[1].members).toHaveLength(2);
+  });
+
+  it("splits Faculty and Chapter Advisors and hoists repeated advisor emails", () => {
+    const entries: LeadershipEntry[] = [
+      makeLeader({
+        id: "f1",
+        full_name: "Prof. Lee",
+        role_title: "Faculty Advisor",
+        role_group: "faculty_advisors",
+        email: "proflee@umich.edu",
+      }),
+      makeLeader({
+        id: "c1",
+        full_name: "Alex",
+        role_title: "Chapter Advisor",
+        role_group: "faculty_advisors",
+        email: "hkn-advisors@umich.edu",
+      }),
+      makeLeader({
+        id: "c2",
+        full_name: "Sam",
+        role_title: "Chapter Advisor",
+        role_group: "faculty_advisors",
+        email: "HKN-Advisors@umich.edu",
+      }),
+    ];
+
+    expect(findSharedGroupEmail(entries)).toBe("hkn-advisors@umich.edu");
+    const groups = groupAdvisors(entries);
+    expect(groups.map((g) => g.label)).toEqual([
+      "Faculty Advisor",
+      "Chapter Advisors",
+    ]);
+    expect(groups[0].sharedEmail).toBeNull();
+    expect(groups[1].sharedEmail).toBe("hkn-advisors@umich.edu");
   });
 });

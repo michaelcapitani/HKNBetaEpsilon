@@ -22,6 +22,15 @@ function slugify(raw: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
+function revalidateRequirementRoutes() {
+  revalidatePath("/admin/semesters");
+  revalidatePath("/admin/progress");
+  revalidatePath("/progress");
+  revalidatePath("/requirements");
+  revalidatePath("/requirements/electing");
+  revalidatePath("/requirements/active-member");
+}
+
 async function assertCanManageSemesters() {
   const caller = await getCurrentProfile();
   if (!caller || (!canManageProgress(caller) && !canEditSiteContent(caller))) {
@@ -61,10 +70,7 @@ export async function createSemesterAction(
     return { ok: false, message: `Could not create semester: ${error.message}` };
   }
 
-  revalidatePath("/admin/semesters");
-  revalidatePath("/admin/progress");
-  revalidatePath("/progress");
-  revalidatePath("/requirements");
+  revalidateRequirementRoutes();
   return { ok: true, message: `Created semester "${name}".` };
 }
 
@@ -91,10 +97,7 @@ export async function setActiveSemesterAction(
     return { ok: false, message: `Could not activate semester: ${error.message}` };
   }
 
-  revalidatePath("/admin/semesters");
-  revalidatePath("/admin/progress");
-  revalidatePath("/progress");
-  revalidatePath("/requirements");
+  revalidateRequirementRoutes();
   return { ok: true, message: "Active semester updated." };
 }
 
@@ -115,6 +118,9 @@ export async function createRequirementCategoryAction(
   const description = String(formData.get("description") ?? "").trim();
   const unit = String(formData.get("unit") ?? "hours").trim() as RequirementUnit;
   const targetVal = Number(formData.get("target_value") ?? 1);
+  const requiresPdfUpload =
+    formData.get("requires_pdf_upload") === "on" ||
+    formData.get("requires_pdf_upload") === "true";
 
   if (!semesterId || !name) {
     return { ok: false, message: "Semester and category name are required." };
@@ -138,19 +144,91 @@ export async function createRequirementCategoryAction(
     unit,
     target_value: Number.isNaN(targetVal) ? 1 : Math.max(0, targetVal),
     sort_order: nextSortOrder,
+    requires_pdf_upload: requiresPdfUpload,
   });
 
   if (error) {
     return { ok: false, message: `Could not add requirement: ${error.message}` };
   }
 
-  revalidatePath("/admin/semesters");
-  revalidatePath("/admin/progress");
-  revalidatePath("/progress");
-  revalidatePath("/requirements");
-  revalidatePath("/requirements/electing");
-  revalidatePath("/requirements/active-member");
+  revalidateRequirementRoutes();
   return { ok: true, message: `Added requirement "${name}".` };
+}
+
+export async function updateRequirementCategoryAction(
+  formData: FormData
+): Promise<SemesterActionResult> {
+  const check = await assertCanManageSemesters();
+  if (check.error || !check.supabase) {
+    return { ok: false, message: check.error ?? "Unauthorized." };
+  }
+
+  const categoryId = String(formData.get("id") ?? "").trim();
+  const rawTrack = String(formData.get("track") ?? "electee_undergrad").trim();
+  const track: RequirementTrack = isRequirementTrack(rawTrack)
+    ? rawTrack
+    : "electee_undergrad";
+  const name = String(formData.get("name") ?? "").trim();
+  const description = String(formData.get("description") ?? "").trim();
+  const unit = String(formData.get("unit") ?? "hours").trim() as RequirementUnit;
+  const targetVal = Number(formData.get("target_value") ?? 1);
+  const requiresPdfUpload =
+    formData.get("requires_pdf_upload") === "on" ||
+    formData.get("requires_pdf_upload") === "true";
+
+  if (!categoryId || !name) {
+    return { ok: false, message: "Requirement ID and name are required." };
+  }
+
+  const { error } = await check.supabase
+    .from("requirement_categories")
+    .update({
+      track,
+      name,
+      description,
+      unit,
+      target_value: Number.isNaN(targetVal) ? 1 : Math.max(0, targetVal),
+      requires_pdf_upload: requiresPdfUpload,
+    })
+    .eq("id", categoryId);
+
+  if (error) {
+    return { ok: false, message: `Update failed: ${error.message}` };
+  }
+
+  revalidateRequirementRoutes();
+  return { ok: true, message: `Updated requirement "${name}".` };
+}
+
+export async function reorderRequirementCategoriesAction(
+  semesterId: string,
+  track: RequirementTrack,
+  orderedIds: string[]
+): Promise<SemesterActionResult> {
+  const check = await assertCanManageSemesters();
+  if (check.error || !check.supabase) {
+    return { ok: false, message: check.error ?? "Unauthorized." };
+  }
+
+  if (!semesterId || orderedIds.length === 0) {
+    return { ok: false, message: "No requirement order provided." };
+  }
+
+  for (let index = 0; index < orderedIds.length; index += 1) {
+    const { error } = await check.supabase
+      .from("requirement_categories")
+      .update({ sort_order: index + 1 })
+      .eq("id", orderedIds[index])
+      .eq("semester_id", semesterId)
+      .eq("track", track);
+
+    if (error) {
+      return { ok: false, message: `Reorder failed: ${error.message}` };
+    }
+  }
+
+  revalidateRequirementRoutes();
+  return { ok: true, message: "Requirement order saved." };
 }
 
 export async function deleteRequirementCategoryAction(
@@ -170,9 +248,6 @@ export async function deleteRequirementCategoryAction(
     return { ok: false, message: `Delete failed: ${error.message}` };
   }
 
-  revalidatePath("/admin/semesters");
-  revalidatePath("/admin/progress");
-  revalidatePath("/progress");
-  revalidatePath("/requirements");
+  revalidateRequirementRoutes();
   return { ok: true, message: "Requirement category removed." };
 }

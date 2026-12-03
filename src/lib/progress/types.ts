@@ -72,6 +72,19 @@ export interface RequirementCategoryRow {
   unit: RequirementUnit;
   target_value: number;
   sort_order: number;
+  requires_pdf_upload?: boolean;
+}
+
+export interface RequirementSubmissionRow {
+  id: string;
+  semester_id: string;
+  requirement_category_id: string;
+  profile_id: string;
+  storage_path: string;
+  file_name: string;
+  file_size_bytes: number;
+  submitted_at: string;
+  updated_at: string;
 }
 
 export interface ManualCheckRow {
@@ -120,6 +133,7 @@ export interface CategoryProgressSummary {
   approvedEvents: ProgressEventEntry[];
   projectedEvents: ProgressEventEntry[];
   adhocEntries: AdhocCreditRow[];
+  submission?: RequirementSubmissionRow | null;
 }
 
 export interface MemberProgressRow {

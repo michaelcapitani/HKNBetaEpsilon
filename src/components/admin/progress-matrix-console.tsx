@@ -6,6 +6,7 @@ import {
   Award,
   CheckCircle2,
   Download,
+  FileText,
   Search,
   XCircle,
 } from "lucide-react";
@@ -302,35 +303,50 @@ export function ProgressMatrixConsole({
                     className="px-4 py-3 whitespace-nowrap"
                   >
                     {summary.category.unit === "checklist" ? (
-                      canEdit ? (
-                        <button
-                          type="button"
-                          disabled={isPending}
-                          onClick={() =>
-                            handleToggleCheck(
-                              summary.category.id,
-                              row.profile.id,
-                              !summary.manualChecked
-                            )
-                          }
-                          className="inline-flex min-h-[44px] items-center border px-3 font-tech text-xs font-bold uppercase disabled:opacity-50"
-                          style={{
-                            borderColor: summary.manualChecked
-                              ? "var(--status-approved)"
-                              : "var(--border-rule)",
-                            color: summary.manualChecked
-                              ? "var(--status-approved)"
-                              : "var(--text-muted)",
-                          }}
-                        >
-                          {summary.manualChecked ? "✓ Verified" : "Mark Done"}
-                        </button>
-                      ) : (
-                        <StatusLabel
-                          tone={summary.manualChecked ? "approved" : "neutral"}
-                          label={summary.manualChecked ? "Verified" : "Pending"}
-                        />
-                      )
+                      <div className="flex flex-col items-start gap-1.5">
+                        {canEdit ? (
+                          <button
+                            type="button"
+                            disabled={isPending}
+                            onClick={() =>
+                              handleToggleCheck(
+                                summary.category.id,
+                                row.profile.id,
+                                !summary.manualChecked
+                              )
+                            }
+                            className="inline-flex min-h-[44px] items-center border px-3 font-tech text-xs font-bold uppercase disabled:opacity-50"
+                            style={{
+                              borderColor: summary.manualChecked
+                                ? "var(--status-approved)"
+                                : "var(--border-rule)",
+                              color: summary.manualChecked
+                                ? "var(--status-approved)"
+                                : "var(--text-muted)",
+                            }}
+                          >
+                            {summary.manualChecked ? "✓ Verified" : "Mark Done"}
+                          </button>
+                        ) : (
+                          <StatusLabel
+                            tone={summary.manualChecked ? "approved" : "neutral"}
+                            label={summary.manualChecked ? "Verified" : "Pending"}
+                          />
+                        )}
+                        {summary.submission && (
+                          <a
+                            href={`/api/requirements/submission?id=${encodeURIComponent(summary.submission.id)}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 font-tech text-[11px] font-semibold uppercase hover:underline"
+                            style={{ color: "var(--brand-ieee-blue)" }}
+                            title={summary.submission.file_name}
+                          >
+                            <FileText className="h-3 w-3" aria-hidden={true} />
+                            <span>View PDF</span>
+                          </a>
+                        )}
+                      </div>
                     ) : (
                       <div className="space-y-0.5 font-tech">
                         <div
@@ -350,6 +366,19 @@ export function ProgressMatrixConsole({
                           >
                             +{summary.projected} signed up
                           </div>
+                        )}
+                        {summary.submission && (
+                          <a
+                            href={`/api/requirements/submission?id=${encodeURIComponent(summary.submission.id)}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase hover:underline"
+                            style={{ color: "var(--brand-ieee-blue)" }}
+                            title={summary.submission.file_name}
+                          >
+                            <FileText className="h-3 w-3" aria-hidden={true} />
+                            <span>View PDF</span>
+                          </a>
                         )}
                       </div>
                     )}

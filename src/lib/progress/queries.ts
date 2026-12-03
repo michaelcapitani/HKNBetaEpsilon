@@ -5,6 +5,7 @@ import type {
   MemberProgressRow,
   ProgressEventEntry,
   RequirementCategoryRow,
+  RequirementSubmissionRow,
   RequirementTrack,
   SemesterRow,
 } from "./types";
@@ -82,27 +83,36 @@ export async function loadTrackProgressMatrix(options: {
 
   const profileIds = targetProfiles.map((p) => p.id);
 
-  const [{ data: regRows }, { data: checkRows }, { data: adhocRows }] =
-    await Promise.all([
-      supabase
-        .from("event_registrations")
-        .select(
-          "id, profile_id, event_id, rsvp_status, attendance_status, credits_awarded, events!inner(id, title, semester_id, requirement_category_id, default_credit_value), event_shifts!inner(id, label, start_time, credit_override)"
-        )
-        .in("profile_id", profileIds)
-        .eq("events.semester_id", options.semesterId),
-      supabase
-        .from("manual_requirement_checks")
-        .select("*")
-        .eq("semester_id", options.semesterId)
-        .in("profile_id", profileIds),
-      supabase
-        .from("adhoc_credits")
-        .select("*")
-        .eq("semester_id", options.semesterId)
-        .in("profile_id", profileIds)
-        .order("created_at", { ascending: false }),
-    ]);
+  const [
+    { data: regRows },
+    { data: checkRows },
+    { data: adhocRows },
+    { data: submissionRows },
+  ] = await Promise.all([
+    supabase
+      .from("event_registrations")
+      .select(
+        "id, profile_id, event_id, rsvp_status, attendance_status, credits_awarded, events!inner(id, title, semester_id, requirement_category_id, default_credit_value), event_shifts!inner(id, label, start_time, credit_override)"
+      )
+      .in("profile_id", profileIds)
+      .eq("events.semester_id", options.semesterId),
+    supabase
+      .from("manual_requirement_checks")
+      .select("*")
+      .eq("semester_id", options.semesterId)
+      .in("profile_id", profileIds),
+    supabase
+      .from("adhoc_credits")
+      .select("*")
+      .eq("semester_id", options.semesterId)
+      .in("profile_id", profileIds)
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("requirement_submissions")
+      .select("*")
+      .eq("semester_id", options.semesterId)
+      .in("profile_id", profileIds),
+  ]);
 
   const eventEntries: ProgressEventEntry[] = (
     (regRows ?? []) as unknown as Array<{
@@ -171,9 +181,10 @@ export async function loadTrackProgressMatrix(options: {
 
   const checks = (checkRows ?? []) as ManualCheckRow[];
   const adhoc = (adhocRows ?? []) as AdhocCreditRow[];
+  const submissions = (submissionRows ?? []) as RequirementSubmissionRow[];
 
   const rows = targetProfiles.map((prof) =>
-    computeMemberProgress(prof, categories, eventEntries, checks, adhoc)
+    computeMemberProgress(prof, categories, eventEntries, checks, adhoc, submissions)
   );
 
   return { categories, rows };

@@ -5,6 +5,7 @@ import type {
   MemberProgressRow,
   ProgressEventEntry,
   RequirementCategoryRow,
+  RequirementSubmissionRow,
 } from "./types";
 
 function round2(n: number): number {
@@ -16,7 +17,8 @@ export function computeMemberProgress(
   categories: readonly RequirementCategoryRow[],
   eventEntries: readonly ProgressEventEntry[],
   manualChecks: readonly ManualCheckRow[],
-  adhocCredits: readonly AdhocCreditRow[]
+  adhocCredits: readonly AdhocCreditRow[],
+  submissions: readonly RequirementSubmissionRow[] = []
 ): MemberProgressRow {
   const summaries: CategoryProgressSummary[] = categories.map((category) => {
     const target = Number(category.target_value ?? 0);
@@ -73,6 +75,13 @@ export function computeMemberProgress(
     const isComplete = approved >= target;
     const isProjectedComplete = approved + projected >= target;
 
+    const submission =
+      submissions.find(
+        (s) =>
+          s.profile_id === profile.id &&
+          s.requirement_category_id === category.id
+      ) ?? null;
+
     return {
       category,
       approved,
@@ -84,6 +93,7 @@ export function computeMemberProgress(
       approvedEvents,
       projectedEvents,
       adhocEntries: catAdhoc,
+      submission,
     };
   });
 

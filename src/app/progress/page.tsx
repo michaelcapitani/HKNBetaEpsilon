@@ -13,6 +13,7 @@ import {
 import { DualProgressBar } from "@/components/ui/dual-progress-bar";
 import { StatusLabel } from "@/components/ui/status-label";
 import { HairlineSection } from "@/components/ui/hairline-section";
+import { RequirementSubmissionUpload } from "@/components/progress/requirement-submission-upload";
 
 export const dynamic = "force-dynamic";
 
@@ -245,6 +246,20 @@ export default async function MyProgressPage({
                     ) : undefined
                   }
                 />
+
+                {/* Optional PDF Upload (e.g., Electee Exam) */}
+                {activeSemester &&
+                  (summary.category.requires_pdf_upload ||
+                    (summary.category.unit === "checklist" &&
+                      /exam/i.test(summary.category.name))) && (
+                    <RequirementSubmissionUpload
+                      semesterId={activeSemester.id}
+                      categoryId={summary.category.id}
+                      categoryName={summary.category.name}
+                      submission={summary.submission ?? null}
+                      verified={summary.manualChecked}
+                    />
+                  )}
 
                 {/* Activity Breakdown */}
                 {(summary.approvedEvents.length > 0 ||
