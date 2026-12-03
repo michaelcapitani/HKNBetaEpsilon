@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createServerSupabaseClient, getCurrentProfile } from "@/lib/supabase/server";
@@ -15,6 +16,11 @@ import { ElecteeRequestCard } from "@/components/profile/electee-request-card";
 import { ResumeUploadCard } from "@/components/profile/resume-upload-card";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "My Profile",
+  robots: { index: false, follow: false },
+};
 
 export default async function ProfilePage() {
   const profile = await getCurrentProfile();

@@ -6,9 +6,10 @@ import { getSiteContentMap } from "@/lib/cms/queries";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Student Services · IEEE-HKN Beta Epsilon",
+  title: "Student Services",
   description:
     "Free EECS peer tutoring, the North Campus dB Cafe, exam review sessions, and chapter bylaws from IEEE-Eta Kappa Nu Beta Epsilon.",
+  alternates: { canonical: "/services" },
 };
 
 export default async function ServicesPage() {

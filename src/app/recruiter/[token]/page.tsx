@@ -1,9 +1,15 @@
+import type { Metadata } from "next";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { RecruiterResumeEntry } from "@/lib/resumes/types";
 import { HairlineSection } from "@/components/ui/hairline-section";
 import { RecruiterPortalClient } from "@/components/resumes/recruiter-portal-client";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Recruiter Résumé Book",
+  robots: { index: false, follow: false },
+};
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

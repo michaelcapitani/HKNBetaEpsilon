@@ -8,7 +8,10 @@ import { getRequirementCategories, getSiteContentMap } from "@/lib/cms/queries";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Active Member Requirements · IEEE-HKN Beta Epsilon",
+  title: "Active Member Requirements",
+  description:
+    "Semester service and participation standards for active members of IEEE-HKN Beta Epsilon at the University of Michigan.",
+  alternates: { canonical: "/requirements/active-member" },
 };
 
 export default async function ActiveMemberRequirementsPage() {

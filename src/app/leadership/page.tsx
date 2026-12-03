@@ -6,9 +6,10 @@ import type { LeadershipEntry, LeadershipGroup } from "@/lib/cms/types";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Leadership · IEEE-HKN Beta Epsilon",
+  title: "Leadership",
   description:
     "Executive Board, Committee Chairs, and Faculty Advisors of the IEEE-Eta Kappa Nu Beta Epsilon Chapter at the University of Michigan.",
+  alternates: { canonical: "/leadership" },
 };
 
 const GROUPS: { key: LeadershipGroup; eyebrow: string; title: string; tone: "blue" | "gold" | "scarlet" }[] = [

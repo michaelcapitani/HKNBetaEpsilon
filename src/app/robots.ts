@@ -1,0 +1,18 @@
+import type { MetadataRoute } from "next";
+import { DISALLOWED_CRAWL_PATHS, getSiteUrl } from "@/lib/seo/site-url";
+
+export default function robots(): MetadataRoute.Robots {
+  const siteUrl = getSiteUrl();
+
+  return {
+    rules: [
+      {
+        userAgent: "*",
+        allow: "/",
+        disallow: DISALLOWED_CRAWL_PATHS,
+      },
+    ],
+    sitemap: `${siteUrl}/sitemap.xml`,
+    host: siteUrl,
+  };
+}
