@@ -1,4 +1,8 @@
+"use client";
+
 import * as React from "react";
+import { Keyboard } from "lucide-react";
+import { useShortcutOverlay } from "./keyboard-shortcuts";
 
 const BUG_REPORT_URL =
   "https://github.com/michaelcapitani/HKNBetaEpsilon/issues/new?template=bug_report.md";
@@ -7,6 +11,8 @@ const BUG_REPORT_URL =
  * Architectural IEEE 45° Wedge Footer with strict UMich VSO compliance attribution.
  */
 export function WedgeFooter() {
+  const { openShortcuts } = useShortcutOverlay();
+
   return (
     <footer className="mt-auto bg-[#002855] text-[#E2E8F0]">
       <div className="flex w-full" aria-hidden="true">
@@ -26,6 +32,18 @@ export function WedgeFooter() {
         </div>
 
         <div className="flex flex-wrap items-center gap-5 font-tech">
+          <button
+            type="button"
+            onClick={openShortcuts}
+            className="inline-flex min-h-[44px] items-center gap-1.5 uppercase tracking-wider text-[#CBD5E1] transition-colors hover:text-white"
+            title="View keyboard shortcuts (?)"
+          >
+            <Keyboard className="h-3.5 w-3.5" aria-hidden={true} />
+            <span>Shortcuts</span>
+            <kbd className="border border-white/25 px-1 py-0.5 text-[10px] text-[#FFC72C]">
+              ?
+            </kbd>
+          </button>
           <a
             href={BUG_REPORT_URL}
             target="_blank"

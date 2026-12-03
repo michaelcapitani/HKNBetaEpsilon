@@ -1,0 +1,343 @@
+import type { UserProfile } from "@/lib/auth/policy";
+import { canAccessAdminConsole, isHknMember } from "@/lib/auth/policy";
+
+export interface CommandItem {
+  id: string;
+  label: string;
+  description: string;
+  group: "Public" | "Member Portal" | "Admin Console" | "Actions";
+  href?: string;
+  shortcut?: string;
+  keywords?: string[];
+  actionId?: "toggle-theme" | "open-shortcuts" | "report-bug";
+}
+
+export interface ShortcutEntry {
+  keys: string[];
+  label: string;
+  group: "General" | "Navigation (G then key)";
+}
+
+export const SHORTCUT_ENTRIES: ShortcutEntry[] = [
+  { keys: ["D"], label: "Toggle Light / Dark mode", group: "General" },
+  { keys: ["⌘K", "/"], label: "Open Quick Jump command palette", group: "General" },
+  { keys: ["?"], label: "Show keyboard shortcuts", group: "General" },
+  { keys: ["Esc"], label: "Close menus, dialogs, or drawers", group: "General" },
+  { keys: ["G", "H"], label: "Go to Home", group: "Navigation (G then key)" },
+  { keys: ["G", "S"], label: "Go to Student Services", group: "Navigation (G then key)" },
+  { keys: ["G", "R"], label: "Go to Requirements", group: "Navigation (G then key)" },
+  { keys: ["G", "E"], label: "Go to Events", group: "Navigation (G then key)" },
+  { keys: ["G", "L"], label: "Go to Leadership", group: "Navigation (G then key)" },
+  { keys: ["G", "C"], label: "Go to Companies & Sponsors", group: "Navigation (G then key)" },
+  { keys: ["G", "M"], label: "Go to Member Directory", group: "Navigation (G then key)" },
+  { keys: ["G", "P"], label: "Go to My Progress", group: "Navigation (G then key)" },
+  { keys: ["G", "V"], label: "Go to Elections & Voting", group: "Navigation (G then key)" },
+  { keys: ["G", "A"], label: "Go to Admin Console", group: "Navigation (G then key)" },
+];
+
+/**
+ * Returns true if the event target is an interactive text-entry element
+ * where single-key shortcuts must never fire.
+ */
+export function isEditableTarget(target: EventTarget | null): boolean {
+  if (!target || typeof target !== "object") return false;
+  const el = target as {
+    tagName?: string;
+    isContentEditable?: boolean;
+    getAttribute?: (name: string) => string | null;
+  };
+  const tag = el.tagName?.toUpperCase();
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
+    return true;
+  }
+  if (el.isContentEditable) return true;
+  if (el.getAttribute?.("role") === "textbox") return true;
+  return false;
+}
+
+export function getCommandItems(profile: UserProfile | null): CommandItem[] {
+  const items: CommandItem[] = [
+    {
+      id: "home",
+      label: "Home",
+      description: "IEEE-HKN Beta Epsilon Chapter overview",
+      group: "Public",
+      href: "/",
+      shortcut: "G H",
+      keywords: ["landing", "start", "index"],
+    },
+    {
+      id: "services",
+      label: "Student Services",
+      description: "EECS tutoring, dB Cafe, exam reviews & bylaws",
+      group: "Public",
+      href: "/services",
+      shortcut: "G S",
+      keywords: ["tutoring", "cafe", "bylaws", "exams"],
+    },
+    {
+      id: "requirements",
+      label: "Requirements",
+      description: "Invitation criteria, electee tracks & active standing",
+      group: "Public",
+      href: "/requirements",
+      shortcut: "G R",
+      keywords: ["electing", "invitation", "active", "credits"],
+    },
+    {
+      id: "events",
+      label: "Events",
+      description: "Chapter schedule, shifts, RSVP & calendar feeds",
+      group: "Public",
+      href: "/events",
+      shortcut: "G E",
+      keywords: ["calendar", "rsvp", "shifts", "schedule"],
+    },
+    {
+      id: "leadership",
+      label: "Leadership",
+      description: "Executive Board, committee chairs & faculty advisors",
+      group: "Public",
+      href: "/leadership",
+      shortcut: "G L",
+      keywords: ["officers", "advisors", "board"],
+    },
+    {
+      id: "companies",
+      label: "Companies & Sponsors",
+      description: "Corporate partnerships, recruiting & sponsor wall",
+      group: "Public",
+      href: "/companies",
+      shortcut: "G C",
+      keywords: ["sponsors", "recruiting", "corporate"],
+    },
+  ];
+
+  if (profile) {
+    items.push(
+      {
+        id: "members",
+        label: "Member Directory",
+        description: "Browse chapter members, majors & contact preferences",
+        group: "Member Portal",
+        href: "/members",
+        shortcut: "G M",
+        keywords: ["directory", "roster", "people"],
+      },
+      {
+        id: "profile",
+        label: "My Profile",
+        description: "Edit profile info, résumé upload & contact settings",
+        group: "Member Portal",
+        href: "/profile",
+        keywords: ["account", "resume", "settings"],
+      }
+    );
+
+    if (isHknMember(profile)) {
+      items.push(
+        {
+          id: "progress",
+          label: "My Progress",
+          description: "Track approved & projected credits and requirements",
+          group: "Member Portal",
+          href: "/progress",
+          shortcut: "G P",
+          keywords: ["credits", "hours", "standing", "electee"],
+        },
+        {
+          id: "elections",
+          label: "Elections",
+          description: "Officer nominations & secret ballot voting",
+          group: "Member Portal",
+          href: "/elections",
+          shortcut: "G V",
+          keywords: ["vote", "ballot", "nominations"],
+        }
+      );
+    }
+
+    if (canAccessAdminConsole(profile)) {
+      items.push(
+        {
+          id: "admin-overview",
+          label: "Admin · Overview",
+          description: "Officer & admin console dashboard",
+          group: "Admin Console",
+          href: "/admin",
+          shortcut: "G A",
+          keywords: ["console", "officer", "dashboard"],
+        },
+        {
+          id: "admin-members",
+          label: "Admin · Members & Roles",
+          description: "Manage roles, CSV imports & electee requests",
+          group: "Admin Console",
+          href: "/admin/members",
+          keywords: ["csv", "permissions", "roles", "electee"],
+        },
+        {
+          id: "admin-events",
+          label: "Admin · Events & Shifts",
+          description: "Create events, QR check-ins & attendance credits",
+          group: "Admin Console",
+          href: "/admin/events",
+          keywords: ["qr", "attendance", "shifts"],
+        },
+        {
+          id: "admin-progress",
+          label: "Admin · Progress Matrix",
+          description: "Chapter-wide standings, checklists & CSV export",
+          group: "Admin Console",
+          href: "/admin/progress",
+          keywords: ["matrix", "export", "checklist"],
+        },
+        {
+          id: "admin-semesters",
+          label: "Admin · Semesters",
+          description: "Configure active semester & requirement rules",
+          group: "Admin Console",
+          href: "/admin/semesters",
+          keywords: ["rules", "term", "semester"],
+        },
+        {
+          id: "admin-resumes",
+          label: "Admin · Resume Book",
+          description: "Download résumé ZIP packets & recruiter links",
+          group: "Admin Console",
+          href: "/admin/resumes",
+          keywords: ["recruiter", "zip", "pdf"],
+        },
+        {
+          id: "admin-elections",
+          label: "Admin · Elections",
+          description: "Manage nomination windows, ballots & tallies",
+          group: "Admin Console",
+          href: "/admin/elections",
+          keywords: ["tally", "ballot", "nominations"],
+        },
+        {
+          id: "admin-announcements",
+          label: "Admin · Announcements",
+          description: "Send targeted chapter email broadcasts",
+          group: "Admin Console",
+          href: "/admin/announcements",
+          keywords: ["email", "broadcast", "mailer"],
+        },
+        {
+          id: "admin-content",
+          label: "Admin · Content CMS",
+          description: "Edit public site Markdown copy & metrics",
+          group: "Admin Console",
+          href: "/admin/content",
+          keywords: ["markdown", "cms", "copy"],
+        },
+        {
+          id: "admin-leadership",
+          label: "Admin · Leadership",
+          description: "Manage Executive Board & Advisors roster",
+          group: "Admin Console",
+          href: "/admin/leadership",
+          keywords: ["officers", "advisors", "headshots"],
+        },
+        {
+          id: "admin-sponsors",
+          label: "Admin · Sponsors",
+          description: "Manage corporate sponsor tiers & logos",
+          group: "Admin Console",
+          href: "/admin/sponsors",
+          keywords: ["corporate", "partners", "tiers"],
+        }
+      );
+    }
+  } else {
+    items.push({
+      id: "login",
+      label: "Sign In (@umich.edu)",
+      description: "Authenticate with University of Michigan Google",
+      group: "Actions",
+      href: "/login",
+      keywords: ["auth", "login", "google"],
+    });
+  }
+
+  items.push(
+    {
+      id: "action-theme",
+      label: "Toggle Dark / Light Mode",
+      description: "Switch between Light and Dark Navy themes",
+      group: "Actions",
+      shortcut: "D",
+      actionId: "toggle-theme",
+      keywords: ["dark", "light", "theme", "appearance"],
+    },
+    {
+      id: "action-shortcuts",
+      label: "Keyboard Shortcuts",
+      description: "View all available keyboard shortcuts",
+      group: "Actions",
+      shortcut: "?",
+      actionId: "open-shortcuts",
+      keywords: ["help", "keys", "hotkeys"],
+    },
+    {
+      id: "action-bug",
+      label: "Report a Bug",
+      description: "Open a GitHub issue for the Beta Epsilon website",
+      group: "Actions",
+      actionId: "report-bug",
+      keywords: ["issue", "feedback", "github"],
+    }
+  );
+
+  return items;
+}
+
+export function filterCommandItems(items: CommandItem[], query: string): CommandItem[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return items;
+
+  const tokens = q.split(/\s+/).filter(Boolean);
+  return items.filter((item) => {
+    const haystack = [
+      item.label,
+      item.description,
+      item.group,
+      item.href ?? "",
+      ...(item.keywords ?? []),
+    ]
+      .join(" ")
+      .toLowerCase();
+    return tokens.every((token) => haystack.includes(token));
+  });
+}
+
+export function resolveGoChordRoute(
+  key: string,
+  profile: UserProfile | null
+): string | null {
+  switch (key.toLowerCase()) {
+    case "h":
+      return "/";
+    case "s":
+      return "/services";
+    case "r":
+      return "/requirements";
+    case "e":
+      return "/events";
+    case "l":
+      return "/leadership";
+    case "c":
+      return "/companies";
+    case "m":
+      return profile ? "/members" : null;
+    case "p":
+      return isHknMember(profile) ? "/progress" : null;
+    case "v":
+      return isHknMember(profile) ? "/elections" : null;
+    case "a":
+      return canAccessAdminConsole(profile) ? "/admin" : null;
+    default:
+      return null;
+  }
+}

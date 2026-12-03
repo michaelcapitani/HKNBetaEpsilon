@@ -75,8 +75,9 @@
 
 @layer base {
   html {
-    background-color: var(--bg-canvas);
+    background-color: #002855;
     color: var(--text-primary);
+    scroll-behavior: smooth;
   }
 
   body {
