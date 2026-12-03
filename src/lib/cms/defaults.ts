@@ -19,9 +19,9 @@ export const DEFAULT_ACTIVE_SEMESTER: SemesterEntry = {
 
 export const DEFAULT_REQUIREMENT_CATEGORIES: RequirementCategory[] = [
   {
-    id: "default-electee-service",
+    id: "default-electee-ug-service",
     semester_id: DEFAULT_ACTIVE_SEMESTER.id,
-    track: "electee",
+    track: "electee_undergrad",
     slug: "service",
     name: "Community & Chapter Service",
     description:
@@ -31,9 +31,9 @@ export const DEFAULT_REQUIREMENT_CATEGORIES: RequirementCategory[] = [
     sort_order: 1,
   },
   {
-    id: "default-electee-tutoring",
+    id: "default-electee-ug-tutoring",
     semester_id: DEFAULT_ACTIVE_SEMESTER.id,
-    track: "electee",
+    track: "electee_undergrad",
     slug: "tutoring_db",
     name: "Tutoring & dB Cafe Shifts",
     description: "Staffing the dB Cafe lounge or tutoring core EECS coursework.",
@@ -42,9 +42,9 @@ export const DEFAULT_REQUIREMENT_CATEGORIES: RequirementCategory[] = [
     sort_order: 2,
   },
   {
-    id: "default-electee-social",
+    id: "default-electee-ug-social",
     semester_id: DEFAULT_ACTIVE_SEMESTER.id,
-    track: "electee",
+    track: "electee_undergrad",
     slug: "social",
     name: "Chapter Social Events",
     description: "Electee-active mixers, game nights, and study breaks.",
@@ -53,9 +53,9 @@ export const DEFAULT_REQUIREMENT_CATEGORIES: RequirementCategory[] = [
     sort_order: 3,
   },
   {
-    id: "default-electee-prof",
+    id: "default-electee-ug-prof",
     semester_id: DEFAULT_ACTIVE_SEMESTER.id,
-    track: "electee",
+    track: "electee_undergrad",
     slug: "professional",
     name: "Professional & Corporate Events",
     description: "Tech talks, resume reviews, and engineering leadership panels.",
@@ -64,9 +64,9 @@ export const DEFAULT_REQUIREMENT_CATEGORIES: RequirementCategory[] = [
     sort_order: 4,
   },
   {
-    id: "default-electee-meetings",
+    id: "default-electee-ug-meetings",
     semester_id: DEFAULT_ACTIVE_SEMESTER.id,
-    track: "electee",
+    track: "electee_undergrad",
     slug: "meetings",
     name: "General Meetings & Initiation",
     description:
@@ -74,6 +74,41 @@ export const DEFAULT_REQUIREMENT_CATEGORIES: RequirementCategory[] = [
     unit: "events",
     target_value: 3,
     sort_order: 5,
+  },
+  {
+    id: "default-electee-grad-service",
+    semester_id: DEFAULT_ACTIVE_SEMESTER.id,
+    track: "electee_grad",
+    slug: "service",
+    name: "Community & Chapter Service",
+    description:
+      "Outreach, K-12 STEM demos, tutoring, and EECS community service shifts.",
+    unit: "hours",
+    target_value: 6,
+    sort_order: 1,
+  },
+  {
+    id: "default-electee-grad-social",
+    semester_id: DEFAULT_ACTIVE_SEMESTER.id,
+    track: "electee_grad",
+    slug: "social",
+    name: "Chapter Social & Networking Events",
+    description: "Graduate-undergraduate mixers, social nights, and study breaks.",
+    unit: "events",
+    target_value: 1,
+    sort_order: 2,
+  },
+  {
+    id: "default-electee-grad-meetings",
+    semester_id: DEFAULT_ACTIVE_SEMESTER.id,
+    track: "electee_grad",
+    slug: "meetings",
+    name: "General Meetings & Initiation",
+    description:
+      "Mandatory electee info session, general meetings, and formal initiation.",
+    unit: "events",
+    target_value: 2,
+    sort_order: 3,
   },
   {
     id: "default-active-service",

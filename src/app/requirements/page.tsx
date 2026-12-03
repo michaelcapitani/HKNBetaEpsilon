@@ -15,8 +15,14 @@ export const metadata = {
 
 export default async function RequirementsHubPage() {
   const { semester, categories } = await getRequirementCategories();
-  const electeeCount = categories.filter((c) => c.track === "electee").length;
-  const activeCount = categories.filter((c) => c.track === "active_member").length;
+  const undergradCount = categories.filter(
+    (c) => c.track === "electee_undergrad"
+  ).length;
+  const gradCount = categories.filter((c) => c.track === "electee_grad").length;
+  const electeeCount = undergradCount + gradCount;
+  const activeCount = categories.filter(
+    (c) => c.track === "active_member"
+  ).length;
 
   return (
     <div>
@@ -105,19 +111,29 @@ export default async function RequirementsHubPage() {
         title="Active Semester Target Overview"
       >
         <ResponsiveLedger
-          rows={categories.map((cat) => ({
-            id: cat.id,
-            primary: cat.name,
-            secondary: cat.description,
-            meta: `${cat.target_value} ${cat.unit}`,
-            status: (
-              <StatusLabel
-                tone={cat.track === "electee" ? "pending" : "approved"}
-                label={cat.track === "electee" ? "Electee" : "Active"}
-              />
-            ),
-            accentTone: cat.track === "electee" ? "gold" : "blue",
-          }))}
+          rows={categories.map((cat) => {
+            const isElectee =
+              cat.track === "electee_undergrad" || cat.track === "electee_grad";
+            const trackLabel =
+              cat.track === "electee_undergrad"
+                ? "Undergrad Electee"
+                : cat.track === "electee_grad"
+                  ? "Grad Electee"
+                  : "Active";
+            return {
+              id: cat.id,
+              primary: cat.name,
+              secondary: cat.description,
+              meta: `${cat.target_value} ${cat.unit}`,
+              status: (
+                <StatusLabel
+                  tone={isElectee ? "pending" : "approved"}
+                  label={trackLabel}
+                />
+              ),
+              accentTone: isElectee ? "gold" : "blue",
+            };
+          })}
         />
       </HairlineSection>
     </div>

@@ -15,11 +15,15 @@ export const metadata = {
 };
 
 export default async function ElectingRequirementsPage() {
-  const [content, { semester, categories }] = await Promise.all([
+  const [content, undergradResult, gradResult] = await Promise.all([
     getSiteContentMap(["req_electing"]),
-    getRequirementCategories("electee"),
+    getRequirementCategories("electee_undergrad"),
+    getRequirementCategories("electee_grad"),
   ]);
   const doc = content.req_electing;
+  const semester = undergradResult.semester;
+  const undergradCategories = undergradResult.categories;
+  const gradCategories = gradResult.categories;
 
   return (
     <div>
@@ -47,9 +51,26 @@ export default async function ElectingRequirementsPage() {
       </HairlineSection>
 
       <HairlineSection
-        eyebrow={`${semester.name} Targets`}
+        eyebrow={`${semester.name} · Undergraduate Track`}
         eyebrowTone="gold"
-        title="Electee Credit Categories"
+        title="Undergraduate Electee Targets"
+      >
+        <ResponsiveLedger
+          rows={undergradCategories.map((cat) => ({
+            id: cat.id,
+            primary: cat.name,
+            secondary: cat.description,
+            meta: `${cat.target_value} ${cat.unit}`,
+            status: <StatusLabel tone="pending" label="Undergrad" />,
+            accentTone: "gold",
+          }))}
+        />
+      </HairlineSection>
+
+      <HairlineSection
+        eyebrow={`${semester.name} · Graduate Track`}
+        eyebrowTone="blue"
+        title="Graduate Electee Targets"
         action={
           <Link
             href="/requirements/active-member"
@@ -61,13 +82,13 @@ export default async function ElectingRequirementsPage() {
         }
       >
         <ResponsiveLedger
-          rows={categories.map((cat) => ({
+          rows={gradCategories.map((cat) => ({
             id: cat.id,
             primary: cat.name,
             secondary: cat.description,
             meta: `${cat.target_value} ${cat.unit}`,
-            status: <StatusLabel tone="pending" label="Required" />,
-            accentTone: "gold",
+            status: <StatusLabel tone="pending" label="Grad" />,
+            accentTone: "blue",
           }))}
         />
       </HairlineSection>

@@ -233,6 +233,35 @@ export function ProfileEditorForm({ profile, mode }: ProfileEditorFormProps) {
               }}
             />
           </div>
+
+          {(profile.membership_status === "electee" ||
+            mode === "onboarding") && (
+            <div className="space-y-1.5 sm:col-span-2">
+              <label
+                htmlFor="profile-electee-level"
+                className="block font-tech text-xs font-bold uppercase tracking-wider"
+                style={{ color: "var(--text-muted)" }}
+              >
+                Electee Track
+              </label>
+              <select
+                id="profile-electee-level"
+                name="electee_level"
+                defaultValue={
+                  profile.electee_level === "grad" ? "grad" : "undergrad"
+                }
+                className="min-h-[44px] w-full border px-3 text-sm"
+                style={{
+                  backgroundColor: "var(--bg-canvas)",
+                  borderColor: "var(--border-input)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                <option value="undergrad">Undergraduate Electee</option>
+                <option value="grad">Graduate Electee</option>
+              </select>
+            </div>
+          )}
         </div>
 
         <div className="space-y-1.5">

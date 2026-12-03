@@ -64,21 +64,27 @@ export async function updateOwnProfileAction(
   const markCompleted =
     formData.get("complete_onboarding") === "true" || profile.profile_completed;
 
+  const rawElecteeLevel = formData.get("electee_level");
+  const updatePayload: Record<string, unknown> = {
+    full_name: fullName,
+    major,
+    grad_term: gradTerm,
+    initiation_term: initiationTerm,
+    bio,
+    interests,
+    linkedin_url: linkedinUrl,
+    github_url: githubUrl,
+    website_url: websiteUrl,
+    open_to_contact: openToContact,
+    profile_completed: markCompleted,
+  };
+  if (rawElecteeLevel === "undergrad" || rawElecteeLevel === "grad") {
+    updatePayload.electee_level = rawElecteeLevel;
+  }
+
   const { error } = await supabase
     .from("profiles")
-    .update({
-      full_name: fullName,
-      major,
-      grad_term: gradTerm,
-      initiation_term: initiationTerm,
-      bio,
-      interests,
-      linkedin_url: linkedinUrl,
-      github_url: githubUrl,
-      website_url: websiteUrl,
-      open_to_contact: openToContact,
-      profile_completed: markCompleted,
-    })
+    .update(updatePayload)
     .eq("id", profile.id);
 
   if (error) {
@@ -87,8 +93,10 @@ export async function updateOwnProfileAction(
 
   revalidatePath("/profile");
   revalidatePath("/onboarding");
+  revalidatePath("/progress");
   revalidatePath("/members");
   revalidatePath("/admin/members");
+  revalidatePath("/admin/progress");
 
   return {
     ok: true,

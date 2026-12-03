@@ -3,7 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient, getCurrentProfile } from "@/lib/supabase/server";
 import { canEditSiteContent, canManageProgress } from "@/lib/auth/policy";
-import type { RequirementTrack, RequirementUnit } from "@/lib/progress/types";
+import {
+  isRequirementTrack,
+  type RequirementTrack,
+  type RequirementUnit,
+} from "@/lib/progress/types";
 
 export interface SemesterActionResult {
   ok: boolean;
@@ -103,16 +107,27 @@ export async function createRequirementCategoryAction(
   }
 
   const semesterId = String(formData.get("semester_id") ?? "").trim();
-  const track = String(formData.get("track") ?? "electee").trim() as RequirementTrack;
+  const rawTrack = String(formData.get("track") ?? "electee_undergrad").trim();
+  const track: RequirementTrack = isRequirementTrack(rawTrack)
+    ? rawTrack
+    : "electee_undergrad";
   const name = String(formData.get("name") ?? "").trim();
   const description = String(formData.get("description") ?? "").trim();
   const unit = String(formData.get("unit") ?? "hours").trim() as RequirementUnit;
   const targetVal = Number(formData.get("target_value") ?? 1);
-  const sortOrder = Number(formData.get("sort_order") ?? 50);
 
   if (!semesterId || !name) {
     return { ok: false, message: "Semester and category name are required." };
   }
+
+  const { data: existingRows } = await check.supabase
+    .from("requirement_categories")
+    .select("sort_order")
+    .eq("semester_id", semesterId)
+    .eq("track", track)
+    .order("sort_order", { ascending: false })
+    .limit(1);
+  const nextSortOrder = (existingRows?.[0]?.sort_order ?? 0) + 1;
 
   const { error } = await check.supabase.from("requirement_categories").insert({
     semester_id: semesterId,
@@ -122,7 +137,7 @@ export async function createRequirementCategoryAction(
     description,
     unit,
     target_value: Number.isNaN(targetVal) ? 1 : Math.max(0, targetVal),
-    sort_order: Number.isNaN(sortOrder) ? 50 : Math.floor(sortOrder),
+    sort_order: nextSortOrder,
   });
 
   if (error) {
@@ -133,6 +148,8 @@ export async function createRequirementCategoryAction(
   revalidatePath("/admin/progress");
   revalidatePath("/progress");
   revalidatePath("/requirements");
+  revalidatePath("/requirements/electing");
+  revalidatePath("/requirements/active-member");
   return { ok: true, message: `Added requirement "${name}".` };
 }
 

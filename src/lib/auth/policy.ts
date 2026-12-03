@@ -5,6 +5,16 @@ export type MembershipStatus =
   | "inactive_member"
   | "alumni";
 
+export type ElecteeLevel = "undergrad" | "grad";
+
+export const ELECTEE_LEVEL_OPTIONS: ReadonlyArray<{
+  value: ElecteeLevel;
+  label: string;
+}> = [
+  { value: "undergrad", label: "Undergraduate Electee" },
+  { value: "grad", label: "Graduate Electee" },
+];
+
 export const MEMBERSHIP_STATUS_OPTIONS: ReadonlyArray<{
   value: MembershipStatus;
   label: string;
@@ -24,6 +34,7 @@ export interface UserProfile {
   full_name: string;
   avatar_url: string | null;
   membership_status: MembershipStatus;
+  electee_level?: ElecteeLevel | null;
   is_officer: boolean;
   officer_title: string | null;
   officer_description?: string | null;

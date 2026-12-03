@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentProfile } from "@/lib/supabase/server";
 import { canManageProgress, canViewRoster } from "@/lib/auth/policy";
 import { loadSemesters, loadTrackProgressMatrix } from "@/lib/progress/queries";
+import { isRequirementTrack, type RequirementTrack } from "@/lib/progress/types";
 import { HairlineSection } from "@/components/ui/hairline-section";
 import { AdminSubnav } from "@/components/admin/admin-subnav";
 import { ProgressMatrixConsole } from "@/components/admin/progress-matrix-console";
@@ -40,7 +41,9 @@ export default async function AdminProgressPage({
     semesters.find((s) => s.is_active) ??
     semesters[0];
 
-  const track = queryTrack === "active_member" ? "active_member" : "electee";
+  const track: RequirementTrack = isRequirementTrack(queryTrack)
+    ? queryTrack
+    : "electee_undergrad";
 
   const { categories, rows } = activeSemester
     ? await loadTrackProgressMatrix({

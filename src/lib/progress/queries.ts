@@ -34,25 +34,43 @@ export async function loadTrackProgressMatrix(options: {
   const supabase = await createServerSupabaseClient();
   if (!supabase) return { categories: [], rows: [] };
 
-  const { data: catRows } = await supabase
+  const { data: allSemCatRows } = await supabase
     .from("requirement_categories")
     .select("*")
     .eq("semester_id", options.semesterId)
-    .eq("track", options.track)
     .order("sort_order", { ascending: true });
 
-  const categories = (catRows ?? []) as RequirementCategoryRow[];
+  const allSemCategories = (allSemCatRows ?? []) as RequirementCategoryRow[];
+  const categorySlugById = new Map(
+    allSemCategories.map((c) => [c.id, c.slug])
+  );
+  const categories = allSemCategories.filter((c) => c.track === options.track);
 
   let targetProfiles: MemberProgressRow["profile"][] = [];
   if (options.singleProfile) {
     targetProfiles = [options.singleProfile];
-  } else {
-    const statusFilter =
-      options.track === "electee" ? ["electee"] : ["active_member", "inactive_member"];
+  } else if (
+    options.track === "electee_undergrad" ||
+    options.track === "electee_grad"
+  ) {
     const { data: profRows } = await supabase
       .from("profiles")
-      .select("id, full_name, email, uniqname, membership_status")
-      .in("membership_status", statusFilter)
+      .select("id, full_name, email, uniqname, membership_status, electee_level")
+      .eq("membership_status", "electee")
+      .order("full_name", { ascending: true });
+
+    const allElectees = (profRows ?? []) as MemberProgressRow["profile"][];
+    targetProfiles = allElectees.filter((p) => {
+      const level = p.electee_level === "grad" ? "grad" : "undergrad";
+      return options.track === "electee_grad"
+        ? level === "grad"
+        : level === "undergrad";
+    });
+  } else {
+    const { data: profRows } = await supabase
+      .from("profiles")
+      .select("id, full_name, email, uniqname, membership_status, electee_level")
+      .in("membership_status", ["active_member", "inactive_member"])
       .order("full_name", { ascending: true });
 
     targetProfiles = (profRows ?? []) as MemberProgressRow["profile"][];
@@ -142,6 +160,9 @@ export async function loadTrackProgressMatrix(options: {
       start_time: shift?.start_time ?? "",
       semester_id: evt?.semester_id ?? null,
       requirement_category_id: evt?.requirement_category_id ?? null,
+      requirement_category_slug: evt?.requirement_category_id
+        ? (categorySlugById.get(evt.requirement_category_id) ?? null)
+        : null,
       rsvp_status: row.rsvp_status,
       attendance_status: row.attendance_status,
       effective_credits: Number(effective),

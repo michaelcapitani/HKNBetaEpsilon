@@ -93,11 +93,17 @@ export async function sendTargetedAnnouncementAction(
     const semesters = await loadSemesters();
     const active = semesters.find((s) => s.is_active) ?? semesters[0];
     if (active) {
-      const { rows } = await loadTrackProgressMatrix({
-        semesterId: active.id,
-        track: "electee",
-      });
-      recipientEmails = rows
+      const [ug, grad] = await Promise.all([
+        loadTrackProgressMatrix({
+          semesterId: active.id,
+          track: "electee_undergrad",
+        }),
+        loadTrackProgressMatrix({
+          semesterId: active.id,
+          track: "electee_grad",
+        }),
+      ]);
+      recipientEmails = [...ug.rows, ...grad.rows]
         .filter((r) => !r.allComplete)
         .map((r) => r.profile.email);
     }

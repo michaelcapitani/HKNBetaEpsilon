@@ -4,6 +4,12 @@ import { redirect } from "next/navigation";
 import { getCurrentProfile } from "@/lib/supabase/server";
 import { formatMembershipStatus, isHknMember } from "@/lib/auth/policy";
 import { loadSemesters, loadTrackProgressMatrix } from "@/lib/progress/queries";
+import {
+  formatRequirementTrack,
+  isRequirementTrack,
+  REQUIREMENT_TRACK_OPTIONS,
+  resolveMemberProgressTrack,
+} from "@/lib/progress/types";
 import { DualProgressBar } from "@/components/ui/dual-progress-bar";
 import { StatusLabel } from "@/components/ui/status-label";
 import { HairlineSection } from "@/components/ui/hairline-section";
@@ -56,10 +62,10 @@ export default async function MyProgressPage({
     semesters.find((s) => s.is_active) ??
     semesters[0];
 
-  const defaultTrack =
-    profile.membership_status === "electee" ? "electee" : "active_member";
+  const canSwitchTracks = Boolean(profile.is_admin || profile.is_advisor);
+  const defaultTrack = resolveMemberProgressTrack(profile);
   const track =
-    queryTrack === "electee" || queryTrack === "active_member"
+    canSwitchTracks && isRequirementTrack(queryTrack)
       ? queryTrack
       : defaultTrack;
 
@@ -73,6 +79,7 @@ export default async function MyProgressPage({
           email: profile.email,
           uniqname: profile.uniqname,
           membership_status: profile.membership_status,
+          electee_level: profile.electee_level ?? null,
         },
       })
     : { rows: [] };
@@ -102,7 +109,7 @@ export default async function MyProgressPage({
               <div className="flex items-center gap-3 border border-white/25 bg-[#071629]/70 px-4 py-3">
                 <div>
                   <div className="font-tech text-[11px] uppercase tracking-wider text-slate-300">
-                    Standing ({track === "electee" ? "Electee" : "Active"})
+                    Standing ({formatRequirementTrack(track)})
                   </div>
                   <div className="font-tech text-sm font-bold text-[#FFC72C]">
                     {progress.allComplete
@@ -151,40 +158,39 @@ export default async function MyProgressPage({
             })}
           </div>
 
-          <div className="flex items-center gap-2">
-            <Link
-              href={`/progress?semester=${activeSemester?.slug ?? ""}&track=electee`}
+          {canSwitchTracks ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {REQUIREMENT_TRACK_OPTIONS.map((opt) => (
+                <Link
+                  key={opt.value}
+                  href={`/progress?semester=${activeSemester?.slug ?? ""}&track=${opt.value}`}
+                  className="inline-flex min-h-[44px] items-center border px-3 font-tech text-xs font-bold uppercase"
+                  style={{
+                    borderColor:
+                      track === opt.value
+                        ? "var(--brand-ieee-blue)"
+                        : "var(--border-rule)",
+                    color:
+                      track === opt.value
+                        ? "var(--brand-ieee-blue)"
+                        : "var(--text-muted)",
+                  }}
+                >
+                  {opt.shortLabel}
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <div
               className="inline-flex min-h-[44px] items-center border px-3 font-tech text-xs font-bold uppercase"
               style={{
-                borderColor:
-                  track === "electee"
-                    ? "var(--brand-ieee-blue)"
-                    : "var(--border-rule)",
-                color:
-                  track === "electee"
-                    ? "var(--brand-ieee-blue)"
-                    : "var(--text-muted)",
+                borderColor: "var(--brand-ieee-blue)",
+                color: "var(--brand-ieee-blue)",
               }}
             >
-              Electee Track
-            </Link>
-            <Link
-              href={`/progress?semester=${activeSemester?.slug ?? ""}&track=active_member`}
-              className="inline-flex min-h-[44px] items-center border px-3 font-tech text-xs font-bold uppercase"
-              style={{
-                borderColor:
-                  track === "active_member"
-                    ? "var(--brand-ieee-blue)"
-                    : "var(--border-rule)",
-                color:
-                  track === "active_member"
-                    ? "var(--brand-ieee-blue)"
-                    : "var(--text-muted)",
-              }}
-            >
-              Active Track
-            </Link>
-          </div>
+              {formatRequirementTrack(track)} Track
+            </div>
+          )}
         </div>
 
         {/* Dual-Stage Progress Legend */}

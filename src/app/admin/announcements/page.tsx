@@ -77,11 +77,19 @@ export default async function AdminAnnouncementsPage() {
 
     const activeSem = semesters.find((s) => s.is_active) ?? semesters[0];
     if (activeSem) {
-      const { rows } = await loadTrackProgressMatrix({
-        semesterId: activeSem.id,
-        track: "electee",
-      });
-      counts.electees_incomplete = rows.filter((r) => !r.allComplete).length;
+      const [ug, grad] = await Promise.all([
+        loadTrackProgressMatrix({
+          semesterId: activeSem.id,
+          track: "electee_undergrad",
+        }),
+        loadTrackProgressMatrix({
+          semesterId: activeSem.id,
+          track: "electee_grad",
+        }),
+      ]);
+      counts.electees_incomplete = [...ug.rows, ...grad.rows].filter(
+        (r) => !r.allComplete
+      ).length;
     }
 
     const regSets = new Map<string, Set<string>>();

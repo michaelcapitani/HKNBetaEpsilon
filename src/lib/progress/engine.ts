@@ -37,7 +37,9 @@ export function computeMemberProgress(
     const catEvents = eventEntries.filter(
       (e) =>
         e.profile_id === profile.id &&
-        e.requirement_category_id === category.id
+        (e.requirement_category_id === category.id ||
+          (Boolean(e.requirement_category_slug) &&
+            e.requirement_category_slug === category.slug))
     );
 
     const approvedEvents = catEvents.filter(

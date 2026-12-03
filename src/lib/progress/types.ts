@@ -1,5 +1,57 @@
-export type RequirementTrack = "electee" | "active_member";
+export type RequirementTrack =
+  | "electee_undergrad"
+  | "electee_grad"
+  | "active_member";
 export type RequirementUnit = "hours" | "events" | "points" | "checklist";
+
+export const REQUIREMENT_TRACK_OPTIONS: ReadonlyArray<{
+  value: RequirementTrack;
+  label: string;
+  shortLabel: string;
+}> = [
+  {
+    value: "electee_undergrad",
+    label: "Undergrad Electee Track",
+    shortLabel: "Undergrad Electee",
+  },
+  {
+    value: "electee_grad",
+    label: "Grad Electee Track",
+    shortLabel: "Grad Electee",
+  },
+  {
+    value: "active_member",
+    label: "Active Member Track",
+    shortLabel: "Active Member",
+  },
+];
+
+export function isRequirementTrack(value: string | undefined): value is RequirementTrack {
+  return (
+    value === "electee_undergrad" ||
+    value === "electee_grad" ||
+    value === "active_member"
+  );
+}
+
+export function formatRequirementTrack(track: RequirementTrack): string {
+  return (
+    REQUIREMENT_TRACK_OPTIONS.find((opt) => opt.value === track)?.shortLabel ??
+    track
+  );
+}
+
+export function resolveMemberProgressTrack(profile: {
+  membership_status: string;
+  electee_level?: string | null;
+}): RequirementTrack {
+  if (profile.membership_status === "electee") {
+    return profile.electee_level === "grad"
+      ? "electee_grad"
+      : "electee_undergrad";
+  }
+  return "active_member";
+}
 
 export interface SemesterRow {
   id: string;
@@ -51,6 +103,7 @@ export interface ProgressEventEntry {
   start_time: string;
   semester_id: string | null;
   requirement_category_id: string | null;
+  requirement_category_slug?: string | null;
   rsvp_status: "registered" | "waitlisted" | "cancelled";
   attendance_status: "pending" | "approved" | "rejected" | "no_show";
   effective_credits: number;
@@ -76,6 +129,7 @@ export interface MemberProgressRow {
     email: string;
     uniqname: string | null;
     membership_status: string;
+    electee_level?: string | null;
   };
   categories: CategoryProgressSummary[];
   completedCount: number;

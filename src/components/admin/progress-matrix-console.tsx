@@ -9,11 +9,12 @@ import {
   Search,
   XCircle,
 } from "lucide-react";
-import type {
-  MemberProgressRow,
-  RequirementCategoryRow,
-  RequirementTrack,
-  SemesterRow,
+import {
+  REQUIREMENT_TRACK_OPTIONS,
+  type MemberProgressRow,
+  type RequirementCategoryRow,
+  type RequirementTrack,
+  type SemesterRow,
 } from "@/lib/progress/types";
 import { buildProgressMatrixCsv } from "@/lib/progress/engine";
 import { StatusLabel } from "@/components/ui/status-label";
@@ -170,38 +171,25 @@ export function ProgressMatrixConsole({
             |
           </span>
 
-          <Link
-            href={`/admin/progress?semester=${activeSemester.slug}&track=electee`}
-            className="inline-flex min-h-[44px] items-center border px-3 font-tech text-xs font-bold uppercase"
-            style={{
-              borderColor:
-                track === "electee"
-                  ? "var(--brand-ieee-blue)"
-                  : "var(--border-rule)",
-              color:
-                track === "electee"
-                  ? "var(--brand-ieee-blue)"
-                  : "var(--text-muted)",
-            }}
-          >
-            Electees
-          </Link>
-          <Link
-            href={`/admin/progress?semester=${activeSemester.slug}&track=active_member`}
-            className="inline-flex min-h-[44px] items-center border px-3 font-tech text-xs font-bold uppercase"
-            style={{
-              borderColor:
-                track === "active_member"
-                  ? "var(--brand-ieee-blue)"
-                  : "var(--border-rule)",
-              color:
-                track === "active_member"
-                  ? "var(--brand-ieee-blue)"
-                  : "var(--text-muted)",
-            }}
-          >
-            Active Members
-          </Link>
+          {REQUIREMENT_TRACK_OPTIONS.map((opt) => (
+            <Link
+              key={opt.value}
+              href={`/admin/progress?semester=${activeSemester.slug}&track=${opt.value}`}
+              className="inline-flex min-h-[44px] items-center border px-3 font-tech text-xs font-bold uppercase"
+              style={{
+                borderColor:
+                  track === opt.value
+                    ? "var(--brand-ieee-blue)"
+                    : "var(--border-rule)",
+                color:
+                  track === opt.value
+                    ? "var(--brand-ieee-blue)"
+                    : "var(--text-muted)",
+              }}
+            >
+              {opt.shortLabel}
+            </Link>
+          ))}
         </div>
 
         <button

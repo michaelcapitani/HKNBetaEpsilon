@@ -58,9 +58,12 @@ export async function updateMemberRolesAction(
   const officerTitle = String(formData.get("officer_title") ?? "").trim() || null;
   const officerDescription =
     String(formData.get("officer_description") ?? "").trim() || null;
+  const rawElecteeLevel = String(formData.get("electee_level") ?? "").trim();
+  const electeeLevel = rawElecteeLevel === "grad" ? "grad" : "undergrad";
 
   const payload: Record<string, unknown> = {
     membership_status: membershipStatus,
+    electee_level: electeeLevel,
     is_officer: isOfficer,
     officer_title: isOfficer ? officerTitle : null,
     officer_description: isOfficer ? officerDescription : null,

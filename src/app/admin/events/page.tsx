@@ -2,6 +2,10 @@ import { redirect } from "next/navigation";
 import { createServerSupabaseClient, getCurrentProfile } from "@/lib/supabase/server";
 import { canCreateEvents } from "@/lib/auth/policy";
 import { getVisibleEventsWithShifts } from "@/lib/events/queries";
+import {
+  formatRequirementTrack,
+  isRequirementTrack,
+} from "@/lib/progress/types";
 import { HairlineSection } from "@/components/ui/hairline-section";
 import { AdminSubnav } from "@/components/admin/admin-subnav";
 import { EventsAdminConsole } from "@/components/admin/events-admin-console";
@@ -52,7 +56,9 @@ export default async function AdminEventsPage() {
     categories = (catRows ?? []).map((c) => ({
       id: c.id,
       name: c.name,
-      audience: c.track,
+      audience: isRequirementTrack(c.track)
+        ? formatRequirementTrack(c.track)
+        : c.track,
     }));
   }
 

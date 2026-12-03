@@ -433,6 +433,34 @@ export function MembersConsole({
                               </option>
                             ))}
                           </select>
+
+                          <label
+                            htmlFor={`level-${member.id}`}
+                            className="block pt-1 font-tech text-[11px] font-bold uppercase tracking-wider"
+                            style={{ color: "var(--text-muted)" }}
+                          >
+                            Electee Track Level
+                          </label>
+                          <select
+                            id={`level-${member.id}`}
+                            name="electee_level"
+                            defaultValue={
+                              member.electee_level === "grad"
+                                ? "grad"
+                                : "undergrad"
+                            }
+                            className="min-h-[44px] w-full border px-3 text-sm"
+                            style={{
+                              backgroundColor: "var(--bg-canvas)",
+                              borderColor: "var(--border-input)",
+                              color: "var(--text-primary)",
+                            }}
+                          >
+                            <option value="undergrad">
+                              Undergraduate Electee
+                            </option>
+                            <option value="grad">Graduate Electee</option>
+                          </select>
                         </div>
 
                         {/* Layer 2: Officer Position */}

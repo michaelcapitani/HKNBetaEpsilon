@@ -2,9 +2,10 @@
 
 import * as React from "react";
 import { CheckCircle2, Trash2, XCircle } from "lucide-react";
-import type {
-  RequirementCategoryRow,
-  SemesterRow,
+import {
+  REQUIREMENT_TRACK_OPTIONS,
+  type RequirementCategoryRow,
+  type SemesterRow,
 } from "@/lib/progress/types";
 import { StatusLabel } from "@/components/ui/status-label";
 import {
@@ -37,8 +38,11 @@ export function SemestersConsole({
     [categories, selectedSemId]
   );
 
-  const electeeCats = semCategories.filter((c) => c.track === "electee");
-  const activeCats = semCategories.filter((c) => c.track === "active_member");
+  const trackGroups = REQUIREMENT_TRACK_OPTIONS.map((opt) => ({
+    key: opt.value,
+    label: opt.label,
+    list: semCategories.filter((c) => c.track === opt.value),
+  }));
 
   function handleCreateSemester(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -270,12 +274,9 @@ export function SemestersConsole({
           </h2>
         </div>
 
-        <div className="grid gap-8 lg:grid-cols-2">
-          {[
-            { label: "Electee Track", list: electeeCats },
-            { label: "Active Member Track", list: activeCats },
-          ].map((group) => (
-            <div key={group.label} className="space-y-3">
+        <div className="grid gap-6 lg:grid-cols-3">
+          {trackGroups.map((group) => (
+            <div key={group.key} className="space-y-3">
               <h3 className="font-tech text-xs font-bold uppercase tracking-widest">
                 {group.label} ({group.list.length})
               </h3>
@@ -353,15 +354,18 @@ export function SemestersConsole({
               />
               <select
                 name="track"
-                defaultValue="electee"
+                defaultValue="electee_undergrad"
                 className="min-h-[44px] border px-3 text-xs"
                 style={{
                   backgroundColor: "var(--bg-canvas)",
-                  borderColor: "var(--border-rule)",
+                  borderColor: "var(--border-input)",
                 }}
               >
-                <option value="electee">Electee Track</option>
-                <option value="active_member">Active Member Track</option>
+                {REQUIREMENT_TRACK_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
               </select>
               <select
                 name="unit"

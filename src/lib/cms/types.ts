@@ -18,8 +18,11 @@ export interface SemesterEntry {
   is_active: boolean;
 }
 
-export type RequirementTrack = "electee" | "active_member";
-export type RequirementUnit = "hours" | "events" | "points";
+export type RequirementTrack =
+  | "electee_undergrad"
+  | "electee_grad"
+  | "active_member";
+export type RequirementUnit = "hours" | "events" | "points" | "checklist";
 
 export interface RequirementCategory {
   id: string;
