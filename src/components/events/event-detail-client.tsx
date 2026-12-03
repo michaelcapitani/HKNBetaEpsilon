@@ -4,14 +4,13 @@ import * as React from "react";
 import Link from "next/link";
 import {
   CalendarPlus,
-  Check,
   CheckCircle2,
-  Copy,
   Download,
   QrCode,
   UserPlus,
   XCircle,
 } from "lucide-react";
+import { QrProjectorCard } from "@/components/events/qr-projector-card";
 import type {
   EventRegistrationWithProfile,
   EventWithShifts,
@@ -60,17 +59,11 @@ export function EventDetailClient({
   const [bulkCredits, setBulkCredits] = React.useState(
     String(event.default_credit_value)
   );
-  const [copiedCode, setCopiedCode] = React.useState(false);
   const [banner, setBanner] = React.useState<{
     ok: boolean;
     message: string;
   } | null>(null);
   const [isPending, startTransition] = React.useTransition();
-
-  const [origin, setOrigin] = React.useState("");
-  React.useEffect(() => {
-    setOrigin(window.location.origin);
-  }, []);
 
   const activeShift =
     event.shifts.find((s) => s.id === selectedShiftId) ?? event.shifts[0];
@@ -150,20 +143,41 @@ export function EventDetailClient({
     });
   }
 
-  async function handleCopyCheckinLink() {
-    if (!activeShift) return;
-    const url = `${origin}/events/${event.id}?shift=${activeShift.id}&checkin=${activeShift.checkin_code}`;
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopiedCode(true);
-      setTimeout(() => setCopiedCode(false), 2500);
-    } catch {
-      setBanner({ ok: false, message: "Copy failed — copy the code manually." });
-    }
-  }
-
   return (
     <div className="space-y-10">
+      {/* Guest QR Scan Prompt: preserves ?shift=...&checkin=... across Google login */}
+      {!isSignedIn && initialCheckinCode && (
+        <div
+          className="flex flex-wrap items-center justify-between gap-4 border-l-4 p-5"
+          style={{
+            backgroundColor: "var(--bg-surface)",
+            borderColor: "var(--brand-gold)",
+          }}
+        >
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 font-tech text-xs font-bold uppercase tracking-wider">
+              <QrCode className="h-4 w-4" aria-hidden="true" />
+              <span>QR Check-In Ready ({initialCheckinCode})</span>
+            </div>
+            <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
+              Sign in with your <code className="font-tech">@umich.edu</code>{" "}
+              Google account to complete your check-in.
+            </p>
+          </div>
+          <Link
+            href={`/login?next=${encodeURIComponent(
+              `/events/${event.id}?shift=${defaultShiftId}&checkin=${initialCheckinCode}`
+            )}`}
+            className="inline-flex min-h-[44px] items-center px-5 font-ui text-xs font-bold uppercase tracking-wider text-white"
+            style={{
+              backgroundColor: "#002855",
+              borderBottom: "3px solid #FFC72C",
+            }}
+          >
+            Sign In to Check In →
+          </Link>
+        </div>
+      )}
       {banner && (
         <div
           role="status"
@@ -470,45 +484,15 @@ export function EventDetailClient({
             </div>
           )}
 
-          {/* Check-In Code Display + Bulk Approve */}
+          {/* Scannable QR Projector Card + Bulk Approve */}
           <div className="grid gap-4 lg:grid-cols-2">
-            <div
-              className="border p-5 space-y-3"
-              style={{
-                borderColor: "var(--border-rule)",
-                backgroundColor: "var(--bg-surface)",
-              }}
-            >
-              <div className="font-tech text-xs font-bold uppercase tracking-wider">
-                Shift Check-In Code
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <code className="font-tech text-2xl font-bold tracking-[0.2em]">
-                  {activeShift.checkin_code}
-                </code>
-                <button
-                  type="button"
-                  onClick={handleCopyCheckinLink}
-                  className="inline-flex min-h-[44px] items-center gap-2 border px-3 font-ui text-xs font-bold uppercase tracking-wider"
-                  style={{
-                    borderColor: "var(--border-rule)",
-                    backgroundColor: "var(--bg-canvas)",
-                  }}
-                >
-                  {copiedCode ? (
-                    <>
-                      <Check className="h-4 w-4" aria-hidden="true" />
-                      <span>Link Copied</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-4 w-4" aria-hidden="true" />
-                      <span>Copy Check-In Link</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
+            <QrProjectorCard
+              eventId={event.id}
+              eventTitle={event.title}
+              shiftId={activeShift.id}
+              shiftLabel={activeShift.label}
+              checkinCode={activeShift.checkin_code}
+            />
 
             <div
               className="border p-5 space-y-3"
