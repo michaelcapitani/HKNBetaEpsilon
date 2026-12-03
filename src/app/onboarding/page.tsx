@@ -1,8 +1,14 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getCurrentProfile } from "@/lib/supabase/server";
 import { ProfileEditorForm } from "@/components/profile/profile-editor-form";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Electee Onboarding",
+  robots: { index: false, follow: false },
+};
 
 export default async function ElecteeOnboardingPage() {
   const profile = await getCurrentProfile();

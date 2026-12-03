@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentProfile } from "@/lib/supabase/server";
@@ -8,6 +9,11 @@ import { StatusLabel } from "@/components/ui/status-label";
 import { HairlineSection } from "@/components/ui/hairline-section";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "My Progress",
+  robots: { index: false, follow: false },
+};
 
 export default async function MyProgressPage({
   searchParams,

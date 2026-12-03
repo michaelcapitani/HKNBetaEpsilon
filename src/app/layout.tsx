@@ -18,15 +18,62 @@ import { WedgeFooter } from "@/components/layout/wedge-footer";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { getCurrentProfile } from "@/lib/supabase/server";
+import {
+  buildOrganizationJsonLd,
+  getSiteUrl,
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_SHORT_NAME,
+} from "@/lib/seo/site-url";
+
+const siteUrl = getSiteUrl();
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: {
     default: "IEEE-Eta Kappa Nu (IEEE-HKN) · Beta Epsilon Chapter",
-    template: "%s | IEEE-HKN Beta Epsilon",
+    template: `%s | ${SITE_SHORT_NAME}`,
   },
-  description:
-    "Official website and member portal for IEEE-Eta Kappa Nu (IEEE-HKN) Beta Epsilon Chapter, the EECS honor society at the University of Michigan.",
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_SHORT_NAME,
+  keywords: [
+    "IEEE-HKN",
+    "IEEE-Eta Kappa Nu",
+    "Beta Epsilon Chapter",
+    "University of Michigan",
+    "EECS Honor Society",
+    "Michigan EECS Tutoring",
+    "UMich Engineering Honor Society",
+  ],
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    locale: "en_US",
+    url: "/",
+    siteName: SITE_NAME,
+    title: "IEEE-Eta Kappa Nu (IEEE-HKN) · Beta Epsilon Chapter",
+    description: SITE_DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "IEEE-Eta Kappa Nu (IEEE-HKN) · Beta Epsilon Chapter",
+    description: SITE_DESCRIPTION,
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
 };
+
+const organizationJsonLd = buildOrganizationJsonLd(siteUrl);
 
 export default async function RootLayout({
   children,
@@ -38,10 +85,16 @@ export default async function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body className="flex min-h-screen flex-col antialiased">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(organizationJsonLd),
+          }}
+        />
         <ThemeProvider>
           <a
             href="#main-content"
-            className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-[#FFC72C] focus:px-4 focus:py-2 focus:font-ui focus:text-xs focus:font-bold focus:uppercase focus:text-[#002855]"
+            className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:bg-[#FFC72C] focus:px-4 focus:py-2 focus:font-ui focus:text-xs focus:font-bold focus:uppercase focus:text-[#002855]"
           >
             Skip to main content
           </a>

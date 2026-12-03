@@ -7,7 +7,10 @@ import { getSiteContentMap } from "@/lib/cms/queries";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Invitation Requirements · IEEE-HKN Beta Epsilon",
+  title: "Invitation Requirements",
+  description:
+    "Academic eligibility criteria for invitation to IEEE-Eta Kappa Nu (IEEE-HKN) Beta Epsilon Chapter at the University of Michigan.",
+  alternates: { canonical: "/requirements/invitation" },
 };
 
 export default async function InvitationRequirementsPage() {

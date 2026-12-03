@@ -7,9 +7,10 @@ import { getRequirementCategories } from "@/lib/cms/queries";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Requirements · IEEE-HKN Beta Epsilon",
+  title: "Requirements",
   description:
     "Invitation eligibility, electing semester requirements, and active member standing for IEEE-Eta Kappa Nu Beta Epsilon at the University of Michigan.",
+  alternates: { canonical: "/requirements" },
 };
 
 export default async function RequirementsHubPage() {

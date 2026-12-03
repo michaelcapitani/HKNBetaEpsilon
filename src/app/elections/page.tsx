@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createServerSupabaseClient, getCurrentProfile } from "@/lib/supabase/server";
@@ -14,6 +15,11 @@ import { HairlineSection } from "@/components/ui/hairline-section";
 import { ElectionsBoardClient } from "@/components/elections/elections-board-client";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Officer Elections",
+  robots: { index: false, follow: false },
+};
 
 export default async function ElectionsPage() {
   const profile = await getCurrentProfile();

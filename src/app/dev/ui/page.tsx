@@ -1,9 +1,15 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { HairlineSection, ResponsiveLedger } from "@/components/ui/hairline-section";
 import { StatusLabel } from "@/components/ui/status-label";
 import { CapacityBar } from "@/components/ui/capacity-bar";
 import { DualProgressBar } from "@/components/ui/dual-progress-bar";
 import { ChapterLockup } from "@/components/ui/chapter-lockup";
+
+export const metadata: Metadata = {
+  title: "UI Primitive Kit",
+  robots: { index: false, follow: false },
+};
 
 /**
  * Development-only UI Primitive Kit showcase so collaborators across Phases 1–5

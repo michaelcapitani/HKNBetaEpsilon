@@ -1,9 +1,17 @@
+import type { Metadata } from "next";
 import { getCurrentProfile, getMyCalendarFeedToken } from "@/lib/supabase/server";
 import { canCreateEvents } from "@/lib/auth/policy";
 import { getVisibleEventsWithShifts } from "@/lib/events/queries";
 import { EventsCatalogClient } from "@/components/events/events-catalog-client";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Events & Service Shifts",
+  description:
+    "Upcoming chapter meetings, EECS tutoring sessions, tech talks, outreach, and service shifts for IEEE-Eta Kappa Nu Beta Epsilon at the University of Michigan.",
+  alternates: { canonical: "/events" },
+};
 
 export default async function EventsPage() {
   const profile = await getCurrentProfile();

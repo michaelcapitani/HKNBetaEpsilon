@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { createServerSupabaseClient, getCurrentProfile } from "@/lib/supabase/server";
 import { canViewRoster, isHknMember } from "@/lib/auth/policy";
@@ -5,6 +6,11 @@ import type { DirectoryMember } from "@/lib/members/types";
 import { MemberDirectoryClient } from "@/components/directory/member-directory-client";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Member Directory",
+  robots: { index: false, follow: false },
+};
 
 export default async function MembersDirectoryPage() {
   const profile = await getCurrentProfile();

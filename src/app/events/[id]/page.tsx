@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MapPin } from "lucide-react";
@@ -12,6 +13,46 @@ import { getVisibleEventsWithShifts } from "@/lib/events/queries";
 import { EventDetailClient } from "@/components/events/event-detail-client";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const profile = await getCurrentProfile();
+  const events = await getVisibleEventsWithShifts(profile);
+  const event = events.find((e) => e.id === id);
+
+  if (!event) {
+    return {
+      title: "Event",
+      robots: { index: false, follow: false },
+    };
+  }
+
+  const isPublic = event.visibility === "public";
+  const description = event.description
+    ? event.description.replace(/\s+/g, " ").trim().slice(0, 160)
+    : `IEEE-HKN Beta Epsilon ${EVENT_TYPE_LABELS[event.event_type]} event at the University of Michigan.`;
+
+  return {
+    title: event.title,
+    description,
+    ...(isPublic
+      ? {
+          alternates: { canonical: `/events/${event.id}` },
+          openGraph: {
+            title: event.title,
+            description,
+            url: `/events/${event.id}`,
+          },
+        }
+      : {
+          robots: { index: false, follow: false },
+        }),
+  };
+}
 
 export default async function EventDetailPage({
   params,

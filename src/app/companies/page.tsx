@@ -8,9 +8,10 @@ import type { SponsorTier } from "@/lib/cms/types";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "For Companies · IEEE-HKN Beta Epsilon",
+  title: "For Companies",
   description:
     "Partner with IEEE-Eta Kappa Nu Beta Epsilon at the University of Michigan for tech talks, sponsorships, and our opt-in EECS Résumé Book.",
+  alternates: { canonical: "/companies" },
 };
 
 const TIERS: { key: SponsorTier; label: string; border: string }[] = [

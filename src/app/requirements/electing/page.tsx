@@ -8,7 +8,10 @@ import { getRequirementCategories, getSiteContentMap } from "@/lib/cms/queries";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Electing Requirements · IEEE-HKN Beta Epsilon",
+  title: "Electing Requirements",
+  description:
+    "Service, tutoring, social, and chapter meeting requirements for IEEE-HKN Beta Epsilon electees at the University of Michigan.",
+  alternates: { canonical: "/requirements/electing" },
 };
 
 export default async function ElectingRequirementsPage() {
