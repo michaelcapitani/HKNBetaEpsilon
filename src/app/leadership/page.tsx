@@ -144,7 +144,13 @@ export default async function LeadershipPage() {
             eyebrowTone={group.tone}
             title={group.title}
           >
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div
+              className={
+                items.length === 4
+                  ? "grid gap-5 sm:grid-cols-2"
+                  : "grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+              }
+            >
               {items.map((entry) => (
                 <LeadershipCard key={entry.id} entry={entry} />
               ))}

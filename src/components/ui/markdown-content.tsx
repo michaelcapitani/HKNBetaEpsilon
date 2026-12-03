@@ -8,7 +8,7 @@ function renderInline(tokens: InlineToken[], keyPrefix: string) {
     switch (token.type) {
       case "bold":
         return (
-          <strong key={key} className="font-semibold" style={{ color: "var(--text-primary)" }}>
+          <strong key={key} className="font-semibold text-[var(--text-primary)]">
             {token.value}
           </strong>
         );
@@ -74,8 +74,7 @@ export function MarkdownContent({
 
   return (
     <div
-      className={`space-y-4 text-sm sm:text-base leading-relaxed ${className}`}
-      style={{ color: "var(--text-secondary)" }}
+      className={`space-y-4 text-sm sm:text-base leading-relaxed text-[var(--text-secondary)] ${className}`}
     >
       {blocks.map((block, index) => {
         const key = `md-${index}`;
