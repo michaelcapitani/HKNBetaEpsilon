@@ -526,7 +526,7 @@ export function MembersConsole({
                               disabled={!canEditAdminFlags}
                               className="h-4 w-4"
                             />
-                            <span>Faculty Advisor (Failsafe)</span>
+                            <span>Advisor (Failsafe Admin)</span>
                           </label>
 
                           {GRANULAR_FLAGS.map((flag) => (

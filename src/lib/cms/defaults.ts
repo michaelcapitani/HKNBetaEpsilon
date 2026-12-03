@@ -166,7 +166,7 @@ export const DEFAULT_SITE_CONTENT: Record<string, SiteContentEntry> = {
     section_group: "services",
     eyebrow: "Governance & Resources",
     body_md:
-      "Before major exams, IEEE-HKN officers organize focused review sessions and study guides for foundational EECS classes.\n\nAs a Voluntary Student Organization at the University of Michigan, Beta Epsilon operates under our published chapter constitution and bylaws, reviewed annually by the Executive Board and Faculty Advisors.",
+      "Before major exams, IEEE-HKN officers organize focused review sessions and study guides for foundational EECS classes.\n\nAs a Voluntary Student Organization at the University of Michigan, Beta Epsilon operates under our published chapter constitution and bylaws, reviewed annually by the Executive Board and Advisors.",
   },
   req_invitation: {
     slug: "req_invitation",

@@ -88,7 +88,7 @@ export default async function ProfilePage() {
             )}
             {profile.is_advisor && (
               <span className="border border-white/40 px-2.5 py-1 font-tech uppercase tracking-wider">
-                Faculty Advisor
+                Advisor
               </span>
             )}
             <span className="font-tech text-slate-300">{profile.email}</span>

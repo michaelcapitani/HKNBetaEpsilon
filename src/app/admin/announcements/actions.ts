@@ -22,7 +22,7 @@ const AUDIENCE_LABELS: Record<AudienceKey, string> = {
   all_hkn: "All HKN Members",
   electees: "All Electees",
   actives: "All Active Members",
-  officers: "Officers & Faculty Advisors",
+  officers: "Officers & Advisors",
   alumni_optin: "Opted-In Alumni",
   electees_incomplete: "Electees Missing Requirements",
   event_registrants: "Event Registrants",

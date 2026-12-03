@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient, getCurrentProfile } from "@/lib/supabase/server";
 import { canEditSiteContent } from "@/lib/auth/policy";
+import { isFacultyAdvisorTitle } from "@/lib/cms/sorting";
 import type {
   ContentSectionGroup,
   LeadershipGroup,
@@ -99,7 +100,7 @@ export async function upsertLeadershipAction(input: {
   role_description: string;
   email: string;
   photo_url: string;
-  sort_order: number;
+  sort_order?: number;
   is_active: boolean;
 }): Promise<ActionResult> {
   const auth = await requireContentEditor();
@@ -113,6 +114,50 @@ export async function upsertLeadershipAction(input: {
     return { ok: false, message: "Full name and role title are required." };
   }
 
+  const isExistingUuid =
+    input.id &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      input.id
+    );
+
+  let resolvedSortOrder = Number.isFinite(input.sort_order)
+    ? input.sort_order!
+    : undefined;
+
+  if (isExistingUuid) {
+    const { data: existing } = await auth.supabase
+      .from("leadership_entries")
+      .select("role_group, sort_order")
+      .eq("id", input.id!)
+      .maybeSingle();
+
+    if (
+      existing &&
+      existing.role_group === input.role_group &&
+      resolvedSortOrder === undefined
+    ) {
+      resolvedSortOrder = existing.sort_order;
+    }
+  }
+
+  if (resolvedSortOrder === undefined) {
+    if (
+      input.role_group === "faculty_advisors" &&
+      isFacultyAdvisorTitle(role_title)
+    ) {
+      resolvedSortOrder = 0;
+    } else {
+      const { data: groupRows } = await auth.supabase
+        .from("leadership_entries")
+        .select("sort_order")
+        .eq("role_group", input.role_group)
+        .order("sort_order", { ascending: false })
+        .limit(1);
+      const maxOrder = groupRows?.[0]?.sort_order ?? 0;
+      resolvedSortOrder = maxOrder + 1;
+    }
+  }
+
   const payload = {
     full_name,
     role_title,
@@ -120,16 +165,10 @@ export async function upsertLeadershipAction(input: {
     role_description: input.role_description.trim(),
     email: input.email.trim() || null,
     photo_url: input.photo_url.trim() || null,
-    sort_order: Number.isFinite(input.sort_order) ? input.sort_order : 0,
+    sort_order: resolvedSortOrder,
     is_active: Boolean(input.is_active),
     updated_at: new Date().toISOString(),
   };
-
-  const isExistingUuid =
-    input.id &&
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-      input.id
-    );
 
   const query = isExistingUuid
     ? auth.supabase.from("leadership_entries").update(payload).eq("id", input.id!)
@@ -145,6 +184,43 @@ export async function upsertLeadershipAction(input: {
 
   revalidatePublicSite();
   return { ok: true, message: `Saved ${full_name} (${role_title}).` };
+}
+
+export async function reorderLeadershipAction(
+  roleGroup: LeadershipGroup,
+  orderedIds: string[]
+): Promise<ActionResult> {
+  const auth = await requireContentEditor();
+  if (auth.error || !auth.supabase) {
+    return { ok: false, message: auth.error ?? "Unauthorized" };
+  }
+
+  const uniqueIds = Array.from(new Set(orderedIds.filter(Boolean)));
+  if (uniqueIds.length === 0) {
+    return { ok: false, message: "No entries to reorder." };
+  }
+
+  const now = new Date().toISOString();
+  const updates = await Promise.all(
+    uniqueIds.map((id, index) =>
+      auth.supabase!
+        .from("leadership_entries")
+        .update({ sort_order: index + 1, updated_at: now })
+        .eq("id", id)
+        .eq("role_group", roleGroup)
+    )
+  );
+
+  const failed = updates.find((r) => r.error);
+  if (failed?.error) {
+    return {
+      ok: false,
+      message: `Reorder failed: ${failed.error.message}`,
+    };
+  }
+
+  revalidatePublicSite();
+  return { ok: true, message: "Order updated." };
 }
 
 export async function deleteLeadershipAction(id: string): Promise<ActionResult> {
@@ -173,7 +249,7 @@ export async function upsertSponsorAction(input: {
   logo_url: string;
   website_url: string;
   description: string;
-  sort_order: number;
+  sort_order?: number;
   is_active: boolean;
 }): Promise<ActionResult> {
   const auth = await requireContentEditor();
@@ -186,22 +262,53 @@ export async function upsertSponsorAction(input: {
     return { ok: false, message: "Sponsor name is required." };
   }
 
+  const isExistingUuid =
+    input.id &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      input.id
+    );
+
+  let resolvedSortOrder = Number.isFinite(input.sort_order)
+    ? input.sort_order!
+    : undefined;
+
+  if (isExistingUuid) {
+    const { data: existing } = await auth.supabase
+      .from("sponsors")
+      .select("tier, sort_order")
+      .eq("id", input.id!)
+      .maybeSingle();
+
+    if (
+      existing &&
+      existing.tier === input.tier &&
+      resolvedSortOrder === undefined
+    ) {
+      resolvedSortOrder = existing.sort_order;
+    }
+  }
+
+  if (resolvedSortOrder === undefined) {
+    const { data: tierRows } = await auth.supabase
+      .from("sponsors")
+      .select("sort_order")
+      .eq("tier", input.tier)
+      .order("sort_order", { ascending: false })
+      .limit(1);
+    const maxOrder = tierRows?.[0]?.sort_order ?? 0;
+    resolvedSortOrder = maxOrder + 1;
+  }
+
   const payload = {
     name,
     tier: input.tier,
     logo_url: input.logo_url.trim() || null,
     website_url: input.website_url.trim() || null,
     description: input.description.trim(),
-    sort_order: Number.isFinite(input.sort_order) ? input.sort_order : 0,
+    sort_order: resolvedSortOrder,
     is_active: Boolean(input.is_active),
     updated_at: new Date().toISOString(),
   };
-
-  const isExistingUuid =
-    input.id &&
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-      input.id
-    );
 
   const query = isExistingUuid
     ? auth.supabase.from("sponsors").update(payload).eq("id", input.id!)
@@ -214,6 +321,43 @@ export async function upsertSponsorAction(input: {
 
   revalidatePublicSite();
   return { ok: true, message: `Saved sponsor "${name}".` };
+}
+
+export async function reorderSponsorsAction(
+  tier: SponsorTier,
+  orderedIds: string[]
+): Promise<ActionResult> {
+  const auth = await requireContentEditor();
+  if (auth.error || !auth.supabase) {
+    return { ok: false, message: auth.error ?? "Unauthorized" };
+  }
+
+  const uniqueIds = Array.from(new Set(orderedIds.filter(Boolean)));
+  if (uniqueIds.length === 0) {
+    return { ok: false, message: "No sponsors to reorder." };
+  }
+
+  const now = new Date().toISOString();
+  const updates = await Promise.all(
+    uniqueIds.map((id, index) =>
+      auth.supabase!
+        .from("sponsors")
+        .update({ sort_order: index + 1, updated_at: now })
+        .eq("id", id)
+        .eq("tier", tier)
+    )
+  );
+
+  const failed = updates.find((r) => r.error);
+  if (failed?.error) {
+    return {
+      ok: false,
+      message: `Reorder failed: ${failed.error.message}`,
+    };
+  }
+
+  revalidatePublicSite();
+  return { ok: true, message: "Sponsor order updated." };
 }
 
 export async function deleteSponsorAction(id: string): Promise<ActionResult> {

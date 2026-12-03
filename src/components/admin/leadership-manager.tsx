@@ -2,13 +2,15 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Trash2, Upload } from "lucide-react";
+import { ArrowDown, ArrowUp, Plus, Trash2, Upload } from "lucide-react";
 import {
   deleteLeadershipAction,
+  reorderLeadershipAction,
   uploadPublicAssetAction,
   upsertLeadershipAction,
 } from "@/app/admin/actions";
 import { StatusLabel } from "@/components/ui/status-label";
+import { LEADERSHIP_GROUP_META, sortLeadershipGroup } from "@/lib/cms/sorting";
 import type { LeadershipEntry, LeadershipGroup } from "@/lib/cms/types";
 
 const EMPTY_FORM = {
@@ -19,7 +21,6 @@ const EMPTY_FORM = {
   role_description: "",
   email: "",
   photo_url: "",
-  sort_order: 1,
   is_active: true,
 };
 
@@ -31,13 +32,20 @@ export function LeadershipManager({
   canEdit: boolean;
 }) {
   const router = useRouter();
+  const [localEntries, setLocalEntries] = React.useState(entries);
   const [form, setForm] = React.useState(EMPTY_FORM);
   const [saving, setSaving] = React.useState(false);
+  const [reorderingGroup, setReorderingGroup] =
+    React.useState<LeadershipGroup | null>(null);
   const [uploading, setUploading] = React.useState(false);
   const [feedback, setFeedback] = React.useState<{
     ok: boolean;
     message: string;
   } | null>(null);
+
+  React.useEffect(() => {
+    setLocalEntries(entries);
+  }, [entries]);
 
   function loadEntry(entry: LeadershipEntry) {
     setForm({
@@ -48,7 +56,6 @@ export function LeadershipManager({
       role_description: entry.role_description,
       email: entry.email ?? "",
       photo_url: entry.photo_url ?? "",
-      sort_order: entry.sort_order,
       is_active: entry.is_active,
     });
     setFeedback(null);
@@ -93,6 +100,48 @@ export function LeadershipManager({
     setFeedback(res);
     if (res.ok) {
       if (form.id === id) setForm(EMPTY_FORM);
+      router.refresh();
+    }
+  }
+
+  async function handleMove(
+    group: LeadershipGroup,
+    index: number,
+    direction: -1 | 1
+  ) {
+    if (!canEdit || reorderingGroup) return;
+    const groupItems = sortLeadershipGroup(localEntries, group);
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= groupItems.length) return;
+
+    const reordered = [...groupItems];
+    const [moved] = reordered.splice(index, 1);
+    reordered.splice(targetIndex, 0, moved);
+
+    const newOrderById = new Map(
+      reordered.map((item, idx) => [item.id, idx + 1])
+    );
+
+    const previousEntries = localEntries;
+    setLocalEntries((prev) =>
+      prev.map((item) =>
+        newOrderById.has(item.id)
+          ? { ...item, sort_order: newOrderById.get(item.id)! }
+          : item
+      )
+    );
+
+    setReorderingGroup(group);
+    setFeedback(null);
+    const res = await reorderLeadershipAction(
+      group,
+      reordered.map((item) => item.id)
+    );
+    setReorderingGroup(null);
+    if (!res.ok) {
+      setLocalEntries(previousEntries);
+      setFeedback(res);
+    } else {
       router.refresh();
     }
   }
@@ -153,7 +202,7 @@ export function LeadershipManager({
             onChange={(e) => setForm({ ...form, full_name: e.target.value })}
             className="min-h-[44px] w-full border px-3 text-sm"
             style={{
-              borderColor: "var(--border-rule)",
+              borderColor: "var(--border-input)",
               backgroundColor: "var(--bg-canvas)",
             }}
           />
@@ -161,16 +210,19 @@ export function LeadershipManager({
 
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block space-y-1">
-            <span className="font-tech text-xs font-bold uppercase">Role Title</span>
+            <span className="font-tech text-xs font-bold uppercase">
+              Role / Committee Title
+            </span>
             <input
               type="text"
               required
               disabled={!canEdit}
               value={form.role_title}
               onChange={(e) => setForm({ ...form, role_title: e.target.value })}
+              placeholder="e.g. Tutoring Chair, Faculty Advisor"
               className="min-h-[44px] w-full border px-3 text-sm"
               style={{
-                borderColor: "var(--border-rule)",
+                borderColor: "var(--border-input)",
                 backgroundColor: "var(--bg-canvas)",
               }}
             />
@@ -189,13 +241,13 @@ export function LeadershipManager({
               }
               className="min-h-[44px] w-full border px-3 text-sm"
               style={{
-                borderColor: "var(--border-rule)",
+                borderColor: "var(--border-input)",
                 backgroundColor: "var(--bg-canvas)",
               }}
             >
               <option value="executive_board">Executive Board</option>
               <option value="committee_chairs">Committee Chairs</option>
-              <option value="faculty_advisors">Faculty Advisors</option>
+              <option value="faculty_advisors">Faculty &amp; Chapter Advisors</option>
             </select>
           </label>
         </div>
@@ -213,46 +265,27 @@ export function LeadershipManager({
             }
             className="w-full border p-3 text-sm"
             style={{
-              borderColor: "var(--border-rule)",
+              borderColor: "var(--border-input)",
               backgroundColor: "var(--bg-canvas)",
             }}
           />
         </label>
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block space-y-1">
-            <span className="font-tech text-xs font-bold uppercase">Email</span>
-            <input
-              type="email"
-              disabled={!canEdit}
-              value={form.email}
-              onChange={(e) => setForm({ ...form, email: e.target.value })}
-              placeholder="uniqname@umich.edu"
-              className="min-h-[44px] w-full border px-3 text-sm"
-              style={{
-                borderColor: "var(--border-rule)",
-                backgroundColor: "var(--bg-canvas)",
-              }}
-            />
-          </label>
-
-          <label className="block space-y-1">
-            <span className="font-tech text-xs font-bold uppercase">Sort Order</span>
-            <input
-              type="number"
-              disabled={!canEdit}
-              value={form.sort_order}
-              onChange={(e) =>
-                setForm({ ...form, sort_order: Number(e.target.value) || 0 })
-              }
-              className="min-h-[44px] w-full border px-3 text-sm"
-              style={{
-                borderColor: "var(--border-rule)",
-                backgroundColor: "var(--bg-canvas)",
-              }}
-            />
-          </label>
-        </div>
+        <label className="block space-y-1">
+          <span className="font-tech text-xs font-bold uppercase">Email</span>
+          <input
+            type="email"
+            disabled={!canEdit}
+            value={form.email}
+            onChange={(e) => setForm({ ...form, email: e.target.value })}
+            placeholder="uniqname@umich.edu"
+            className="min-h-[44px] w-full border px-3 text-sm"
+            style={{
+              borderColor: "var(--border-input)",
+              backgroundColor: "var(--bg-canvas)",
+            }}
+          />
+        </label>
 
         <div className="space-y-2">
           <span className="block font-tech text-xs font-bold uppercase">
@@ -266,7 +299,7 @@ export function LeadershipManager({
             placeholder="https://..."
             className="min-h-[44px] w-full border px-3 text-xs"
             style={{
-              borderColor: "var(--border-rule)",
+              borderColor: "var(--border-input)",
               backgroundColor: "var(--bg-canvas)",
             }}
           />
@@ -297,59 +330,132 @@ export function LeadershipManager({
         </button>
       </form>
 
-      {/* Roster List */}
-      <div className="lg:col-span-7 space-y-3">
-        <div className="font-tech text-xs font-bold uppercase tracking-widest" style={{ color: "var(--text-muted)" }}>
-          Current Leadership Entries ({entries.length})
-        </div>
+      {/* Grouped Roster List */}
+      <div className="lg:col-span-7 space-y-6">
         <div
-          className="divide-y border"
-          style={{ borderColor: "var(--border-rule)" }}
+          className="font-tech text-xs font-bold uppercase tracking-widest"
+          style={{ color: "var(--text-muted)" }}
         >
-          {entries.map((entry) => (
-            <div
-              key={entry.id}
-              className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
-              style={{ borderColor: "var(--border-rule)" }}
-            >
-              <div className="space-y-0.5 min-w-0">
-                <div className="font-tech text-xs uppercase" style={{ color: "var(--brand-ieee-blue)" }}>
-                  {entry.role_group.replace("_", " ")} · #{entry.sort_order}
-                </div>
-                <div className="font-ui text-sm font-bold">
-                  {entry.full_name} — {entry.role_title}
-                </div>
-                <p className="text-xs truncate" style={{ color: "var(--text-secondary)" }}>
-                  {entry.role_description}
-                </p>
+          Current Leadership Roster ({localEntries.length})
+        </div>
+
+        {LEADERSHIP_GROUP_META.map((group) => {
+          const items = sortLeadershipGroup(localEntries, group.key);
+          const isBusy = reorderingGroup === group.key;
+
+          return (
+            <div key={group.key} className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-ui text-xs font-bold uppercase tracking-wider">
+                  {group.title} ({items.length})
+                </h3>
+                <span
+                  className="font-tech text-[11px] uppercase tracking-wider"
+                  style={{ color: "var(--text-muted)" }}
+                >
+                  {group.autoSorted
+                    ? "Auto-sorted: Committee A–Z, then Name A–Z"
+                    : "Use ↑ / ↓ to reorder"}
+                </span>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => loadEntry(entry)}
-                  className="min-h-[44px] border px-3 font-tech text-xs font-semibold uppercase"
+
+              {items.length === 0 ? (
+                <div
+                  className="border p-4 text-xs"
+                  style={{
+                    borderColor: "var(--border-rule)",
+                    color: "var(--text-muted)",
+                  }}
+                >
+                  No entries in {group.title} yet.
+                </div>
+              ) : (
+                <div
+                  className="divide-y border"
                   style={{ borderColor: "var(--border-rule)" }}
                 >
-                  Edit
-                </button>
-                {canEdit && (
-                  <button
-                    type="button"
-                    aria-label={`Delete ${entry.full_name}`}
-                    onClick={() => handleDelete(entry.id)}
-                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border"
-                    style={{
-                      borderColor: "var(--border-rule)",
-                      color: "var(--brand-scarlet)",
-                    }}
-                  >
-                    <Trash2 className="h-4 w-4" aria-hidden={true} />
-                  </button>
-                )}
-              </div>
+                  {items.map((entry, idx) => (
+                    <div
+                      key={entry.id}
+                      className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
+                      style={{ borderColor: "var(--border-rule)" }}
+                    >
+                      <div className="space-y-0.5 min-w-0">
+                        <div
+                          className="font-tech text-xs uppercase"
+                          style={{ color: "var(--brand-ieee-blue)" }}
+                        >
+                          {entry.role_title}
+                        </div>
+                        <div className="font-ui text-sm font-bold">
+                          {entry.full_name}
+                        </div>
+                        {entry.role_description && (
+                          <p
+                            className="text-xs truncate"
+                            style={{ color: "var(--text-secondary)" }}
+                          >
+                            {entry.role_description}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {canEdit && !group.autoSorted && items.length > 1 && (
+                          <>
+                            <button
+                              type="button"
+                              aria-label={`Move ${entry.full_name} up`}
+                              disabled={idx === 0 || isBusy}
+                              onClick={() => handleMove(group.key, idx, -1)}
+                              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border disabled:opacity-30"
+                              style={{ borderColor: "var(--border-rule)" }}
+                            >
+                              <ArrowUp className="h-4 w-4" aria-hidden={true} />
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={`Move ${entry.full_name} down`}
+                              disabled={idx === items.length - 1 || isBusy}
+                              onClick={() => handleMove(group.key, idx, 1)}
+                              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border disabled:opacity-30"
+                              style={{ borderColor: "var(--border-rule)" }}
+                            >
+                              <ArrowDown className="h-4 w-4" aria-hidden={true} />
+                            </button>
+                          </>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={() => loadEntry(entry)}
+                          className="min-h-[44px] border px-3 font-tech text-xs font-semibold uppercase"
+                          style={{ borderColor: "var(--border-rule)" }}
+                        >
+                          Edit
+                        </button>
+                        {canEdit && (
+                          <button
+                            type="button"
+                            aria-label={`Delete ${entry.full_name}`}
+                            onClick={() => handleDelete(entry.id)}
+                            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border"
+                            style={{
+                              borderColor: "var(--border-rule)",
+                              color: "var(--brand-scarlet)",
+                            }}
+                          >
+                            <Trash2 className="h-4 w-4" aria-hidden={true} />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
-          ))}
-        </div>
+          );
+        })}
       </div>
     </div>
   );

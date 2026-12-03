@@ -109,7 +109,7 @@ export default async function AdminOverviewPage() {
                   className="hover:underline"
                   style={{ color: "var(--brand-ieee-blue)" }}
                 >
-                  Officers & Faculty Advisors
+                  Officers & Advisors
                 </Link>
               ),
               secondary:

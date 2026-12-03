@@ -24,7 +24,7 @@ export default async function AdminLeadershipPage() {
             Admin CMS · Leadership
           </div>
           <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
-            Officers & Faculty Advisors
+            Officers & Advisors
           </h1>
           <p className="text-sm text-slate-200">
             Update officer rosters, role responsibilities, and headshots during semester transitions.

@@ -2,13 +2,15 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Trash2, Upload } from "lucide-react";
+import { ArrowDown, ArrowDownAZ, ArrowUp, Plus, Trash2, Upload } from "lucide-react";
 import {
   deleteSponsorAction,
+  reorderSponsorsAction,
   uploadPublicAssetAction,
   upsertSponsorAction,
 } from "@/app/admin/actions";
 import { StatusLabel } from "@/components/ui/status-label";
+import { SPONSOR_TIER_META, sortSponsorsInTier } from "@/lib/cms/sorting";
 import type { SponsorEntry, SponsorTier } from "@/lib/cms/types";
 
 const EMPTY_FORM = {
@@ -18,7 +20,6 @@ const EMPTY_FORM = {
   logo_url: "",
   website_url: "",
   description: "",
-  sort_order: 1,
   is_active: true,
 };
 
@@ -30,13 +31,20 @@ export function SponsorsManager({
   canEdit: boolean;
 }) {
   const router = useRouter();
+  const [localSponsors, setLocalSponsors] = React.useState(sponsors);
   const [form, setForm] = React.useState(EMPTY_FORM);
   const [saving, setSaving] = React.useState(false);
+  const [reorderingTier, setReorderingTier] =
+    React.useState<SponsorTier | null>(null);
   const [uploading, setUploading] = React.useState(false);
   const [feedback, setFeedback] = React.useState<{
     ok: boolean;
     message: string;
   } | null>(null);
+
+  React.useEffect(() => {
+    setLocalSponsors(sponsors);
+  }, [sponsors]);
 
   function loadSponsor(s: SponsorEntry) {
     setForm({
@@ -46,7 +54,6 @@ export function SponsorsManager({
       logo_url: s.logo_url ?? "",
       website_url: s.website_url ?? "",
       description: s.description,
-      sort_order: s.sort_order,
       is_active: s.is_active,
     });
     setFeedback(null);
@@ -93,6 +100,62 @@ export function SponsorsManager({
       if (form.id === id) setForm(EMPTY_FORM);
       router.refresh();
     }
+  }
+
+  async function applyTierOrder(tier: SponsorTier, ordered: SponsorEntry[]) {
+    const newOrderById = new Map(
+      ordered.map((item, idx) => [item.id, idx + 1])
+    );
+    const previous = localSponsors;
+    setLocalSponsors((prev) =>
+      prev.map((item) =>
+        newOrderById.has(item.id)
+          ? { ...item, sort_order: newOrderById.get(item.id)! }
+          : item
+      )
+    );
+
+    setReorderingTier(tier);
+    setFeedback(null);
+    const res = await reorderSponsorsAction(
+      tier,
+      ordered.map((item) => item.id)
+    );
+    setReorderingTier(null);
+    if (!res.ok) {
+      setLocalSponsors(previous);
+      setFeedback(res);
+    } else {
+      router.refresh();
+    }
+  }
+
+  async function handleMove(
+    tier: SponsorTier,
+    index: number,
+    direction: -1 | 1
+  ) {
+    if (!canEdit || reorderingTier) return;
+    const tierItems = sortSponsorsInTier(localSponsors, tier);
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= tierItems.length) return;
+
+    const reordered = [...tierItems];
+    const [moved] = reordered.splice(index, 1);
+    reordered.splice(targetIndex, 0, moved);
+    await applyTierOrder(tier, reordered);
+  }
+
+  async function handleSortAlphabetical(tier: SponsorTier) {
+    if (!canEdit || reorderingTier) return;
+    const tierItems = sortSponsorsInTier(localSponsors, tier);
+    const sorted = [...tierItems].sort((a, b) =>
+      a.name.trim().localeCompare(b.name.trim(), undefined, {
+        sensitivity: "base",
+        numeric: true,
+      })
+    );
+    await applyTierOrder(tier, sorted);
   }
 
   return (
@@ -152,53 +215,32 @@ export function SponsorsManager({
             onChange={(e) => setForm({ ...form, name: e.target.value })}
             className="min-h-[44px] w-full border px-3 text-sm"
             style={{
-              borderColor: "var(--border-rule)",
+              borderColor: "var(--border-input)",
               backgroundColor: "var(--bg-canvas)",
             }}
           />
         </label>
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block space-y-1">
-            <span className="font-tech text-xs font-bold uppercase">Tier</span>
-            <select
-              disabled={!canEdit}
-              value={form.tier}
-              onChange={(e) =>
-                setForm({ ...form, tier: e.target.value as SponsorTier })
-              }
-              className="min-h-[44px] w-full border px-3 text-sm"
-              style={{
-                borderColor: "var(--border-rule)",
-                backgroundColor: "var(--bg-canvas)",
-              }}
-            >
-              <option value="platinum">Platinum</option>
-              <option value="gold">Gold</option>
-              <option value="silver">Silver</option>
-              <option value="bronze">Bronze</option>
-            </select>
-          </label>
-
-          <label className="block space-y-1">
-            <span className="font-tech text-xs font-bold uppercase">
-              Sort Order
-            </span>
-            <input
-              type="number"
-              disabled={!canEdit}
-              value={form.sort_order}
-              onChange={(e) =>
-                setForm({ ...form, sort_order: Number(e.target.value) || 0 })
-              }
-              className="min-h-[44px] w-full border px-3 text-sm"
-              style={{
-                borderColor: "var(--border-rule)",
-                backgroundColor: "var(--bg-canvas)",
-              }}
-            />
-          </label>
-        </div>
+        <label className="block space-y-1">
+          <span className="font-tech text-xs font-bold uppercase">Tier</span>
+          <select
+            disabled={!canEdit}
+            value={form.tier}
+            onChange={(e) =>
+              setForm({ ...form, tier: e.target.value as SponsorTier })
+            }
+            className="min-h-[44px] w-full border px-3 text-sm"
+            style={{
+              borderColor: "var(--border-input)",
+              backgroundColor: "var(--bg-canvas)",
+            }}
+          >
+            <option value="platinum">Platinum</option>
+            <option value="gold">Gold</option>
+            <option value="silver">Silver</option>
+            <option value="bronze">Bronze</option>
+          </select>
+        </label>
 
         <label className="block space-y-1">
           <span className="font-tech text-xs font-bold uppercase">
@@ -212,7 +254,7 @@ export function SponsorsManager({
             placeholder="https://company.com"
             className="min-h-[44px] w-full border px-3 text-sm"
             style={{
-              borderColor: "var(--border-rule)",
+              borderColor: "var(--border-input)",
               backgroundColor: "var(--bg-canvas)",
             }}
           />
@@ -229,7 +271,7 @@ export function SponsorsManager({
             onChange={(e) => setForm({ ...form, description: e.target.value })}
             className="w-full border p-3 text-sm"
             style={{
-              borderColor: "var(--border-rule)",
+              borderColor: "var(--border-input)",
               backgroundColor: "var(--bg-canvas)",
             }}
           />
@@ -247,7 +289,7 @@ export function SponsorsManager({
             placeholder="https://..."
             className="min-h-[44px] w-full border px-3 text-xs"
             style={{
-              borderColor: "var(--border-rule)",
+              borderColor: "var(--border-input)",
               backgroundColor: "var(--bg-canvas)",
             }}
           />
@@ -278,58 +320,124 @@ export function SponsorsManager({
         </button>
       </form>
 
-      <div className="lg:col-span-7 space-y-3">
-        <div className="font-tech text-xs font-bold uppercase tracking-widest" style={{ color: "var(--text-muted)" }}>
-          Current Sponsors ({sponsors.length})
-        </div>
+      <div className="lg:col-span-7 space-y-6">
         <div
-          className="divide-y border"
-          style={{ borderColor: "var(--border-rule)" }}
+          className="font-tech text-xs font-bold uppercase tracking-widest"
+          style={{ color: "var(--text-muted)" }}
         >
-          {sponsors.map((sponsor) => (
-            <div
-              key={sponsor.id}
-              className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
-              style={{ borderColor: "var(--border-rule)" }}
-            >
-              <div className="space-y-0.5 min-w-0">
-                <div className="font-tech text-xs uppercase" style={{ color: "var(--status-pending)" }}>
-                  {sponsor.tier} · #{sponsor.sort_order}
+          Current Sponsors ({localSponsors.length})
+        </div>
+
+        {SPONSOR_TIER_META.map((tier) => {
+          const items = sortSponsorsInTier(localSponsors, tier.key);
+          if (items.length === 0) return null;
+          const isBusy = reorderingTier === tier.key;
+
+          return (
+            <div key={tier.key} className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span
+                    className="h-2.5 w-2.5 shrink-0"
+                    style={{ backgroundColor: tier.border }}
+                    aria-hidden="true"
+                  />
+                  <h3 className="font-ui text-xs font-bold uppercase tracking-wider">
+                    {tier.label} ({items.length})
+                  </h3>
                 </div>
-                <div className="font-ui text-sm font-bold">{sponsor.name}</div>
-                {sponsor.description && (
-                  <p className="text-xs truncate" style={{ color: "var(--text-secondary)" }}>
-                    {sponsor.description}
-                  </p>
-                )}
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => loadSponsor(sponsor)}
-                  className="min-h-[44px] border px-3 font-tech text-xs font-semibold uppercase"
-                  style={{ borderColor: "var(--border-rule)" }}
-                >
-                  Edit
-                </button>
-                {canEdit && (
+                {canEdit && items.length > 1 && (
                   <button
                     type="button"
-                    aria-label={`Delete ${sponsor.name}`}
-                    onClick={() => handleDelete(sponsor.id)}
-                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border"
-                    style={{
-                      borderColor: "var(--border-rule)",
-                      color: "var(--brand-scarlet)",
-                    }}
+                    disabled={isBusy}
+                    onClick={() => handleSortAlphabetical(tier.key)}
+                    className="inline-flex min-h-[36px] items-center gap-1.5 border px-2.5 font-tech text-[11px] font-semibold uppercase disabled:opacity-40"
+                    style={{ borderColor: "var(--border-rule)" }}
                   >
-                    <Trash2 className="h-4 w-4" aria-hidden={true} />
+                    <ArrowDownAZ className="h-3.5 w-3.5" aria-hidden={true} />
+                    <span>Sort A–Z</span>
                   </button>
                 )}
               </div>
+
+              <div
+                className="divide-y border"
+                style={{ borderColor: "var(--border-rule)" }}
+              >
+                {items.map((sponsor, idx) => (
+                  <div
+                    key={sponsor.id}
+                    className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
+                    style={{ borderColor: "var(--border-rule)" }}
+                  >
+                    <div className="space-y-0.5 min-w-0">
+                      <div className="font-ui text-sm font-bold">
+                        {sponsor.name}
+                      </div>
+                      {sponsor.description && (
+                        <p
+                          className="text-xs truncate"
+                          style={{ color: "var(--text-secondary)" }}
+                        >
+                          {sponsor.description}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {canEdit && items.length > 1 && (
+                        <>
+                          <button
+                            type="button"
+                            aria-label={`Move ${sponsor.name} up`}
+                            disabled={idx === 0 || isBusy}
+                            onClick={() => handleMove(tier.key, idx, -1)}
+                            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border disabled:opacity-30"
+                            style={{ borderColor: "var(--border-rule)" }}
+                          >
+                            <ArrowUp className="h-4 w-4" aria-hidden={true} />
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`Move ${sponsor.name} down`}
+                            disabled={idx === items.length - 1 || isBusy}
+                            onClick={() => handleMove(tier.key, idx, 1)}
+                            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border disabled:opacity-30"
+                            style={{ borderColor: "var(--border-rule)" }}
+                          >
+                            <ArrowDown className="h-4 w-4" aria-hidden={true} />
+                          </button>
+                        </>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => loadSponsor(sponsor)}
+                        className="min-h-[44px] border px-3 font-tech text-xs font-semibold uppercase"
+                        style={{ borderColor: "var(--border-rule)" }}
+                      >
+                        Edit
+                      </button>
+                      {canEdit && (
+                        <button
+                          type="button"
+                          aria-label={`Delete ${sponsor.name}`}
+                          onClick={() => handleDelete(sponsor.id)}
+                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border"
+                          style={{
+                            borderColor: "var(--border-rule)",
+                            color: "var(--brand-scarlet)",
+                          }}
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden={true} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
-          ))}
-        </div>
+          );
+        })}
       </div>
     </div>
   );

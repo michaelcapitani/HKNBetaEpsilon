@@ -3,7 +3,7 @@ import { HairlineSection } from "@/components/ui/hairline-section";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { StatusLabel } from "@/components/ui/status-label";
 import { getSiteContentMap, getSponsors } from "@/lib/cms/queries";
-import type { SponsorTier } from "@/lib/cms/types";
+import { SPONSOR_TIER_META, sortSponsorsInTier } from "@/lib/cms/sorting";
 
 export const dynamic = "force-dynamic";
 
@@ -13,13 +13,6 @@ export const metadata = {
     "Partner with IEEE-Eta Kappa Nu Beta Epsilon at the University of Michigan for tech talks, sponsorships, and our opt-in EECS Résumé Book.",
   alternates: { canonical: "/companies" },
 };
-
-const TIERS: { key: SponsorTier; label: string; border: string }[] = [
-  { key: "platinum", label: "Platinum Partners", border: "#00629B" },
-  { key: "gold", label: "Gold Partners", border: "#FFC72C" },
-  { key: "silver", label: "Silver Partners", border: "#64748B" },
-  { key: "bronze", label: "Bronze Partners", border: "#BA0C2F" },
-];
 
 export default async function CompaniesPage() {
   const [content, sponsors] = await Promise.all([
@@ -98,8 +91,8 @@ export default async function CompaniesPage() {
         title="Current Corporate Partners"
       >
         <div className="space-y-8">
-          {TIERS.map((tier) => {
-            const tierSponsors = sponsors.filter((s) => s.tier === tier.key);
+          {SPONSOR_TIER_META.map((tier) => {
+            const tierSponsors = sortSponsorsInTier(sponsors, tier.key);
             if (tierSponsors.length === 0) return null;
 
             return (

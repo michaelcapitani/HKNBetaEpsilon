@@ -1,37 +1,17 @@
 import { Mail } from "lucide-react";
 import { HairlineSection } from "@/components/ui/hairline-section";
 import { getActiveSemester, getLeadershipEntries } from "@/lib/cms/queries";
-import type { LeadershipEntry, LeadershipGroup } from "@/lib/cms/types";
+import { LEADERSHIP_GROUP_META, sortLeadershipGroup } from "@/lib/cms/sorting";
+import type { LeadershipEntry } from "@/lib/cms/types";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Leadership",
   description:
-    "Executive Board, Committee Chairs, and Faculty Advisors of the IEEE-Eta Kappa Nu Beta Epsilon Chapter at the University of Michigan.",
+    "Executive Board, Committee Chairs, Faculty Advisor, and Chapter Advisors of the IEEE-Eta Kappa Nu Beta Epsilon Chapter at the University of Michigan.",
   alternates: { canonical: "/leadership" },
 };
-
-const GROUPS: { key: LeadershipGroup; eyebrow: string; title: string; tone: "blue" | "gold" | "scarlet" }[] = [
-  {
-    key: "executive_board",
-    eyebrow: "Chapter Governance",
-    title: "Executive Board",
-    tone: "blue",
-  },
-  {
-    key: "committee_chairs",
-    eyebrow: "Operations & Programs",
-    title: "Committee Chairs",
-    tone: "gold",
-  },
-  {
-    key: "faculty_advisors",
-    eyebrow: "University of Michigan EECS",
-    title: "Faculty Advisors",
-    tone: "scarlet",
-  },
-];
 
 function getInitials(name: string): string {
   return name
@@ -125,17 +105,17 @@ export default async function LeadershipPage() {
             Chapter Leadership · {semester.name}
           </div>
           <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
-            Officers & Faculty Advisors
+            Officers & Advisors
           </h1>
           <p className="max-w-2xl text-sm sm:text-base text-slate-200 leading-relaxed">
-            Meet the student officers and EECS faculty advisors guiding the
-            IEEE-Eta Kappa Nu Beta Epsilon Chapter.
+            Meet the student officers, faculty advisor, and chapter advisors
+            guiding the IEEE-Eta Kappa Nu Beta Epsilon Chapter.
           </p>
         </div>
       </section>
 
-      {GROUPS.map((group) => {
-        const items = entries.filter((e) => e.role_group === group.key);
+      {LEADERSHIP_GROUP_META.map((group) => {
+        const items = sortLeadershipGroup(entries, group.key);
         if (items.length === 0) return null;
 
         return (

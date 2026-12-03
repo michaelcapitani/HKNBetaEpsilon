@@ -181,7 +181,7 @@ export function AnnouncementsConsole({
                   All Active Members ({counts.actives})
                 </option>
                 <option value="officers">
-                  Officers &amp; Faculty Advisors ({counts.officers})
+                  Officers &amp; Advisors ({counts.officers})
                 </option>
                 <option value="alumni_optin">
                   Opted-In Alumni ({counts.alumni_optin})
