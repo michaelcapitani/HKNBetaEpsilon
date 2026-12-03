@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient, getCurrentProfile } from "@/lib/supabase/server";
 import { isHknMember } from "@/lib/auth/policy";
 import { sendEmail } from "@/lib/email/mailer";
+import { buildNominationAlertEmail } from "@/lib/email/templates";
 
 export interface ElectionActionResult {
   ok: boolean;
@@ -66,11 +67,13 @@ export async function nominateMemberAction(
     ]);
 
     if (nomineeRow?.email) {
-      const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://hkn.eecs.umich.edu";
+      const mail = buildNominationAlertEmail({
+        nomineeName: nomineeRow.full_name || "there",
+        positionTitle: posRow?.title ?? "an Officer Position",
+      });
       const mailRes = await sendEmail({
         to: nomineeRow.email,
-        subject: `IEEE-HKN Beta Epsilon: You were nominated for ${posRow?.title ?? "an Officer Position"}`,
-        text: `Hi ${nomineeRow.full_name || "there"},\n\nYou have been nominated for ${posRow?.title ?? "an officer position"} in the IEEE-HKN Beta Epsilon elections.\n\nSign in to accept or decline your nomination: ${siteUrl}/elections\n\n— IEEE-HKN Beta Epsilon Chapter`,
+        ...mail,
       });
       if (mailRes.sent) {
         emailNote = " Email notification sent.";
