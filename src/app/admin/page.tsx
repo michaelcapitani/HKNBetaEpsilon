@@ -283,6 +283,28 @@ export default async function AdminOverviewPage() {
               ),
               accentTone: "blue",
             },
+            {
+              id: "phase-8-announcements",
+              primary: (
+                <Link
+                  href="/admin/announcements"
+                  className="hover:underline"
+                  style={{ color: "var(--brand-ieee-blue)" }}
+                >
+                  Chapter Emailer &amp; Targeted Announcements
+                </Link>
+              ),
+              secondary:
+                "Send branded IEEE-HKN HTML broadcasts via BCC to Electees, Actives, Event Registrants, or incomplete electees",
+              meta: "/admin/announcements",
+              status: (
+                <StatusLabel
+                  tone={isMailerConfigured() ? "approved" : "pending"}
+                  label={isMailerConfigured() ? "Live · Webhook" : "Configure Env"}
+                />
+              ),
+              accentTone: "blue",
+            },
           ]}
         />
       </HairlineSection>

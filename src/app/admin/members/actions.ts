@@ -13,6 +13,7 @@ import {
 } from "@/lib/auth/policy";
 import { parseMemberRosterCsv } from "@/lib/members/csv";
 import { sendEmail } from "@/lib/email/mailer";
+import { buildElecteeApprovedEmail } from "@/lib/email/templates";
 
 export interface MemberActionResult {
   ok: boolean;
@@ -369,12 +370,12 @@ export async function reviewElecteeRequestAction(
     }
 
     if (reqRow.email) {
-      const siteUrl =
-        process.env.NEXT_PUBLIC_SITE_URL ?? "https://hkn.eecs.umich.edu";
+      const mail = buildElecteeApprovedEmail({
+        memberName: reqRow.full_name || "there",
+      });
       await sendEmail({
         to: reqRow.email,
-        subject: "IEEE-HKN Beta Epsilon — Electee Status Approved!",
-        text: `Hi ${reqRow.full_name || "there"},\n\nWelcome to IEEE-Eta Kappa Nu (Beta Epsilon Chapter)! Your Electee status has been approved.\n\nComplete your quick Electee Onboarding profile here: ${siteUrl}/onboarding\n\n— IEEE-HKN Beta Epsilon Chapter`,
+        ...mail,
       });
     }
   }
