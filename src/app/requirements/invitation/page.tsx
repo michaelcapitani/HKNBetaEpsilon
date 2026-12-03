@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { HairlineSection } from "@/components/ui/hairline-section";
 import { MarkdownContent } from "@/components/ui/markdown-content";
+import { PageHero } from "@/components/ui/page-hero";
+import { QuickFactsBar } from "@/components/ui/quick-facts-bar";
 import { RequirementsSubnav } from "@/components/requirements/requirements-subnav";
 import { getSiteContentMap } from "@/lib/cms/queries";
 
@@ -8,6 +10,8 @@ export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Invitation Requirements · IEEE-HKN Beta Epsilon",
+  description:
+    "Academic invitation thresholds for IEEE-Eta Kappa Nu Beta Epsilon Chapter juniors, seniors, and graduate students.",
 };
 
 export default async function InvitationRequirementsPage() {
@@ -16,16 +20,11 @@ export default async function InvitationRequirementsPage() {
 
   return (
     <div>
-      <section className="bg-[#002855] text-white">
-        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8 space-y-2">
-          <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
-            {doc?.eyebrow || "Step 01 · Invitation"}
-          </div>
-          <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
-            {doc?.title || "Invitation Eligibility"}
-          </h1>
-        </div>
-      </section>
+      <PageHero
+        eyebrow={doc?.eyebrow || "Step 01 · Invitation"}
+        title={doc?.title || "Invitation Eligibility"}
+        subtitle="Academic standing thresholds for IEEE-Eta Kappa Nu Beta Epsilon invitations issued each Fall and Winter."
+      />
 
       <RequirementsSubnav activePath="/requirements/invitation" />
 
@@ -43,6 +42,27 @@ export default async function InvitationRequirementsPage() {
           </Link>
         }
       >
+        <QuickFactsBar
+          columns={3}
+          items={[
+            {
+              label: "Juniors",
+              value: "Top 25%",
+              hint: "EE, CE & CS standing",
+            },
+            {
+              label: "Seniors",
+              value: "Top 33%",
+              hint: "EE, CE & CS standing",
+            },
+            {
+              label: "Graduates",
+              value: "ECE / CSE Standing",
+              hint: "Graduate academic review",
+            },
+          ]}
+        />
+
         <div className="max-w-3xl">
           <MarkdownContent source={doc?.body_md || ""} />
         </div>

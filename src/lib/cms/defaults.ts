@@ -24,8 +24,7 @@ export const DEFAULT_REQUIREMENT_CATEGORIES: RequirementCategory[] = [
     track: "electee",
     slug: "service",
     name: "Community & Chapter Service",
-    description:
-      "Outreach, K-12 STEM demos, lab cleanup, and EECS community service shifts.",
+    description: "K-12 STEM demos, lab cleanup, and outreach.",
     unit: "hours",
     target_value: 10,
     sort_order: 1,
@@ -36,7 +35,7 @@ export const DEFAULT_REQUIREMENT_CATEGORIES: RequirementCategory[] = [
     track: "electee",
     slug: "tutoring_db",
     name: "Tutoring & dB Cafe Shifts",
-    description: "Staffing the dB Cafe lounge or tutoring core EECS coursework.",
+    description: "dB Cafe shifts or EECS tutoring.",
     unit: "hours",
     target_value: 4,
     sort_order: 2,
@@ -47,7 +46,7 @@ export const DEFAULT_REQUIREMENT_CATEGORIES: RequirementCategory[] = [
     track: "electee",
     slug: "social",
     name: "Chapter Social Events",
-    description: "Electee-active mixers, game nights, and study breaks.",
+    description: "Chapter mixers and study breaks.",
     unit: "events",
     target_value: 2,
     sort_order: 3,
@@ -58,7 +57,7 @@ export const DEFAULT_REQUIREMENT_CATEGORIES: RequirementCategory[] = [
     track: "electee",
     slug: "professional",
     name: "Professional & Corporate Events",
-    description: "Tech talks, resume reviews, and engineering leadership panels.",
+    description: "Tech talks, resume reviews, panels.",
     unit: "events",
     target_value: 2,
     sort_order: 4,
@@ -69,8 +68,7 @@ export const DEFAULT_REQUIREMENT_CATEGORIES: RequirementCategory[] = [
     track: "electee",
     slug: "meetings",
     name: "General Meetings & Initiation",
-    description:
-      "Mandatory electee info session, general meetings, and formal initiation.",
+    description: "Info session, general meetings, initiation.",
     unit: "events",
     target_value: 3,
     sort_order: 5,
@@ -81,7 +79,7 @@ export const DEFAULT_REQUIREMENT_CATEGORIES: RequirementCategory[] = [
     track: "active_member",
     slug: "service",
     name: "Service & Outreach",
-    description: "Ongoing chapter service, tutoring, or review session staffing.",
+    description: "Chapter service, tutoring, or reviews.",
     unit: "hours",
     target_value: 6,
     sort_order: 1,
@@ -92,7 +90,7 @@ export const DEFAULT_REQUIREMENT_CATEGORIES: RequirementCategory[] = [
     track: "active_member",
     slug: "social",
     name: "Chapter Community Events",
-    description: "Mentoring electees and attending chapter social events.",
+    description: "Electee mentoring and socials.",
     unit: "events",
     target_value: 2,
     sort_order: 2,
@@ -103,8 +101,7 @@ export const DEFAULT_REQUIREMENT_CATEGORIES: RequirementCategory[] = [
     track: "active_member",
     slug: "meetings",
     name: "General Meetings & Elections",
-    description:
-      "Participating in chapter governance and semester officer elections.",
+    description: "Chapter governance and elections.",
     unit: "events",
     target_value: 2,
     sort_order: 3,
@@ -118,7 +115,7 @@ export const DEFAULT_SITE_CONTENT: Record<string, SiteContentEntry> = {
     section_group: "home",
     eyebrow: "University of Michigan · Est. 1941",
     body_md:
-      "The Beta Epsilon Chapter of **IEEE-Eta Kappa Nu (IEEE-HKN)** recognizes scholarship, character, and attitude among Electrical Engineering, Computer Engineering, and Computer Science students at the University of Michigan.",
+      "**IEEE-HKN** Beta Epsilon honors top Michigan EE, CE, and CS students for scholarship, character, and attitude.",
   },
   home_about: {
     slug: "home_about",
@@ -126,7 +123,7 @@ export const DEFAULT_SITE_CONTENT: Record<string, SiteContentEntry> = {
     section_group: "home",
     eyebrow: "Who We Are",
     body_md:
-      "Founded in Ann Arbor in 1941, IEEE-HKN Beta Epsilon connects top-performing undergraduate and graduate EECS students through peer tutoring, the student-run dB Cafe, community outreach, and direct industry partnerships.",
+      "Founded in 1941, IEEE-HKN Beta Epsilon runs free EECS tutoring, the dB Cafe, STEM outreach, and industry events.",
   },
   home_pillars: {
     slug: "home_pillars",
@@ -134,7 +131,7 @@ export const DEFAULT_SITE_CONTENT: Record<string, SiteContentEntry> = {
     section_group: "home",
     eyebrow: "Our Mission",
     body_md:
-      "- **Scholarship:** Recognizing academic excellence in Electrical Engineering, Computer Engineering, and Computer Science.\n- **Character:** Upholding integrity, service to fellow students, and ethical engineering leadership.\n- **Attitude:** Fostering a welcoming, collaborative community across North Campus.",
+      "- **Scholarship:** Academic excellence in EE, CE, and CS.\n- **Character:** Integrity, service, and ethical leadership.\n- **Attitude:** Collaborative North Campus community.",
   },
   services_overview: {
     slug: "services_overview",
@@ -142,7 +139,7 @@ export const DEFAULT_SITE_CONTENT: Record<string, SiteContentEntry> = {
     section_group: "services",
     eyebrow: "Student Services",
     body_md:
-      "Every semester, IEEE-HKN Beta Epsilon members dedicate hundreds of hours to free academic support, affordable North Campus study fuel, and exam review sessions open to all Michigan EECS students.",
+      "IEEE-Eta Kappa Nu (IEEE-HKN) Beta Epsilon provides free tutoring, exam reviews, and the dB Cafe for all Michigan EECS students.",
   },
   services_tutoring: {
     slug: "services_tutoring",
@@ -150,7 +147,7 @@ export const DEFAULT_SITE_CONTENT: Record<string, SiteContentEntry> = {
     section_group: "services",
     eyebrow: "Academic Support",
     body_md:
-      "Drop-in peer tutoring is hosted in the **EECS Building** throughout the semester for core courses including **EECS 203, 215, 216, 270, 280, 281, 311, 312, and 370**.\n\n- No appointment required during posted office hours\n- Staffed by IEEE-HKN electees and active members who have excelled in the courses\n- Check the Events calendar for expanded pre-midterm review blocks",
+      "Free drop-in tutoring in the **EECS Building** for **EECS 203, 215, 216, 270, 280, 281, 311, 312, 370**.\n\n- No appointment needed\n- Staffed by IEEE-HKN members and electees\n- Midterm reviews on Events",
   },
   services_db_cafe: {
     slug: "services_db_cafe",
@@ -158,7 +155,7 @@ export const DEFAULT_SITE_CONTENT: Record<string, SiteContentEntry> = {
     section_group: "services",
     eyebrow: "North Campus Lounge",
     body_md:
-      "Located in the **EECS Building**, the student-run **dB Cafe** offers coffee, tea, snacks, and quick meals at student-friendly prices between lectures and lab sections.\n\nAll proceeds directly fund IEEE-HKN Beta Epsilon student services, outreach kits, and chapter scholarships.",
+      "Our student-run **EECS Building** lounge sells coffee, tea, snacks, and quick meals. All proceeds fund IEEE-HKN student services, outreach, and scholarships.",
   },
   services_bylaws: {
     slug: "services_bylaws",
@@ -166,7 +163,7 @@ export const DEFAULT_SITE_CONTENT: Record<string, SiteContentEntry> = {
     section_group: "services",
     eyebrow: "Governance & Resources",
     body_md:
-      "Before major exams, IEEE-HKN officers organize focused review sessions and study guides for foundational EECS classes.\n\nAs a Voluntary Student Organization at the University of Michigan, Beta Epsilon operates under our published chapter constitution and bylaws, reviewed annually by the Executive Board and Faculty Advisors.",
+      "IEEE-HKN runs exam reviews and study guides for core EECS courses.\n\nAs a University of Michigan Voluntary Student Organization (VSO), Beta Epsilon follows published bylaws reviewed annually.",
   },
   req_invitation: {
     slug: "req_invitation",
@@ -174,7 +171,7 @@ export const DEFAULT_SITE_CONTENT: Record<string, SiteContentEntry> = {
     section_group: "requirements",
     eyebrow: "Step 01 · Invitation",
     body_md:
-      "Invitations to elect into **IEEE-Eta Kappa Nu (IEEE-HKN) Beta Epsilon** are extended at the beginning of each Fall and Winter semester based on official academic standing verified with the College of Engineering and LSA.\n\n- **Juniors (EE, CE, CS):** Top quarter (25%) of the class\n- **Seniors (EE, CE, CS):** Top third (33%) of the class\n- **Graduate Students (ECE / CSE):** Strong graduate academic standing in an eligible EECS program\n\nEligible students receive an official invitation email at their `@umich.edu` address with instructions to attend the semester Electee Information Session.",
+      "**IEEE-Eta Kappa Nu (IEEE-HKN)** Beta Epsilon invites eligible students each Fall and Winter based on College of Engineering and LSA standing:\n\n- **Juniors (EE, CE, CS):** Top 25%\n- **Seniors (EE, CE, CS):** Top 33%\n- **Graduates (ECE / CSE):** Strong academic standing\n\nInvitees are emailed at `@umich.edu` with Electee Info Session details.",
   },
   req_electing: {
     slug: "req_electing",
@@ -182,7 +179,7 @@ export const DEFAULT_SITE_CONTENT: Record<string, SiteContentEntry> = {
     section_group: "requirements",
     eyebrow: "Step 02 · Electing",
     body_md:
-      "Invited candidates complete one semester of service, community, and professional engagement to be initiated as lifelong members of **IEEE-HKN**.\n\nIn addition to the semester credit targets below, electees complete:\n- Electee Information Session & Officer Interview\n- One-time national IEEE-HKN & chapter initiation dues\n- Formal Induction & Initiation Ceremony",
+      "Complete one semester of service and chapter events to join **IEEE-HKN**. Alongside credit targets, electees complete:\n- Info Session & Officer Interview\n- One-time initiation dues\n- Induction Ceremony",
   },
   req_active: {
     slug: "req_active",
@@ -190,7 +187,7 @@ export const DEFAULT_SITE_CONTENT: Record<string, SiteContentEntry> = {
     section_group: "requirements",
     eyebrow: "Step 03 · Active Standing",
     body_md:
-      "Initiated members maintain **Active Member** status each semester to vote in officer elections, hold leadership positions, and qualify for active-member recognition.\n\nActive requirements balance light service commitment with mentoring the incoming electee class.",
+      "**Active Members** can vote in elections, hold office, and earn active recognition by completing light service and mentoring electees.",
   },
   companies_overview: {
     slug: "companies_overview",
@@ -198,7 +195,7 @@ export const DEFAULT_SITE_CONTENT: Record<string, SiteContentEntry> = {
     section_group: "companies",
     eyebrow: "Corporate Relations",
     body_md:
-      "**IEEE-Eta Kappa Nu (IEEE-HKN) Beta Epsilon** connects engineering leaders and recruiters directly with high-achieving Electrical Engineering, Computer Engineering, and Computer Science students at the University of Michigan.\n\n### Engagement Opportunities\n- **Tech Talks & Engineering Deep Dives:** Host a focused evening session with EECS students on hardware, embedded systems, AI/ML, or distributed systems.\n- **Recruiting Info Sessions & Coffee Chats:** Meet electees and active members ahead of campus career fairs.\n- **Opt-In Chapter Résumé Book:** Receive curated, expiring recruiter access to filter and download résumés from members actively seeking internships and full-time roles.\n- **Annual Sponsorship Tiers:** Support student tutoring, K-12 STEM outreach, and the dB Cafe while featuring your brand on our Sponsor Wall.",
+      "**IEEE-Eta Kappa Nu (IEEE-HKN) Beta Epsilon** connects engineering teams with top U-M EE, CE, and CS students.\n\n- **Tech Talks:** Evening sessions on hardware, AI/ML, or systems.\n- **Recruiting & Coffee Chats:** Meet members before career fairs.\n- **Opt-In Résumé Book:** Expiring recruiter access to member résumés.\n- **Annual Sponsorship:** Fund tutoring, K-12 outreach, and the dB Cafe.",
   },
   companies_faq: {
     slug: "companies_faq",
@@ -206,7 +203,7 @@ export const DEFAULT_SITE_CONTENT: Record<string, SiteContentEntry> = {
     section_group: "companies",
     eyebrow: "Get In Touch",
     body_md:
-      "Interested in hosting a tech talk, sponsoring Beta Epsilon, or requesting access to this semester's **Opt-In Résumé Book**?\n\nReach our Corporate Relations team directly at **hkn-officers@umich.edu**. We typically respond within two business days with current semester availability and sponsorship packages.",
+      "Email **hkn-officers@umich.edu** to schedule a tech talk, request **Opt-In Résumé Book** access, or discuss sponsorship. We reply within two business days.",
   },
 };
 
@@ -252,7 +249,7 @@ export const DEFAULT_CHAPTER_AWARDS: ChapterAward[] = [
     award_year: "2024–2025",
     category: "outstanding_chapter",
     description:
-      "Recognized by IEEE-Eta Kappa Nu for excellence in chapter administration, student services, and community outreach.",
+      "IEEE-Eta Kappa Nu award for administration, services, and outreach.",
     sort_order: 1,
     is_active: true,
   },
@@ -262,7 +259,7 @@ export const DEFAULT_CHAPTER_AWARDS: ChapterAward[] = [
     award_year: "2023–2024",
     category: "key_chapter",
     description:
-      "Honored for sustained membership engagement, active leadership transitions, and academic impact.",
+      "Recognized for member engagement, transitions, and academics.",
     sort_order: 2,
     is_active: true,
   },
@@ -275,7 +272,7 @@ export const DEFAULT_LEADERSHIP_ENTRIES: LeadershipEntry[] = [
     role_title: "President",
     role_group: "executive_board",
     role_description:
-      "Leads chapter vision, coordinates the Executive Board, and represents Beta Epsilon with IEEE-HKN headquarters and EECS.",
+      "Leads the Executive Board and IEEE-HKN/EECS chapter relations.",
     email: "hkn-officers@umich.edu",
     photo_url: null,
     semester_id: DEFAULT_ACTIVE_SEMESTER.id,
@@ -288,7 +285,7 @@ export const DEFAULT_LEADERSHIP_ENTRIES: LeadershipEntry[] = [
     role_title: "Vice President",
     role_group: "executive_board",
     role_description:
-      "Oversees electee onboarding, requirement tracking, and initiation logistics each semester.",
+      "Oversees electee onboarding, requirements, and initiation.",
     email: "hkn-officers@umich.edu",
     photo_url: null,
     semester_id: DEFAULT_ACTIVE_SEMESTER.id,
@@ -301,7 +298,7 @@ export const DEFAULT_LEADERSHIP_ENTRIES: LeadershipEntry[] = [
     role_title: "Treasurer",
     role_group: "executive_board",
     role_description:
-      "Manages chapter finances, dB Cafe operations budget, dues, and corporate sponsorships.",
+      "Manages finances, dB Cafe budget, dues, and sponsorships.",
     email: "hkn-officers@umich.edu",
     photo_url: null,
     semester_id: DEFAULT_ACTIVE_SEMESTER.id,
@@ -314,7 +311,7 @@ export const DEFAULT_LEADERSHIP_ENTRIES: LeadershipEntry[] = [
     role_title: "Secretary",
     role_group: "executive_board",
     role_description:
-      "Maintains chapter records, meeting minutes, official membership reporting, and communications.",
+      "Maintains records, minutes, membership reporting, and communications.",
     email: "hkn-officers@umich.edu",
     photo_url: null,
     semester_id: DEFAULT_ACTIVE_SEMESTER.id,
@@ -327,7 +324,7 @@ export const DEFAULT_LEADERSHIP_ENTRIES: LeadershipEntry[] = [
     role_title: "Corporate Relations Chair",
     role_group: "committee_chairs",
     role_description:
-      "Coordinates tech talks, recruiter partnerships, sponsor tiers, and the opt-in Résumé Book.",
+      "Runs tech talks, sponsorships, and the Résumé Book.",
     email: "hkn-officers@umich.edu",
     photo_url: null,
     semester_id: DEFAULT_ACTIVE_SEMESTER.id,
@@ -340,7 +337,7 @@ export const DEFAULT_LEADERSHIP_ENTRIES: LeadershipEntry[] = [
     role_title: "Service & Outreach Chair",
     role_group: "committee_chairs",
     role_description:
-      "Organizes EECS tutoring schedules, K-12 STEM outreach events, and community service shifts.",
+      "Schedules EECS tutoring, K-12 outreach, and service.",
     email: "hkn-officers@umich.edu",
     photo_url: null,
     semester_id: DEFAULT_ACTIVE_SEMESTER.id,
@@ -353,7 +350,7 @@ export const DEFAULT_LEADERSHIP_ENTRIES: LeadershipEntry[] = [
     role_title: "dB Cafe Chair",
     role_group: "committee_chairs",
     role_description:
-      "Directs daily operations, inventory, and student staffing for the North Campus dB Cafe.",
+      "Runs daily dB Cafe inventory and staffing.",
     email: "hkn-officers@umich.edu",
     photo_url: null,
     semester_id: DEFAULT_ACTIVE_SEMESTER.id,
@@ -366,7 +363,7 @@ export const DEFAULT_LEADERSHIP_ENTRIES: LeadershipEntry[] = [
     role_title: "Webmaster",
     role_group: "committee_chairs",
     role_description:
-      "Maintains the chapter web portal, authentication systems, and officer transition tooling.",
+      "Maintains the chapter portal and transition tooling.",
     email: "hkn-officers@umich.edu",
     photo_url: null,
     semester_id: DEFAULT_ACTIVE_SEMESTER.id,
@@ -379,7 +376,7 @@ export const DEFAULT_LEADERSHIP_ENTRIES: LeadershipEntry[] = [
     role_title: "Faculty Advisor",
     role_group: "faculty_advisors",
     role_description:
-      "Provides institutional continuity, faculty mentorship, and administrative oversight for Beta Epsilon.",
+      "Advises chapter officers and supports continuity.",
     email: "hkn-officers@umich.edu",
     photo_url: null,
     semester_id: DEFAULT_ACTIVE_SEMESTER.id,
@@ -396,7 +393,7 @@ export const DEFAULT_SPONSORS: SponsorEntry[] = [
     logo_url: null,
     website_url: "mailto:hkn-officers@umich.edu",
     description:
-      "Premier visibility across Beta Epsilon events, tech talks, and the opt-in Résumé Book.",
+      "Event visibility, tech talks, and Résumé Book access.",
     is_active: true,
     sort_order: 1,
   },
@@ -407,7 +404,7 @@ export const DEFAULT_SPONSORS: SponsorEntry[] = [
     logo_url: null,
     website_url: "mailto:hkn-officers@umich.edu",
     description:
-      "Featured sponsor wall recognition and dedicated campus recruiting engagement.",
+      "Sponsor Wall placement and campus recruiting.",
     is_active: true,
     sort_order: 1,
   },
@@ -418,7 +415,7 @@ export const DEFAULT_SPONSORS: SponsorEntry[] = [
     logo_url: null,
     website_url: "mailto:hkn-officers@umich.edu",
     description:
-      "Direct support for free EECS tutoring, review sessions, and STEM outreach.",
+      "Supports free tutoring, reviews, and STEM outreach.",
     is_active: true,
     sort_order: 1,
   },

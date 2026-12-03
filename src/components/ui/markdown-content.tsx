@@ -1,6 +1,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { parseMarkdown, type InlineToken } from "@/lib/cms/markdown";
+import { cn } from "@/lib/utils";
 
 function renderInline(tokens: InlineToken[], keyPrefix: string) {
   return tokens.map((token, idx) => {
@@ -8,7 +9,10 @@ function renderInline(tokens: InlineToken[], keyPrefix: string) {
     switch (token.type) {
       case "bold":
         return (
-          <strong key={key} className="font-semibold" style={{ color: "var(--text-primary)" }}>
+          <strong
+            key={key}
+            className="font-semibold text-[var(--text-primary)]"
+          >
             {token.value}
           </strong>
         );
@@ -22,12 +26,7 @@ function renderInline(tokens: InlineToken[], keyPrefix: string) {
         return (
           <code
             key={key}
-            className="font-tech px-1.5 py-0.5 text-[0.9em]"
-            style={{
-              backgroundColor: "var(--bg-surface)",
-              border: "1px solid var(--border-rule)",
-              color: "var(--text-primary)",
-            }}
+            className="font-tech border border-[var(--border-rule)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[0.9em] text-[var(--text-primary)]"
           >
             {token.value}
           </code>
@@ -38,8 +37,7 @@ function renderInline(tokens: InlineToken[], keyPrefix: string) {
             <Link
               key={key}
               href={token.href}
-              className="underline underline-offset-4 hover:opacity-80"
-              style={{ color: "var(--brand-ieee-blue)" }}
+              className="text-[var(--brand-ieee-blue)] underline underline-offset-4 hover:opacity-80"
             >
               {token.label}
             </Link>
@@ -51,8 +49,7 @@ function renderInline(tokens: InlineToken[], keyPrefix: string) {
             href={token.href}
             target={token.href.startsWith("http") ? "_blank" : undefined}
             rel={token.href.startsWith("http") ? "noopener noreferrer" : undefined}
-            className="underline underline-offset-4 hover:opacity-80"
-            style={{ color: "var(--brand-ieee-blue)" }}
+            className="text-[var(--brand-ieee-blue)] underline underline-offset-4 hover:opacity-80"
           >
             {token.label}
           </a>
@@ -74,8 +71,10 @@ export function MarkdownContent({
 
   return (
     <div
-      className={`space-y-4 text-sm sm:text-base leading-relaxed ${className}`}
-      style={{ color: "var(--text-secondary)" }}
+      className={cn(
+        "space-y-4 text-sm sm:text-base leading-relaxed text-[var(--text-secondary)]",
+        className
+      )}
     >
       {blocks.map((block, index) => {
         const key = `md-${index}`;
@@ -87,14 +86,10 @@ export function MarkdownContent({
               | "h4";
             const sizeClass =
               block.level <= 2
-                ? "font-editorial text-xl sm:text-2xl font-normal pt-2"
-                : "font-ui text-base sm:text-lg font-bold uppercase tracking-wide pt-2";
+                ? "font-editorial text-xl sm:text-2xl font-normal pt-2 text-[var(--text-primary)]"
+                : "font-ui text-base sm:text-lg font-bold uppercase tracking-wide pt-2 text-[var(--text-primary)]";
             return (
-              <Tag
-                key={key}
-                className={sizeClass}
-                style={{ color: "var(--text-primary)" }}
-              >
+              <Tag key={key} className={sizeClass}>
                 {renderInline(block.tokens, key)}
               </Tag>
             );
@@ -125,11 +120,7 @@ export function MarkdownContent({
             return (
               <blockquote
                 key={key}
-                className="border-l-4 pl-4 py-1 italic"
-                style={{
-                  borderColor: "var(--brand-ieee-blue)",
-                  backgroundColor: "var(--bg-surface)",
-                }}
+                className="border-l-4 border-[var(--brand-ieee-blue)] bg-[var(--bg-surface)] pl-4 py-1 italic"
               >
                 {renderInline(block.tokens, key)}
               </blockquote>
@@ -138,8 +129,7 @@ export function MarkdownContent({
             return (
               <hr
                 key={key}
-                className="border-0 border-t my-6"
-                style={{ borderColor: "var(--border-rule)" }}
+                className="my-6 border-0 border-t border-[var(--border-rule)]"
               />
             );
         }
