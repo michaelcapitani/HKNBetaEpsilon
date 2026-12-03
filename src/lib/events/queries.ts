@@ -28,7 +28,7 @@ export async function getVisibleEventsWithShifts(
     await Promise.all([
       supabase
         .from("event_shifts")
-        .select("*")
+        .select("id, event_id, label, start_time, end_time, capacity, credit_override, sort_order")
         .in("event_id", eventIds)
         .order("sort_order", { ascending: true })
         .order("start_time", { ascending: true }),

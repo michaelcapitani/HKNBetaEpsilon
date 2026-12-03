@@ -137,7 +137,7 @@ export function EventsCatalogClient({
 
           <div className="flex flex-wrap items-center gap-2">
             <code
-              className="max-w-xs truncate border px-3 py-2 font-tech text-[11px]"
+              className="w-full sm:max-w-xs truncate border px-3 py-2 font-tech text-[11px]"
               style={{
                 backgroundColor: "var(--bg-canvas)",
                 borderColor: "var(--border-rule)",

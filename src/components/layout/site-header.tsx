@@ -8,6 +8,7 @@ import { ChapterLockup } from "@/components/ui/chapter-lockup";
 import { ThemeToggle } from "./theme-toggle";
 import type { UserProfile } from "@/lib/auth/policy";
 import { canAccessAdminConsole, isHknMember } from "@/lib/auth/policy";
+import { useFocusTrap } from "@/lib/a11y/use-focus-trap";
 
 interface SiteHeaderProps {
   profile: UserProfile | null;
@@ -24,21 +25,17 @@ const PUBLIC_LINKS = [
 export function SiteHeader({ profile }: SiteHeaderProps) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = React.useState(false);
+  const mobileToggleRef = React.useRef<HTMLButtonElement | null>(null);
+  const mobileDrawerRef = React.useRef<HTMLDivElement | null>(null);
   const showAdmin = canAccessAdminConsole(profile);
   const showProgress = isHknMember(profile);
+
+  const closeMobile = React.useCallback(() => setMobileOpen(false), []);
+  useFocusTrap(mobileOpen, mobileDrawerRef, closeMobile, mobileToggleRef);
 
   React.useEffect(() => {
     setMobileOpen(false);
   }, [pathname]);
-
-  React.useEffect(() => {
-    if (!mobileOpen) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMobileOpen(false);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [mobileOpen]);
 
   return (
     <header
@@ -60,7 +57,7 @@ export function SiteHeader({ profile }: SiteHeaderProps) {
         {/* Full-Width Desktop Underline Navigation */}
         <nav
           aria-label="Primary navigation"
-          className="hidden md:flex h-full items-center gap-6 font-ui text-xs font-semibold uppercase tracking-wider"
+          className="hidden lg:flex h-full items-center gap-4 xl:gap-5 font-ui text-xs font-semibold uppercase tracking-wider"
         >
           {PUBLIC_LINKS.map((item) => {
             const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
@@ -68,6 +65,7 @@ export function SiteHeader({ profile }: SiteHeaderProps) {
               <Link
                 key={item.label}
                 href={item.href}
+                aria-current={active ? "page" : undefined}
                 className="inline-flex h-full items-center border-b-2 transition-colors hover:opacity-80"
                 style={{
                   borderColor: active ? "var(--brand-gold)" : "transparent",
@@ -145,19 +143,19 @@ export function SiteHeader({ profile }: SiteHeaderProps) {
         </nav>
 
         {/* Desktop Utility Actions */}
-        <div className="hidden md:flex items-center gap-3 shrink-0">
+        <div className="hidden lg:flex items-center gap-2 xl:gap-3 shrink-0">
           <ThemeToggle />
           {profile ? (
             <div className="flex items-center gap-2">
               <Link
                 href="/profile"
-                className="inline-flex min-h-[44px] items-center px-4 font-ui text-xs font-bold uppercase tracking-wider text-white"
+                className="inline-flex min-h-[44px] max-w-[140px] items-center px-3 font-ui text-xs font-bold uppercase tracking-wider text-white"
                 style={{
                   backgroundColor: "#002855",
                   borderBottom: "3px solid #FFC72C",
                 }}
               >
-                {profile.uniqname ?? profile.email}
+                <span className="truncate">{profile.uniqname ?? profile.email}</span>
               </Link>
               <form action="/auth/signout" method="post">
                 <button
@@ -187,9 +185,10 @@ export function SiteHeader({ profile }: SiteHeaderProps) {
         </div>
 
         {/* Mobile Actions (>= 44x44px accessible touch targets) */}
-        <div className="flex md:hidden items-center gap-2">
+        <div className="flex lg:hidden items-center gap-2">
           <ThemeToggle />
           <button
+            ref={mobileToggleRef}
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-expanded={mobileOpen}
@@ -213,8 +212,9 @@ export function SiteHeader({ profile }: SiteHeaderProps) {
       {/* Accessible Mobile Navigation Drawer */}
       {mobileOpen && (
         <div
+          ref={mobileDrawerRef}
           id="mobile-nav-drawer"
-          className="md:hidden border-t"
+          className="lg:hidden border-t"
           style={{
             backgroundColor: "var(--bg-canvas)",
             borderColor: "var(--border-rule)",

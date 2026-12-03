@@ -70,6 +70,7 @@ describe("auth policy helpers", () => {
     expect(sanitizeRedirectPath("/admin")).toBe("/admin");
     expect(sanitizeRedirectPath("https://evil.example")).toBe("/");
     expect(sanitizeRedirectPath("//evil.example")).toBe("/");
+    expect(sanitizeRedirectPath("/\\evil.example")).toBe("/");
     expect(sanitizeRedirectPath(null)).toBe("/");
 
     expect(sanitizeExternalUrl("linkedin.com/in/mcap")).toBe("https://linkedin.com/in/mcap");

@@ -180,6 +180,7 @@ export function ElectionsBoardClient({
                   <input
                     type="text"
                     name="statement"
+                    aria-label={`Candidate statement for ${pos?.title ?? "position"}`}
                     placeholder="Optional short candidate statement / platform..."
                     className="min-h-[44px] w-full border px-3 text-sm"
                     style={{ borderColor: "var(--border-rule)" }}

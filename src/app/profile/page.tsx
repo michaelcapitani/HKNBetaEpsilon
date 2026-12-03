@@ -90,41 +90,46 @@ export default async function ProfilePage() {
         </div>
       </section>
 
-      <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8 space-y-10">
-        {needsElecteeOnboarding(profile) && (
-          <div
-            className="flex flex-wrap items-center justify-between gap-4 border-l-4 p-4"
-            style={{
-              backgroundColor: "var(--bg-surface)",
-              borderColor: "var(--brand-gold)",
-            }}
-          >
-            <div className="space-y-1">
-              <div className="font-tech text-xs font-bold uppercase tracking-wider">
-                Action Needed · Electee Onboarding
-              </div>
-              <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
-                Finish your guided Electee onboarding profile to appear cleanly
-                in the chapter directory.
-              </p>
-            </div>
-            <Link
-              href="/onboarding"
-              className="inline-flex min-h-[44px] items-center px-4 font-ui text-xs font-bold uppercase tracking-wider text-white"
+      {(needsElecteeOnboarding(profile) ||
+        profile.membership_status === "umich_user") && (
+        <div className="mx-auto max-w-6xl px-4 pt-8 sm:px-6 lg:px-8 space-y-6">
+          {needsElecteeOnboarding(profile) && (
+            <div
+              className="flex flex-wrap items-center justify-between gap-4 border-l-4 p-4"
               style={{
-                backgroundColor: "#002855",
-                borderBottom: "3px solid #FFC72C",
+                backgroundColor: "var(--bg-surface)",
+                borderColor: "var(--brand-gold)",
               }}
             >
-              Start Onboarding →
-            </Link>
-          </div>
-        )}
+              <div className="space-y-1">
+                <div className="font-tech text-xs font-bold uppercase tracking-wider">
+                  Action Needed · Electee Onboarding
+                </div>
+                <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
+                  Finish your guided Electee onboarding profile to appear cleanly
+                  in the chapter directory.
+                </p>
+              </div>
+              <Link
+                href="/onboarding"
+                className="inline-flex min-h-[44px] items-center px-4 font-ui text-xs font-bold uppercase tracking-wider text-white"
+                style={{
+                  backgroundColor: "#002855",
+                  borderBottom: "3px solid #FFC72C",
+                }}
+              >
+                Start Onboarding →
+              </Link>
+            </div>
+          )}
 
-        {profile.membership_status === "umich_user" && (
-          <ElecteeRequestCard profile={profile} latestRequest={latestRequest} />
-        )}
+          {profile.membership_status === "umich_user" && (
+            <ElecteeRequestCard profile={profile} latestRequest={latestRequest} />
+          )}
+        </div>
+      )}
 
+      <div>
         <HairlineSection
           eyebrow="Directory Profile"
           eyebrowTone="blue"

@@ -153,6 +153,7 @@ export function ElectionsAdminConsole({
             name="title"
             type="text"
             required
+            aria-label="Election title"
             placeholder="e.g., Winter 2027 Officer Elections"
             className="min-h-[44px] border px-3 text-sm"
             style={{
@@ -163,6 +164,7 @@ export function ElectionsAdminConsole({
           <input
             name="description"
             type="text"
+            aria-label="Election description"
             placeholder="Short schedule or eligibility note (optional)"
             className="min-h-[44px] border px-3 text-sm"
             style={{
@@ -397,7 +399,7 @@ export function ElectionsAdminConsole({
                                       cand.candidate_profile_id
                                     )
                                   }
-                                  className="border px-2.5 py-1 font-tech text-[11px] font-bold uppercase"
+                                  className="inline-flex min-h-[44px] items-center border px-3 font-tech text-[11px] font-bold uppercase"
                                   style={{ borderColor: "var(--border-rule)" }}
                                 >
                                   Record Winner
@@ -475,7 +477,7 @@ function DropDownPicker({
         value={targetId}
         onChange={(e) => setTargetId(e.target.value)}
         aria-label={`Drop down ${candidateName} to position`}
-        className="min-h-[36px] border px-2 text-xs"
+        className="min-h-[44px] border px-2 text-xs"
         style={{
           backgroundColor: "var(--bg-canvas)",
           borderColor: "var(--border-rule)",
@@ -491,7 +493,7 @@ function DropDownPicker({
         type="button"
         disabled={disabled}
         onClick={() => onDrop(targetId)}
-        className="min-h-[36px] px-3 font-ui text-[11px] font-bold uppercase text-white disabled:opacity-50"
+        className="min-h-[44px] px-3 font-ui text-[11px] font-bold uppercase text-white disabled:opacity-50"
         style={{ backgroundColor: "#002855" }}
       >
         Drop Down

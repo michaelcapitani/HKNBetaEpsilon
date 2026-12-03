@@ -7,6 +7,7 @@ import {
   generateQrDataUrl,
   generateQrSvg,
 } from "@/lib/events/qr";
+import { useFocusTrap } from "@/lib/a11y/use-focus-trap";
 
 interface QrProjectorCardProps {
   eventId: string;
@@ -28,6 +29,11 @@ export function QrProjectorCard({
   const [projectorOpen, setProjectorOpen] = React.useState(false);
   const [copied, setCopied] = React.useState(false);
   const closeBtnRef = React.useRef<HTMLButtonElement | null>(null);
+  const triggerBtnRef = React.useRef<HTMLButtonElement | null>(null);
+  const modalRef = React.useRef<HTMLDivElement | null>(null);
+
+  const closeProjector = React.useCallback(() => setProjectorOpen(false), []);
+  useFocusTrap(projectorOpen, modalRef, closeProjector, triggerBtnRef);
 
   React.useEffect(() => {
     setOrigin(window.location.origin);
@@ -52,16 +58,6 @@ export function QrProjectorCard({
       active = false;
     };
   }, [checkinUrl]);
-
-  React.useEffect(() => {
-    if (!projectorOpen) return;
-    closeBtnRef.current?.focus();
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setProjectorOpen(false);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [projectorOpen]);
 
   async function handleCopy() {
     if (!checkinUrl) return;
@@ -126,6 +122,7 @@ export function QrProjectorCard({
 
         <div className="flex flex-wrap gap-2 sm:flex-col sm:items-stretch">
           <button
+            ref={triggerBtnRef}
             type="button"
             onClick={() => setProjectorOpen(true)}
             className="inline-flex min-h-[44px] items-center justify-center gap-2 px-4 font-ui text-xs font-bold uppercase tracking-wider text-white"
@@ -181,6 +178,7 @@ export function QrProjectorCard({
       {/* Fullscreen High-Contrast Projector Modal */}
       {projectorOpen && (
         <div
+          ref={modalRef}
           role="dialog"
           aria-modal="true"
           aria-labelledby="qr-projector-title"
@@ -213,7 +211,7 @@ export function QrProjectorCard({
               </div>
             </div>
 
-            <div className="mx-auto flex h-80 w-80 sm:h-96 sm:w-96 items-center justify-center border-4 border-[#FFC72C] bg-white p-4">
+            <div className="mx-auto flex h-64 w-64 sm:h-96 sm:w-96 items-center justify-center border-4 border-[#FFC72C] bg-white p-4">
               {qrDataUrl && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -228,7 +226,7 @@ export function QrProjectorCard({
               <div className="font-tech text-xs uppercase tracking-widest text-slate-300">
                 Scan with Phone Camera or Enter Code
               </div>
-              <code className="block font-tech text-4xl font-bold tracking-[0.3em] text-[#FFC72C]">
+              <code className="block font-tech text-2xl sm:text-4xl font-bold tracking-[0.2em] sm:tracking-[0.3em] text-[#FFC72C]">
                 {checkinCode}
               </code>
             </div>

@@ -35,7 +35,7 @@ export interface EventShiftRow {
   end_time: string;
   capacity: number | null;
   credit_override: number | null;
-  checkin_code: string;
+  checkin_code?: string | null;
   sort_order: number;
 }
 

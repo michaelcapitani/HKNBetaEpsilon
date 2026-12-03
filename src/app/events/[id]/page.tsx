@@ -33,17 +33,28 @@ export default async function EventDetailPage({
 
   const canApprove = canApproveEvent(profile, event.created_by);
   let registrations: EventRegistrationWithProfile[] = [];
+  const shiftSecrets: Record<string, string> = {};
 
   if (canApprove) {
     const supabase = await createServerSupabaseClient();
     if (supabase) {
-      const { data } = await supabase
-        .from("event_registrations")
-        .select(
-          "id, event_id, shift_id, profile_id, rsvp_status, attendance_status, is_walkin, credits_awarded, approved_by, approved_at, notes, created_at, profile:profiles!event_registrations_profile_id_fkey(id, full_name, email, uniqname, membership_status)"
-        )
-        .eq("event_id", event.id)
-        .order("created_at", { ascending: true });
+      const [{ data }, { data: secretRows }] = await Promise.all([
+        supabase
+          .from("event_registrations")
+          .select(
+            "id, event_id, shift_id, profile_id, rsvp_status, attendance_status, is_walkin, credits_awarded, approved_by, approved_at, notes, created_at, profile:profiles!event_registrations_profile_id_fkey(id, full_name, email, uniqname, membership_status)"
+          )
+          .eq("event_id", event.id)
+          .order("created_at", { ascending: true }),
+        supabase
+          .from("event_shift_secrets")
+          .select("shift_id, checkin_code")
+          .eq("event_id", event.id),
+      ]);
+
+      for (const s of secretRows ?? []) {
+        shiftSecrets[String(s.shift_id)] = String(s.checkin_code);
+      }
 
       registrations = ((data ?? []) as unknown as Array<
         Omit<EventRegistrationWithProfile, "profile"> & {
@@ -102,6 +113,7 @@ export default async function EventDetailPage({
         <EventDetailClient
           event={event}
           registrations={registrations}
+          shiftSecrets={shiftSecrets}
           isSignedIn={Boolean(profile)}
           canApprove={canApprove}
           initialShiftId={shift}

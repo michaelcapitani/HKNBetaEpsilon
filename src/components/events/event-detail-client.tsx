@@ -35,6 +35,7 @@ import {
 interface EventDetailClientProps {
   event: EventWithShifts;
   registrations: EventRegistrationWithProfile[];
+  shiftSecrets: Record<string, string>;
   isSignedIn: boolean;
   canApprove: boolean;
   initialShiftId?: string;
@@ -44,6 +45,7 @@ interface EventDetailClientProps {
 export function EventDetailClient({
   event,
   registrations,
+  shiftSecrets,
   isSignedIn,
   canApprove,
   initialShiftId,
@@ -486,13 +488,15 @@ export function EventDetailClient({
 
           {/* Scannable QR Projector Card + Bulk Approve */}
           <div className="grid gap-4 lg:grid-cols-2">
-            <QrProjectorCard
-              eventId={event.id}
-              eventTitle={event.title}
-              shiftId={activeShift.id}
-              shiftLabel={activeShift.label}
-              checkinCode={activeShift.checkin_code}
-            />
+            {shiftSecrets[activeShift.id] && (
+              <QrProjectorCard
+                eventId={event.id}
+                eventTitle={event.title}
+                shiftId={activeShift.id}
+                shiftLabel={activeShift.label}
+                checkinCode={shiftSecrets[activeShift.id]}
+              />
+            )}
 
             <div
               className="border p-5 space-y-3"

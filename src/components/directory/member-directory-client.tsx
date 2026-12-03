@@ -15,6 +15,7 @@ import {
 import { formatMembershipStatus } from "@/lib/auth/policy";
 import type { DirectoryMember } from "@/lib/members/types";
 import { StatusLabel } from "@/components/ui/status-label";
+import { useFocusTrap } from "@/lib/a11y/use-focus-trap";
 
 type ViewerTier = "umich_user" | "hkn_member" | "roster_viewer";
 type SegmentKey = "all" | "active_member" | "electee" | "officers" | "alumni";
@@ -45,6 +46,7 @@ export function MemberDirectoryClient({
 
   const closeButtonRef = React.useRef<HTMLButtonElement | null>(null);
   const lastTriggerRef = React.useRef<HTMLButtonElement | null>(null);
+  const drawerRef = React.useRef<HTMLDivElement | null>(null);
 
   const isFullDirectory = viewerTier !== "umich_user";
 
@@ -104,29 +106,15 @@ export function MemberDirectoryClient({
     });
   }, [members, segment, query, termFilter, majorFilter, contactOnly, isFullDirectory]);
 
-  // Accessible Escape-close + focus restoration for slide-over Profile Drawer
-  React.useEffect(() => {
-    if (!selected) return;
-    closeButtonRef.current?.focus();
+  const closeDrawer = React.useCallback(() => {
+    setSelected(null);
+  }, []);
 
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setSelected(null);
-        lastTriggerRef.current?.focus();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [selected]);
+  useFocusTrap(Boolean(selected), drawerRef, closeDrawer, lastTriggerRef);
 
   function openDrawer(member: DirectoryMember, trigger: HTMLButtonElement) {
     lastTriggerRef.current = trigger;
     setSelected(member);
-  }
-
-  function closeDrawer() {
-    setSelected(null);
-    lastTriggerRef.current?.focus();
   }
 
   return (
@@ -387,6 +375,7 @@ export function MemberDirectoryClient({
           onClick={closeDrawer}
         >
           <div
+            ref={drawerRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="profile-drawer-title"

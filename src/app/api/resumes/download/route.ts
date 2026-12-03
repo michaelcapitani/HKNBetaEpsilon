@@ -92,11 +92,12 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Could not load PDF" }, { status: 404 });
   }
 
+  const safeFileName = resume.file_name.replace(/[^a-zA-Z0-9._-]/g, "_") || "resume.pdf";
   return new NextResponse(await blob.arrayBuffer(), {
     status: 200,
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `inline; filename="${resume.file_name.replace(/"/g, "")}"`,
+      "Content-Disposition": `inline; filename="${safeFileName}"`,
       "Cache-Control": "no-store",
     },
   });

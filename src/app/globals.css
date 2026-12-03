@@ -10,6 +10,7 @@
   --bg-canvas: #ffffff;
   --bg-surface: #f5f7fa;
   --border-rule: #cbd5e1;
+  --border-input: #64748b;
   --text-primary: #0b1220;
   --text-secondary: #334155;
   --text-muted: #475569;
@@ -42,6 +43,7 @@
   --bg-canvas: #071629;
   --bg-surface: #0d223d;
   --border-rule: #1e3554;
+  --border-input: #64748b;
   --text-primary: #f8fafc;
   --text-secondary: #cbd5e1;
   --text-muted: #94a3b8;
@@ -89,6 +91,13 @@
   :focus-visible {
     outline: 3px solid var(--focus-ring);
     outline-offset: 2px;
+  }
+
+  /* WCAG 1.4.11: ensure form controls have >= 3:1 boundary contrast in Light & Dark modes */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  select,
+  textarea {
+    border-color: var(--border-input) !important;
   }
 }
 

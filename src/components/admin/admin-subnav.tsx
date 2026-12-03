@@ -25,7 +25,7 @@ export function AdminSubnav({ activePath }: { activePath: string }) {
     >
       <nav
         aria-label="Admin console navigation"
-        className="mx-auto flex max-w-6xl flex-wrap gap-2 px-4 sm:gap-6 sm:px-6 lg:px-8"
+        className="mx-auto flex max-w-6xl flex-nowrap overflow-x-auto gap-4 whitespace-nowrap px-4 sm:flex-wrap sm:gap-6 sm:px-6 lg:px-8"
       >
         {ADMIN_TABS.map((tab) => {
           const isActive = activePath === tab.href;
@@ -34,7 +34,7 @@ export function AdminSubnav({ activePath }: { activePath: string }) {
               key={tab.href}
               href={tab.href}
               aria-current={isActive ? "page" : undefined}
-              className="inline-flex min-h-[48px] items-center border-b-2 px-2 font-ui text-xs font-bold uppercase tracking-wider transition-colors hover:opacity-80 sm:px-0"
+              className="inline-flex min-h-[48px] shrink-0 items-center border-b-2 px-1 font-ui text-xs font-bold uppercase tracking-wider transition-colors hover:opacity-80 sm:px-0"
               style={{
                 borderColor: isActive ? "var(--brand-gold)" : "transparent",
                 color: isActive ? "var(--text-primary)" : "var(--text-muted)",

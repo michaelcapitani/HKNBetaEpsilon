@@ -109,13 +109,18 @@ export async function GET(request: Request) {
     );
   }
 
+  const MAX_FILES = 100;
+  const MAX_TOTAL_BYTES = 50 * 1024 * 1024;
+  let totalBytes = 0;
   const zipEntries: ZipFileEntry[] = [];
-  for (const item of targets) {
+  for (const item of targets.slice(0, MAX_FILES)) {
     const { data: blob } = await storageClient!.storage
       .from("resumes")
       .download(item.storage_path);
     if (!blob) continue;
     const bytes = new Uint8Array(await blob.arrayBuffer());
+    if (totalBytes + bytes.length > MAX_TOTAL_BYTES) break;
+    totalBytes += bytes.length;
     zipEntries.push({
       name: `${item.full_name.replace(/[^a-z0-9]+/gi, "_")}_Resume.pdf`,
       data: bytes,
