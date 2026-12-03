@@ -45,3 +45,18 @@ export async function getCurrentProfile(): Promise<UserProfile | null> {
 
   return data ?? null;
 }
+
+export async function getMyCalendarFeedToken(
+  profileId: string
+): Promise<string | null> {
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return null;
+
+  const { data } = await supabase
+    .from("profile_calendar_tokens")
+    .select("token")
+    .eq("profile_id", profileId)
+    .maybeSingle();
+
+  return (data?.token as string | undefined) ?? null;
+}

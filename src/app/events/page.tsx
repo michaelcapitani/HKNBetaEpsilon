@@ -1,4 +1,4 @@
-import { getCurrentProfile } from "@/lib/supabase/server";
+import { getCurrentProfile, getMyCalendarFeedToken } from "@/lib/supabase/server";
 import { canCreateEvents } from "@/lib/auth/policy";
 import { getVisibleEventsWithShifts } from "@/lib/events/queries";
 import { EventsCatalogClient } from "@/components/events/events-catalog-client";
@@ -7,7 +7,10 @@ export const dynamic = "force-dynamic";
 
 export default async function EventsPage() {
   const profile = await getCurrentProfile();
-  const events = await getVisibleEventsWithShifts(profile);
+  const [events, calendarFeedToken] = await Promise.all([
+    getVisibleEventsWithShifts(profile),
+    profile ? getMyCalendarFeedToken(profile.id) : Promise.resolve(null),
+  ]);
 
   return (
     <div>
@@ -31,7 +34,7 @@ export default async function EventsPage() {
         <EventsCatalogClient
           events={events}
           isSignedIn={Boolean(profile)}
-          calendarFeedToken={profile?.calendar_feed_token ?? null}
+          calendarFeedToken={calendarFeedToken}
           canCreate={canCreateEvents(profile)}
         />
       </div>

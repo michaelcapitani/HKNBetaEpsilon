@@ -296,7 +296,15 @@ export default async function HomePage() {
               primary: "Corporate Tech Talks & Recruiting Mixers",
               secondary: "Engineering deep dives hosted with industry partners",
               meta: "North Campus · See Portal",
-              status: <StatusLabel tone="pending" label="Live RSVP in Phase 3" />,
+              status: (
+                <Link
+                  href="/events"
+                  className="inline-flex min-h-[44px] items-center font-ui text-xs font-bold uppercase tracking-wider hover:underline"
+                  style={{ color: "var(--brand-ieee-blue)" }}
+                >
+                  Open RSVP →
+                </Link>
+              ),
               accentTone: "gold",
             },
           ]}

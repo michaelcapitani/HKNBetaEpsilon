@@ -37,7 +37,7 @@ export interface UserProfile {
   can_manage_resumes: boolean;
   open_to_contact: boolean;
   profile_completed: boolean;
-  calendar_feed_token: string;
+  calendar_feed_token?: string;
   major?: string | null;
   grad_term?: string | null;
   initiation_term?: string | null;
@@ -239,8 +239,19 @@ export function sanitizeExternalUrl(raw: string | null | undefined): string | nu
 }
 
 export function sanitizeRedirectPath(nextPath: string | null | undefined): string {
-  if (!nextPath || !nextPath.startsWith("/") || nextPath.startsWith("//")) {
+  if (
+    !nextPath ||
+    !nextPath.startsWith("/") ||
+    nextPath.startsWith("//") ||
+    nextPath.includes("\\")
+  ) {
     return "/";
   }
-  return nextPath;
+  try {
+    const parsed = new URL(nextPath, "http://localhost");
+    if (parsed.origin !== "http://localhost") return "/";
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  } catch {
+    return "/";
+  }
 }

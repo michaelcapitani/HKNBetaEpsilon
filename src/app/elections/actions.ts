@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient, getCurrentProfile } from "@/lib/supabase/server";
+import { createServiceRoleClient } from "@/lib/supabase/admin";
 import { isHknMember } from "@/lib/auth/policy";
 import { sendEmail } from "@/lib/email/mailer";
 import { buildNominationAlertEmail } from "@/lib/email/templates";
@@ -53,13 +54,14 @@ export async function nominateMemberAction(
   // Send email notification via swappable mailer webhook (non-fatal if unconfigured)
   let emailNote = "";
   if (!isSelf) {
+    const lookupClient = createServiceRoleClient() ?? supabase;
     const [{ data: posRow }, { data: nomineeRow }] = await Promise.all([
-      supabase
+      lookupClient
         .from("election_positions")
         .select("title")
         .eq("id", positionId)
         .maybeSingle(),
-      supabase
+      lookupClient
         .from("profiles")
         .select("email, full_name")
         .eq("id", nomineeProfileId)
@@ -108,15 +110,11 @@ export async function respondToNominationAction(
     return { ok: false, message: "Invalid nomination response." };
   }
 
-  const { error } = await supabase
-    .from("election_nominations")
-    .update({
-      status: decision,
-      statement: decision === "accepted" ? statement : null,
-      responded_at: new Date().toISOString(),
-    })
-    .eq("id", nominationId)
-    .eq("nominee_profile_id", caller.id);
+  const { error } = await supabase.rpc("respond_to_nomination", {
+    p_nomination_id: nominationId,
+    p_decision: decision,
+    p_statement: decision === "accepted" ? statement : null,
+  });
 
   if (error) {
     return { ok: false, message: `Could not save response: ${error.message}` };

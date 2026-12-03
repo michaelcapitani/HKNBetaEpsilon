@@ -5,11 +5,13 @@ export const dynamic = "force-dynamic";
 
 /**
  * Weekly Vercel Cron keepalive endpoint (`vercel.json`: Mondays at 09:00 UTC).
- * Runs a lightweight read-only query against `public.semesters` so the Supabase
- * free-tier PostgreSQL instance never auto-pauses during summer/winter breaks.
+ * Fails closed in production if CRON_SECRET is unset.
  */
 export async function GET(request: Request) {
   const cronSecret = process.env.CRON_SECRET;
+  if (!cronSecret && process.env.NODE_ENV === "production") {
+    return NextResponse.json({ error: "Cron not configured" }, { status: 503 });
+  }
   if (cronSecret) {
     const authHeader = request.headers.get("authorization");
     if (authHeader !== `Bearer ${cronSecret}`) {
@@ -27,7 +29,7 @@ export async function GET(request: Request) {
     .select("id", { count: "exact", head: true });
 
   if (error) {
-    return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+    return NextResponse.json({ ok: false, error: "Database check failed" }, { status: 500 });
   }
 
   return NextResponse.json({

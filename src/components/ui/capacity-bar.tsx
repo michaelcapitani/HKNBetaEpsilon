@@ -22,7 +22,7 @@ export function CapacityBar({
   const barColor = isFull || isNearFull
     ? "var(--brand-scarlet)"
     : pct >= 55
-      ? "var(--brand-gold)"
+      ? "var(--status-pending)"
       : "var(--brand-ieee-blue)";
 
   const textColor = isFull || isNearFull

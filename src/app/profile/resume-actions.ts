@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient, getCurrentProfile } from "@/lib/supabase/server";
+import { isHknMember } from "@/lib/auth/policy";
 import type { SeekingType } from "@/lib/resumes/types";
 
 export interface ResumeActionResult {
@@ -31,6 +32,9 @@ export async function saveOwnResumeAction(
   const profile = await getCurrentProfile();
   if (!profile || !profile.auth_user_id) {
     return { ok: false, message: "Sign in required." };
+  }
+  if (!isHknMember(profile)) {
+    return { ok: false, message: "Only HKN members can upload to the Corporate Résumé Book." };
   }
 
   const supabase = await createServerSupabaseClient();
@@ -68,6 +72,16 @@ export async function saveOwnResumeAction(
     }
     if (file.size > 5 * 1024 * 1024) {
       return { ok: false, message: "PDF must be 5 MB or smaller." };
+    }
+
+    // Verify %PDF- magic bytes so non-PDF files renamed to .pdf are rejected
+    const headerBytes = new Uint8Array(await file.slice(0, 5).arrayBuffer());
+    const magic = String.fromCharCode(...headerBytes);
+    if (magic !== "%PDF-") {
+      return {
+        ok: false,
+        message: "File does not appear to be a valid PDF document.",
+      };
     }
 
     storagePath = `${profile.auth_user_id}/resume.pdf`;

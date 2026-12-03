@@ -268,10 +268,10 @@ export function ProgressMatrixConsole({
             }}
           >
             <tr>
-              <th className="px-4 py-3">Member</th>
-              <th className="px-4 py-3">Standing</th>
+              <th scope="col" className="px-4 py-3">Member</th>
+              <th scope="col" className="px-4 py-3">Standing</th>
               {categories.map((cat) => (
-                <th key={cat.id} className="px-4 py-3 whitespace-nowrap">
+                <th key={cat.id} scope="col" className="px-4 py-3 whitespace-nowrap">
                   <div>{cat.name}</div>
                   <div className="text-[10px] font-normal">
                     Target: {Number(cat.target_value)} {cat.unit}
@@ -404,6 +404,7 @@ export function ProgressMatrixConsole({
             <select
               name="profile_id"
               required
+              aria-label="Member receiving ad-hoc credit"
               className="min-h-[44px] border px-3 text-xs"
               style={{
                 backgroundColor: "var(--bg-canvas)",
@@ -421,6 +422,7 @@ export function ProgressMatrixConsole({
             <select
               name="requirement_category_id"
               required
+              aria-label="Requirement category for ad-hoc credit"
               className="min-h-[44px] border px-3 text-xs"
               style={{
                 backgroundColor: "var(--bg-canvas)",
@@ -440,6 +442,7 @@ export function ProgressMatrixConsole({
               type="number"
               step="0.25"
               required
+              aria-label="Number of ad-hoc credits"
               defaultValue="1"
               placeholder="Credits"
               className="min-h-[44px] border px-3 font-tech text-sm"
@@ -453,6 +456,7 @@ export function ProgressMatrixConsole({
               name="reason"
               type="text"
               required
+              aria-label="Reason for awarding ad-hoc credit"
               placeholder="Reason (e.g., Outside outreach)"
               className="min-h-[44px] border px-3 text-sm lg:col-span-2"
               style={{

@@ -61,7 +61,10 @@ export function parseInlineMarkdown(input: string): InlineToken[] {
 }
 
 export function parseMarkdown(source: string): MarkdownBlock[] {
-  const lines = source.replace(/\r\n/g, "\n").split("\n");
+  const lines = source
+    .replace(/\\n/g, "\n")
+    .replace(/\r\n/g, "\n")
+    .split("\n");
   const blocks: MarkdownBlock[] = [];
   let i = 0;
 
