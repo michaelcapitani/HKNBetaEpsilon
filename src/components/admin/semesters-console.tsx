@@ -1,26 +1,34 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import {
+  Award,
   CheckCircle2,
   FileText,
   GripVertical,
   Pencil,
   Trash2,
+  Users,
   X,
   XCircle,
 } from "lucide-react";
 import {
+  awardTrackKey,
   REQUIREMENT_TRACK_OPTIONS,
+  type AwardTrackRow,
   type RequirementCategoryRow,
   type RequirementTrack,
   type SemesterRow,
 } from "@/lib/progress/types";
 import { StatusLabel } from "@/components/ui/status-label";
 import {
+  createAwardTrackAction,
   createRequirementCategoryAction,
   createSemesterAction,
+  deleteAwardTrackAction,
   deleteRequirementCategoryAction,
+  deleteSemesterAction,
   reorderRequirementCategoriesAction,
   setActiveSemesterAction,
   updateRequirementCategoryAction,
@@ -29,17 +37,27 @@ import {
 interface SemestersConsoleProps {
   semesters: SemesterRow[];
   categories: RequirementCategoryRow[];
+  awardTracks: AwardTrackRow[];
+  officerCountsBySemester: Record<string, number>;
 }
 
 export function SemestersConsole({
   semesters,
   categories,
+  awardTracks,
+  officerCountsBySemester,
 }: SemestersConsoleProps) {
   const defaultSemId =
     semesters.find((s) => s.is_active)?.id ?? semesters[0]?.id ?? "";
   const [selectedSemId, setSelectedSemId] = React.useState(defaultSemId);
   const [localCategories, setLocalCategories] = React.useState(categories);
   const [editingId, setEditingId] = React.useState<string | null>(null);
+  const [confirmDeleteSemId, setConfirmDeleteSemId] = React.useState<string | null>(
+    null
+  );
+  const [confirmDeleteAwardId, setConfirmDeleteAwardId] = React.useState<
+    string | null
+  >(null);
   const [dragState, setDragState] = React.useState<{
     track: RequirementTrack;
     sourceId: string;
@@ -63,9 +81,34 @@ export function SemestersConsole({
     [localCategories, selectedSemId]
   );
 
-  const trackGroups = REQUIREMENT_TRACK_OPTIONS.map((opt) => ({
+  const semAwardTracks = React.useMemo(
+    () => awardTracks.filter((a) => a.semester_id === selectedSemId),
+    [awardTracks, selectedSemId]
+  );
+
+  const allTrackOptions = React.useMemo(
+    () => [
+      ...REQUIREMENT_TRACK_OPTIONS.map((opt) => ({
+        value: opt.value as RequirementTrack,
+        label: opt.label,
+        isAward: false,
+        award: null as AwardTrackRow | null,
+      })),
+      ...semAwardTracks.map((award) => ({
+        value: awardTrackKey(award.slug) as RequirementTrack,
+        label: `Award · ${award.name}`,
+        isAward: true,
+        award,
+      })),
+    ],
+    [semAwardTracks]
+  );
+
+  const trackGroups = allTrackOptions.map((opt) => ({
     key: opt.value,
     label: opt.label,
+    isAward: opt.isAward,
+    award: opt.award,
     list: semCategories.filter((c) => c.track === opt.value),
   }));
 
@@ -84,6 +127,37 @@ export function SemestersConsole({
     startTransition(async () => {
       const res = await setActiveSemesterAction(id);
       setBanner(res);
+    });
+  }
+
+  function handleDeleteSemester(id: string) {
+    startTransition(async () => {
+      const res = await deleteSemesterAction(id);
+      setBanner(res);
+      setConfirmDeleteSemId(null);
+      if (res.ok && selectedSemId === id) {
+        const next = semesters.find((s) => s.id !== id);
+        if (next) setSelectedSemId(next.id);
+      }
+    });
+  }
+
+  function handleCreateAwardTrack(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const formData = new FormData(form);
+    startTransition(async () => {
+      const res = await createAwardTrackAction(formData);
+      setBanner(res);
+      if (res.ok) form.reset();
+    });
+  }
+
+  function handleDeleteAwardTrack(id: string) {
+    startTransition(async () => {
+      const res = await deleteAwardTrackAction(id);
+      setBanner(res);
+      setConfirmDeleteAwardId(null);
     });
   }
 
@@ -140,7 +214,6 @@ export function SemestersConsole({
     const orderMap = new Map(reordered.map((c, idx) => [c.id, idx + 1]));
     const previous = localCategories;
 
-    // Optimistic reorder
     setLocalCategories((prev) =>
       prev.map((c) =>
         orderMap.has(c.id) ? { ...c, sort_order: orderMap.get(c.id)! } : c
@@ -208,53 +281,128 @@ export function SemestersConsole({
             className="divide-y border"
             style={{ borderColor: "var(--border-rule)" }}
           >
-            {semesters.map((sem) => (
-              <div
-                key={sem.id}
-                className="flex flex-wrap items-center justify-between gap-3 p-4"
-              >
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-semibold text-sm">{sem.name}</span>
-                    {sem.is_active && (
-                      <StatusLabel tone="approved" label="Active" />
-                    )}
+            {semesters.map((sem) => {
+              const officerCount = officerCountsBySemester[sem.id] ?? 0;
+              const isConfirmingDelete = confirmDeleteSemId === sem.id;
+              return (
+                <div
+                  key={sem.id}
+                  className="space-y-3 p-4"
+                  style={{ borderColor: "var(--border-rule)" }}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-sm">{sem.name}</span>
+                        {sem.is_active && (
+                          <StatusLabel tone="approved" label="Active" />
+                        )}
+                      </div>
+                      <div
+                        className="font-tech text-xs"
+                        style={{ color: "var(--text-muted)" }}
+                      >
+                        {sem.starts_on} → {sem.ends_on}
+                      </div>
+                      <div className="mt-1">
+                        <Link
+                          href={`/admin/leadership?semester=${sem.id}`}
+                          className="inline-flex items-center gap-1.5 font-tech text-[11px] font-semibold uppercase tracking-wider hover:underline"
+                          style={{ color: "var(--brand-ieee-blue)" }}
+                        >
+                          <Users className="h-3 w-3" aria-hidden="true" />
+                          <span>
+                            {officerCount} linked officer
+                            {officerCount === 1 ? "" : "s"} · Manage Officers →
+                          </span>
+                        </Link>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedSemId(sem.id)}
+                        className="inline-flex min-h-[44px] items-center border px-3 font-ui text-xs font-bold uppercase"
+                        style={{
+                          borderColor:
+                            selectedSemId === sem.id
+                              ? "var(--brand-gold)"
+                              : "var(--border-rule)",
+                        }}
+                      >
+                        View Rules
+                      </button>
+                      {!sem.is_active && (
+                        <>
+                          <button
+                            type="button"
+                            disabled={isPending}
+                            onClick={() => handleActivate(sem.id)}
+                            className="inline-flex min-h-[44px] items-center px-3 font-ui text-xs font-bold uppercase text-white disabled:opacity-50"
+                            style={{ backgroundColor: "#002855" }}
+                          >
+                            Set Active
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isPending}
+                            onClick={() =>
+                              setConfirmDeleteSemId(
+                                isConfirmingDelete ? null : sem.id
+                              )
+                            }
+                            aria-label={`Delete semester ${sem.name}`}
+                            title={`Delete ${sem.name}`}
+                            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border hover:opacity-80 disabled:opacity-50"
+                            style={{
+                              borderColor: "var(--brand-scarlet)",
+                              color: "var(--brand-scarlet)",
+                            }}
+                          >
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        </>
+                      )}
+                    </div>
                   </div>
-                  <div
-                    className="font-tech text-xs"
-                    style={{ color: "var(--text-muted)" }}
-                  >
-                    {sem.starts_on} → {sem.ends_on}
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedSemId(sem.id)}
-                    className="inline-flex min-h-[44px] items-center border px-3 font-ui text-xs font-bold uppercase"
-                    style={{
-                      borderColor:
-                        selectedSemId === sem.id
-                          ? "var(--brand-gold)"
-                          : "var(--border-rule)",
-                    }}
-                  >
-                    View Rules
-                  </button>
-                  {!sem.is_active && (
-                    <button
-                      type="button"
-                      disabled={isPending}
-                      onClick={() => handleActivate(sem.id)}
-                      className="inline-flex min-h-[44px] items-center px-3 font-ui text-xs font-bold uppercase text-white disabled:opacity-50"
-                      style={{ backgroundColor: "#002855" }}
+
+                  {isConfirmingDelete && (
+                    <div
+                      className="flex flex-wrap items-center justify-between gap-3 border-l-4 px-3 py-2.5 text-xs"
+                      style={{
+                        borderColor: "var(--brand-scarlet)",
+                        backgroundColor: "var(--bg-surface)",
+                      }}
                     >
-                      Set Active
-                    </button>
+                      <span className="font-semibold">
+                        Are you sure? Deleting &ldquo;{sem.name}&rdquo; permanently
+                        removes its requirement rules and award tracks.
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={isPending}
+                          onClick={() => handleDeleteSemester(sem.id)}
+                          className="inline-flex min-h-[36px] items-center px-3 font-ui text-xs font-bold uppercase text-white disabled:opacity-50"
+                          style={{ backgroundColor: "#BA0C2F" }}
+                        >
+                          Yes, Delete
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteSemId(null)}
+                          className="inline-flex min-h-[36px] items-center border px-3 font-ui text-xs font-bold uppercase"
+                          style={{ borderColor: "var(--border-rule)" }}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
                   )}
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 
@@ -344,7 +492,7 @@ export function SemestersConsole({
         </form>
       </div>
 
-      {/* Requirement Rules for Selected Semester */}
+      {/* Requirement Rules & Award Tracks for Selected Semester */}
       <div
         className="space-y-6 border-t pt-8"
         style={{ borderColor: "var(--border-rule)" }}
@@ -366,12 +514,102 @@ export function SemestersConsole({
         <div className="grid gap-6 lg:grid-cols-3">
           {trackGroups.map((group) => (
             <div key={group.key} className="space-y-3">
-              <h3 className="font-tech text-xs font-bold uppercase tracking-widest">
-                {group.label} ({group.list.length})
-              </h3>
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <h3 className="flex items-center gap-1.5 font-tech text-xs font-bold uppercase tracking-widest">
+                    {group.isAward && (
+                      <Award
+                        className="h-3.5 w-3.5 shrink-0"
+                        style={{ color: "var(--status-pending)" }}
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className="truncate">
+                      {group.label} ({group.list.length})
+                    </span>
+                  </h3>
+                  {group.award && (
+                    <div
+                      className="mt-0.5 font-tech text-[10px] uppercase tracking-wider"
+                      style={{ color: "var(--text-muted)" }}
+                    >
+                      {group.award.requires_base_completion
+                        ? "Base track + extras · "
+                        : "Standalone · "}
+                      Applies to:{" "}
+                      {group.award.applies_to_tracks
+                        .map((t) =>
+                          t === "electee_undergrad"
+                            ? "UG"
+                            : t === "electee_grad"
+                              ? "Grad"
+                              : "Active"
+                        )
+                        .join(", ")}
+                    </div>
+                  )}
+                </div>
+
+                {group.award && (
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    onClick={() =>
+                      setConfirmDeleteAwardId(
+                        confirmDeleteAwardId === group.award!.id
+                          ? null
+                          : group.award!.id
+                      )
+                    }
+                    aria-label={`Delete award track ${group.award.name}`}
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center border hover:opacity-80"
+                    style={{
+                      borderColor: "var(--brand-scarlet)",
+                      color: "var(--brand-scarlet)",
+                    }}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+
+              {group.award && confirmDeleteAwardId === group.award.id && (
+                <div
+                  className="flex flex-wrap items-center justify-between gap-2 border-l-4 px-3 py-2 text-xs"
+                  style={{
+                    borderColor: "var(--brand-scarlet)",
+                    backgroundColor: "var(--bg-surface)",
+                  }}
+                >
+                  <span>Delete &ldquo;{group.award.name}&rdquo; and its rules?</span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={isPending}
+                      onClick={() => handleDeleteAwardTrack(group.award!.id)}
+                      className="px-2.5 py-1 font-ui text-[11px] font-bold uppercase text-white"
+                      style={{ backgroundColor: "#BA0C2F" }}
+                    >
+                      Delete
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteAwardId(null)}
+                      className="border px-2.5 py-1 font-ui text-[11px] font-bold uppercase"
+                      style={{ borderColor: "var(--border-rule)" }}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
+
               <div
                 className="divide-y border"
-                style={{ borderColor: "var(--border-rule)" }}
+                style={{
+                  borderColor: "var(--border-rule)",
+                  borderTop: group.isAward ? "3px solid #FFC72C" : undefined,
+                }}
               >
                 {group.list.map((cat) => {
                   const isEditing = editingId === cat.id;
@@ -508,7 +746,7 @@ export function SemestersConsole({
                               borderColor: "var(--border-rule)",
                             }}
                           >
-                            {REQUIREMENT_TRACK_OPTIONS.map((opt) => (
+                            {allTrackOptions.map((opt) => (
                               <option key={opt.value} value={opt.value}>
                                 {opt.label}
                               </option>
@@ -645,7 +883,7 @@ export function SemestersConsole({
                     className="p-4 text-xs"
                     style={{ color: "var(--text-muted)" }}
                   >
-                    No rules configured for this track.
+                    No rules configured for this track yet.
                   </p>
                 )}
               </div>
@@ -653,103 +891,199 @@ export function SemestersConsole({
           ))}
         </div>
 
-        {/* Add Requirement Category Form */}
+        {/* Add Requirement Rule Form + Create Custom Award Track Form */}
         {selectedSemId && (
-          <form
-            onSubmit={handleAddCategory}
-            className="border p-5 space-y-4"
-            style={{
-              borderColor: "var(--border-rule)",
-              backgroundColor: "var(--bg-surface)",
-            }}
-          >
-            <input type="hidden" name="semester_id" value={selectedSemId} />
-            <div className="font-tech text-xs font-bold uppercase tracking-wider">
-              Add Requirement Rule
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="grid gap-6 lg:grid-cols-12">
+            <form
+              onSubmit={handleAddCategory}
+              className="lg:col-span-7 border p-5 space-y-4"
+              style={{
+                borderColor: "var(--border-rule)",
+                backgroundColor: "var(--bg-surface)",
+              }}
+            >
+              <input type="hidden" name="semester_id" value={selectedSemId} />
+              <div className="font-tech text-xs font-bold uppercase tracking-wider">
+                Add Requirement Rule
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <input
+                  name="name"
+                  type="text"
+                  required
+                  placeholder="Rule Name (e.g., Service Hours)"
+                  className="min-h-[44px] border px-3 text-sm sm:col-span-2"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-rule)",
+                  }}
+                />
+                <select
+                  name="track"
+                  defaultValue="electee_undergrad"
+                  className="min-h-[44px] border px-3 text-xs"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-input)",
+                  }}
+                >
+                  {allTrackOptions.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+                <div className="grid grid-cols-2 gap-2">
+                  <select
+                    name="unit"
+                    defaultValue="hours"
+                    className="min-h-[44px] border px-3 text-xs"
+                    style={{
+                      backgroundColor: "var(--bg-canvas)",
+                      borderColor: "var(--border-rule)",
+                    }}
+                  >
+                    <option value="hours">Hours</option>
+                    <option value="events">Events</option>
+                    <option value="points">Points</option>
+                    <option value="checklist">Manual Checklist</option>
+                  </select>
+                  <input
+                    name="target_value"
+                    type="number"
+                    step="0.5"
+                    min="0"
+                    defaultValue="1"
+                    placeholder="Target"
+                    className="min-h-[44px] border px-3 font-tech text-sm"
+                    style={{
+                      backgroundColor: "var(--bg-canvas)",
+                      borderColor: "var(--border-rule)",
+                    }}
+                  />
+                </div>
+              </div>
+              <input
+                name="description"
+                type="text"
+                placeholder="Short description shown on /progress (optional)"
+                className="min-h-[44px] w-full border px-3 text-sm"
+                style={{
+                  backgroundColor: "var(--bg-canvas)",
+                  borderColor: "var(--border-rule)",
+                }}
+              />
+              <label className="flex items-center gap-2 text-xs cursor-pointer">
+                <input type="checkbox" name="requires_pdf_upload" />
+                <span>
+                  Allow Electee / Member PDF upload (e.g., Electee Exam)
+                </span>
+              </label>
+              <button
+                type="submit"
+                disabled={isPending}
+                className="inline-flex min-h-[44px] items-center px-5 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
+                style={{
+                  backgroundColor: "#002855",
+                  borderBottom: "3px solid #FFC72C",
+                }}
+              >
+                Add Requirement Rule
+              </button>
+            </form>
+
+            {/* Create Custom Award Track Form */}
+            <form
+              onSubmit={handleCreateAwardTrack}
+              className="lg:col-span-5 border p-5 space-y-4"
+              style={{
+                borderColor: "var(--border-rule)",
+                backgroundColor: "var(--bg-surface)",
+                borderTop: "3px solid #FFC72C",
+              }}
+            >
+              <input type="hidden" name="semester_id" value={selectedSemId} />
+              <div className="flex items-center gap-2 font-tech text-xs font-bold uppercase tracking-wider">
+                <Award
+                  className="h-4 w-4"
+                  style={{ color: "var(--status-pending)" }}
+                  aria-hidden="true"
+                />
+                <span>Create Custom Award Track</span>
+              </div>
+              <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
+                Add optional recognition tracks (e.g., <strong>Exemplary Member</strong>)
+                that stack extra requirements on top of selected base tracks.
+              </p>
               <input
                 name="name"
                 type="text"
                 required
-                placeholder="Rule Name (e.g., Service Hours)"
-                className="min-h-[44px] border px-3 text-sm lg:col-span-2"
+                placeholder="Track Name (e.g., Exemplary Member)"
+                className="min-h-[44px] w-full border px-3 text-sm"
                 style={{
                   backgroundColor: "var(--bg-canvas)",
                   borderColor: "var(--border-rule)",
                 }}
               />
-              <select
-                name="track"
-                defaultValue="electee_undergrad"
-                className="min-h-[44px] border px-3 text-xs"
-                style={{
-                  backgroundColor: "var(--bg-canvas)",
-                  borderColor: "var(--border-input)",
-                }}
-              >
-                {REQUIREMENT_TRACK_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-              <select
-                name="unit"
-                defaultValue="hours"
-                className="min-h-[44px] border px-3 text-xs"
-                style={{
-                  backgroundColor: "var(--bg-canvas)",
-                  borderColor: "var(--border-rule)",
-                }}
-              >
-                <option value="hours">Hours</option>
-                <option value="events">Events</option>
-                <option value="points">Points</option>
-                <option value="checklist">Manual Checklist</option>
-              </select>
               <input
-                name="target_value"
-                type="number"
-                step="0.5"
-                min="0"
-                defaultValue="1"
-                placeholder="Target"
-                className="min-h-[44px] border px-3 font-tech text-sm"
+                name="description"
+                type="text"
+                placeholder="Description (e.g., Complete base requirements + 5 extra service hours)"
+                className="min-h-[44px] w-full border px-3 text-xs"
                 style={{
                   backgroundColor: "var(--bg-canvas)",
                   borderColor: "var(--border-rule)",
                 }}
               />
-            </div>
-            <input
-              name="description"
-              type="text"
-              placeholder="Short description shown on /progress (optional)"
-              className="min-h-[44px] w-full border px-3 text-sm"
-              style={{
-                backgroundColor: "var(--bg-canvas)",
-                borderColor: "var(--border-rule)",
-              }}
-            />
-            <label className="flex items-center gap-2 text-xs cursor-pointer">
-              <input type="checkbox" name="requires_pdf_upload" />
-              <span>
-                Allow Electee / Member PDF upload (e.g., Electee Exam)
-              </span>
-            </label>
-            <button
-              type="submit"
-              disabled={isPending}
-              className="inline-flex min-h-[44px] items-center px-5 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
-              style={{
-                backgroundColor: "#002855",
-                borderBottom: "3px solid #FFC72C",
-              }}
-            >
-              Add Requirement Rule
-            </button>
-          </form>
+
+              <fieldset className="space-y-1.5">
+                <legend
+                  className="font-tech text-[11px] font-bold uppercase tracking-wider"
+                  style={{ color: "var(--text-muted)" }}
+                >
+                  Applies To Base Tracks *
+                </legend>
+                <div className="flex flex-wrap gap-3 text-xs">
+                  {REQUIREMENT_TRACK_OPTIONS.map((opt) => (
+                    <label
+                      key={opt.value}
+                      className="inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <input
+                        type="checkbox"
+                        name="applies_to_tracks"
+                        value={opt.value}
+                        defaultChecked
+                      />
+                      <span>{opt.shortLabel}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+
+              <label className="flex items-center gap-2 text-xs cursor-pointer">
+                <input
+                  type="checkbox"
+                  name="requires_base_completion"
+                  defaultChecked
+                />
+                <span>Require completing base track requirements first</span>
+              </label>
+
+              <button
+                type="submit"
+                disabled={isPending}
+                className="inline-flex min-h-[44px] items-center px-5 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
+                style={{
+                  backgroundColor: "#002855",
+                  borderBottom: "3px solid #FFC72C",
+                }}
+              >
+                Create Award Track
+              </button>
+            </form>
+          </div>
         )}
       </div>
     </div>

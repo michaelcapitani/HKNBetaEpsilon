@@ -212,16 +212,16 @@ export default async function HomePage() {
         >
           <div className="p-6 space-y-3" style={{ borderColor: "var(--border-rule)" }}>
             <BookOpen className="h-5 w-5" style={{ color: "var(--brand-ieee-blue)" }} aria-hidden={true} />
-            <h3 className="font-editorial text-xl">EECS Peer Tutoring</h3>
+            <h3 className="font-editorial text-xl">EECS Peer Tutoring &amp; Exam Reviews</h3>
             <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-              Free drop-in tutoring in the EECS Building across core EE, CE, and CS courses staffed by Beta Epsilon scholars.
+              Free drop-in tutoring and pre-exam review sessions in the EECS Building across core EE, CE, and CS courses staffed by Beta Epsilon scholars.
             </p>
             <Link
               href="/services#tutoring"
               className="inline-flex min-h-[44px] items-center font-tech text-xs font-semibold uppercase tracking-wider"
               style={{ color: "var(--brand-ieee-blue)" }}
             >
-              Tutoring Details →
+              Tutoring &amp; Reviews →
             </Link>
           </div>
 
@@ -236,22 +236,22 @@ export default async function HomePage() {
               className="inline-flex min-h-[44px] items-center font-tech text-xs font-semibold uppercase tracking-wider"
               style={{ color: "var(--brand-ieee-blue)" }}
             >
-              Hours & Menu Info →
+              Hours &amp; Menu Info →
             </Link>
           </div>
 
           <div className="p-6 space-y-3" style={{ borderColor: "var(--border-rule)" }}>
             <GraduationCap className="h-5 w-5" style={{ color: "var(--brand-scarlet)" }} aria-hidden={true} />
-            <h3 className="font-editorial text-xl">Exam Reviews & Bylaws</h3>
+            <h3 className="font-editorial text-xl">Corporate Tech Talks &amp; Events</h3>
             <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-              Pre-exam review sessions for foundational EECS classes plus transparent chapter governance documentation.
+              Engineering deep dives, recruiting mixers, and community outreach workshops hosted with industry partners on North Campus.
             </p>
             <Link
-              href="/services#bylaws"
+              href="/events"
               className="inline-flex min-h-[44px] items-center font-tech text-xs font-semibold uppercase tracking-wider"
               style={{ color: "var(--brand-ieee-blue)" }}
             >
-              Resources & Bylaws →
+              Explore Chapter Events →
             </Link>
           </div>
         </div>
@@ -385,14 +385,14 @@ export default async function HomePage() {
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <span className="font-tech text-xs font-bold uppercase tracking-widest" style={{ color: "var(--text-muted)" }}>
-                  Chapter Sponsors & Partners
+                  Corporate Partners &amp; Event Hosts
                 </span>
                 <Link
                   href="/companies#sponsors"
                   className="font-tech text-xs font-semibold uppercase tracking-wider hover:underline"
                   style={{ color: "var(--brand-ieee-blue)" }}
                 >
-                  View Sponsor Wall →
+                  View All Partners →
                 </Link>
               </div>
               <div className="grid gap-3 sm:grid-cols-3">
@@ -406,12 +406,6 @@ export default async function HomePage() {
                     }}
                   >
                     <span className="font-ui text-sm font-semibold">{sponsor.name}</span>
-                    <span
-                      className="font-tech text-xs uppercase tracking-wider"
-                      style={{ color: "var(--status-pending)" }}
-                    >
-                      {sponsor.tier}
-                    </span>
                   </div>
                 ))}
               </div>

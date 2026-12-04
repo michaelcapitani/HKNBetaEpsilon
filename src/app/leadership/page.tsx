@@ -1,6 +1,8 @@
+import Link from "next/link";
 import { Mail } from "lucide-react";
 import { HairlineSection } from "@/components/ui/hairline-section";
 import { getActiveSemester, getLeadershipEntries } from "@/lib/cms/queries";
+import { loadSemesters } from "@/lib/progress/queries";
 import {
   findSharedGroupEmail,
   groupAdvisors,
@@ -175,18 +177,46 @@ function SubgroupBlock({ subgroup }: { subgroup: LeadershipSubgroup }) {
   );
 }
 
-export default async function LeadershipPage() {
-  const [semester, entries] = await Promise.all([
-    getActiveSemester(),
-    getLeadershipEntries(),
-  ]);
+export default async function LeadershipPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ semester?: string }>;
+}) {
+  const [{ semester: semesterSlug }, activeSemester, semesters, allEntries] =
+    await Promise.all([
+      searchParams,
+      getActiveSemester(),
+      loadSemesters(),
+      getLeadershipEntries(),
+    ]);
+
+  const selectedSemester =
+    semesters.find((s) => s.slug === semesterSlug) ??
+    semesters.find((s) => s.id === activeSemester.id) ??
+    activeSemester;
+
+  const semestersWithOfficers = semesters.filter((s) =>
+    allEntries.some((e) => e.semester_id === s.id)
+  );
+
+  // Show entries linked to the selected semester + ongoing (semester_id === null)
+  // Fall back to all active entries if none are linked to the selected semester yet
+  const semesterLinked = allEntries.filter(
+    (e) => e.semester_id === selectedSemester.id
+  );
+  const entries =
+    semesterLinked.length > 0
+      ? allEntries.filter(
+          (e) => e.semester_id === selectedSemester.id || !e.semester_id
+        )
+      : allEntries;
 
   return (
     <div>
       <section className="bg-[#002855] text-white">
-        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8 space-y-3">
+        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8 space-y-4">
           <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
-            Chapter Leadership · {semester.name}
+            Chapter Leadership · {selectedSemester.name}
           </div>
           <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
             Officers &amp; Advisors
@@ -195,6 +225,33 @@ export default async function LeadershipPage() {
             Meet the student officers, faculty advisor, and chapter advisors
             guiding the IEEE-Eta Kappa Nu Beta Epsilon Chapter.
           </p>
+
+          {semestersWithOfficers.length > 1 && (
+            <div className="flex flex-wrap items-center gap-2 pt-2">
+              {semestersWithOfficers.map((sem) => {
+                const isSelected = sem.id === selectedSemester.id;
+                return (
+                  <Link
+                    key={sem.id}
+                    href={`/leadership?semester=${sem.slug}`}
+                    className="inline-flex min-h-[38px] items-center border px-3 font-tech text-xs font-bold uppercase tracking-wider transition-colors"
+                    style={{
+                      borderColor: isSelected
+                        ? "#FFC72C"
+                        : "rgba(255,255,255,0.3)",
+                      backgroundColor: isSelected
+                        ? "rgba(255,199,44,0.15)"
+                        : "transparent",
+                      color: isSelected ? "#FFC72C" : "#E2E8F0",
+                    }}
+                  >
+                    {sem.name}
+                    {sem.is_active ? " · Current" : ""}
+                  </Link>
+                );
+              })}
+            </div>
+          )}
         </div>
       </section>
 

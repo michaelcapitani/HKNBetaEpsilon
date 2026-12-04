@@ -1,7 +1,11 @@
 import { redirect } from "next/navigation";
 import { getCurrentProfile } from "@/lib/supabase/server";
 import { canManageProgress, canViewRoster } from "@/lib/auth/policy";
-import { loadSemesters, loadTrackProgressMatrix } from "@/lib/progress/queries";
+import {
+  loadAwardTracks,
+  loadSemesters,
+  loadTrackProgressMatrix,
+} from "@/lib/progress/queries";
 import { isRequirementTrack, type RequirementTrack } from "@/lib/progress/types";
 import { HairlineSection } from "@/components/ui/hairline-section";
 import { AdminSubnav } from "@/components/admin/admin-subnav";
@@ -45,12 +49,15 @@ export default async function AdminProgressPage({
     ? queryTrack
     : "electee_undergrad";
 
-  const { categories, rows } = activeSemester
-    ? await loadTrackProgressMatrix({
-        semesterId: activeSemester.id,
-        track,
-      })
-    : { categories: [], rows: [] };
+  const [{ categories, rows }, awardTracks] = activeSemester
+    ? await Promise.all([
+        loadTrackProgressMatrix({
+          semesterId: activeSemester.id,
+          track,
+        }),
+        loadAwardTracks(activeSemester.id),
+      ])
+    : [{ categories: [], rows: [] }, []];
 
   return (
     <div>
@@ -78,6 +85,7 @@ export default async function AdminProgressPage({
             semesters={semesters}
             activeSemester={activeSemester}
             track={track}
+            awardTracks={awardTracks}
             categories={categories}
             rows={rows}
             canEdit={canManageProgress(profile)}

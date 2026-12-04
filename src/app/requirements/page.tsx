@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { HairlineSection, ResponsiveLedger } from "@/components/ui/hairline-section";
-import { StatusLabel } from "@/components/ui/status-label";
+import { HairlineSection } from "@/components/ui/hairline-section";
 import { RequirementsSubnav } from "@/components/requirements/requirements-subnav";
 import { getRequirementCategories } from "@/lib/cms/queries";
 
@@ -14,15 +13,7 @@ export const metadata = {
 };
 
 export default async function RequirementsHubPage() {
-  const { semester, categories } = await getRequirementCategories();
-  const undergradCount = categories.filter(
-    (c) => c.track === "electee_undergrad"
-  ).length;
-  const gradCount = categories.filter((c) => c.track === "electee_grad").length;
-  const electeeCount = undergradCount + gradCount;
-  const activeCount = categories.filter(
-    (c) => c.track === "active_member"
-  ).length;
+  const { semester } = await getRequirementCategories();
 
   return (
     <div>
@@ -35,8 +26,8 @@ export default async function RequirementsHubPage() {
             IEEE-Eta Kappa Nu Requirements
           </h1>
           <p className="max-w-2xl text-sm sm:text-base text-slate-200 leading-relaxed">
-            Explore academic invitation criteria, electing semester targets, and
-            active member standing for the Beta Epsilon Chapter.
+            Choose your stage below to view academic invitation criteria,
+            electing semester targets, or active member standing requirements.
           </p>
         </div>
       </section>
@@ -53,16 +44,23 @@ export default async function RequirementsHubPage() {
           style={{ borderColor: "var(--border-rule)" }}
         >
           <div className="p-6 space-y-3" style={{ borderColor: "var(--border-rule)" }}>
-            <div className="font-tech text-xs font-bold uppercase tracking-widest" style={{ color: "var(--brand-ieee-blue)" }}>
+            <div
+              className="font-tech text-xs font-bold uppercase tracking-widest"
+              style={{ color: "var(--brand-ieee-blue)" }}
+            >
               Step 01
             </div>
             <h2 className="font-editorial text-2xl">Invitation</h2>
-            <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-              Academic standing thresholds for EE, CE, and CS juniors, seniors, and graduate students.
+            <p
+              className="text-sm leading-relaxed"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              Academic standing thresholds for EE, CE, and CS juniors, seniors,
+              and graduate students.
             </p>
             <Link
               href="/requirements/invitation"
-              className="inline-flex min-h-[44px] items-center font-tech text-xs font-semibold uppercase tracking-wider"
+              className="inline-flex min-h-[44px] items-center font-tech text-xs font-semibold uppercase tracking-wider hover:underline"
               style={{ color: "var(--brand-ieee-blue)" }}
             >
               Read Eligibility →
@@ -70,16 +68,23 @@ export default async function RequirementsHubPage() {
           </div>
 
           <div className="p-6 space-y-3" style={{ borderColor: "var(--border-rule)" }}>
-            <div className="font-tech text-xs font-bold uppercase tracking-widest" style={{ color: "var(--status-pending)" }}>
-              Step 02 · {electeeCount} Categories
+            <div
+              className="font-tech text-xs font-bold uppercase tracking-widest"
+              style={{ color: "var(--status-pending)" }}
+            >
+              Step 02
             </div>
             <h2 className="font-editorial text-2xl">Electing</h2>
-            <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-              One-semester service, tutoring, social, and professional credit targets for invited candidates.
+            <p
+              className="text-sm leading-relaxed"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              One-semester service, tutoring, social, and professional credit
+              targets for invited undergraduate and graduate electees.
             </p>
             <Link
               href="/requirements/electing"
-              className="inline-flex min-h-[44px] items-center font-tech text-xs font-semibold uppercase tracking-wider"
+              className="inline-flex min-h-[44px] items-center font-tech text-xs font-semibold uppercase tracking-wider hover:underline"
               style={{ color: "var(--brand-ieee-blue)" }}
             >
               View Electing Targets →
@@ -87,54 +92,29 @@ export default async function RequirementsHubPage() {
           </div>
 
           <div className="p-6 space-y-3" style={{ borderColor: "var(--border-rule)" }}>
-            <div className="font-tech text-xs font-bold uppercase tracking-widest" style={{ color: "var(--brand-scarlet)" }}>
-              Step 03 · {activeCount} Categories
+            <div
+              className="font-tech text-xs font-bold uppercase tracking-widest"
+              style={{ color: "var(--brand-scarlet)" }}
+            >
+              Step 03
             </div>
             <h2 className="font-editorial text-2xl">Active Member</h2>
-            <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-              Semester involvement requirements for initiated IEEE-HKN members to maintain active standing.
+            <p
+              className="text-sm leading-relaxed"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              Semester involvement requirements for initiated IEEE-HKN members
+              to maintain active standing.
             </p>
             <Link
               href="/requirements/active-member"
-              className="inline-flex min-h-[44px] items-center font-tech text-xs font-semibold uppercase tracking-wider"
+              className="inline-flex min-h-[44px] items-center font-tech text-xs font-semibold uppercase tracking-wider hover:underline"
               style={{ color: "var(--brand-ieee-blue)" }}
             >
               View Active Targets →
             </Link>
           </div>
         </div>
-      </HairlineSection>
-
-      <HairlineSection
-        eyebrow={`${semester.name} Credit Summary`}
-        eyebrowTone="gold"
-        title="Active Semester Target Overview"
-      >
-        <ResponsiveLedger
-          rows={categories.map((cat) => {
-            const isElectee =
-              cat.track === "electee_undergrad" || cat.track === "electee_grad";
-            const trackLabel =
-              cat.track === "electee_undergrad"
-                ? "Undergrad Electee"
-                : cat.track === "electee_grad"
-                  ? "Grad Electee"
-                  : "Active";
-            return {
-              id: cat.id,
-              primary: cat.name,
-              secondary: cat.description,
-              meta: `${cat.target_value} ${cat.unit}`,
-              status: (
-                <StatusLabel
-                  tone={isElectee ? "pending" : "approved"}
-                  label={trackLabel}
-                />
-              ),
-              accentTone: isElectee ? "gold" : "blue",
-            };
-          })}
-        />
       </HairlineSection>
     </div>
   );

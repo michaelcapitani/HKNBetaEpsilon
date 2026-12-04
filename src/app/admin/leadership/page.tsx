@@ -2,18 +2,28 @@ import { redirect } from "next/navigation";
 import { getCurrentProfile } from "@/lib/supabase/server";
 import { canAccessAdminConsole, canEditSiteContent } from "@/lib/auth/policy";
 import { getLeadershipEntries } from "@/lib/cms/queries";
+import { loadSemesters } from "@/lib/progress/queries";
 import { HairlineSection } from "@/components/ui/hairline-section";
 import { AdminSubnav } from "@/components/admin/admin-subnav";
 import { LeadershipManager } from "@/components/admin/leadership-manager";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminLeadershipPage() {
+export default async function AdminLeadershipPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ semester?: string }>;
+}) {
   const profile = await getCurrentProfile();
   if (!profile) redirect("/login?next=/admin/leadership");
   if (!canAccessAdminConsole(profile)) redirect("/admin");
 
-  const entries = await getLeadershipEntries(true);
+  const [{ semester: initialSemesterId }, entries, semesters] =
+    await Promise.all([
+      searchParams,
+      getLeadershipEntries(true),
+      loadSemesters(),
+    ]);
   const canEdit = canEditSiteContent(profile);
 
   return (
@@ -24,10 +34,11 @@ export default async function AdminLeadershipPage() {
             Admin CMS · Leadership
           </div>
           <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
-            Officers & Advisors
+            Officers &amp; Advisors
           </h1>
           <p className="text-sm text-slate-200">
-            Update officer rosters, role responsibilities, and headshots during semester transitions.
+            Link officers to specific semesters, manage ongoing advisors, and
+            update role descriptions and headshots.
           </p>
         </div>
       </section>
@@ -39,7 +50,12 @@ export default async function AdminLeadershipPage() {
         eyebrowTone="gold"
         title="Manage Public Leadership Cards"
       >
-        <LeadershipManager entries={entries} canEdit={canEdit} />
+        <LeadershipManager
+          entries={entries}
+          semesters={semesters}
+          initialSemesterId={initialSemesterId ?? ""}
+          canEdit={canEdit}
+        />
       </HairlineSection>
     </div>
   );

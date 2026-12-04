@@ -11,7 +11,9 @@ import {
   XCircle,
 } from "lucide-react";
 import {
+  awardTrackKey,
   REQUIREMENT_TRACK_OPTIONS,
+  type AwardTrackRow,
   type MemberProgressRow,
   type RequirementCategoryRow,
   type RequirementTrack,
@@ -28,6 +30,7 @@ interface ProgressMatrixConsoleProps {
   semesters: SemesterRow[];
   activeSemester: SemesterRow;
   track: RequirementTrack;
+  awardTracks?: AwardTrackRow[];
   categories: RequirementCategoryRow[];
   rows: MemberProgressRow[];
   canEdit: boolean;
@@ -37,6 +40,7 @@ export function ProgressMatrixConsole({
   semesters,
   activeSemester,
   track,
+  awardTracks = [],
   categories,
   rows,
   canEdit,
@@ -191,6 +195,27 @@ export function ProgressMatrixConsole({
               {opt.shortLabel}
             </Link>
           ))}
+
+          {awardTracks.map((award) => {
+            const key = awardTrackKey(award.slug);
+            const active = track === key;
+            return (
+              <Link
+                key={award.id}
+                href={`/admin/progress?semester=${activeSemester.slug}&track=${encodeURIComponent(key)}`}
+                className="inline-flex min-h-[44px] items-center gap-1.5 border px-3 font-tech text-xs font-bold uppercase"
+                style={{
+                  borderColor: active
+                    ? "var(--brand-gold)"
+                    : "var(--border-rule)",
+                  color: active ? "var(--status-pending)" : "var(--text-muted)",
+                }}
+              >
+                <Award className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{award.name}</span>
+              </Link>
+            );
+          })}
         </div>
 
         <button

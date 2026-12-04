@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export const metadata = {
   title: "Student Services",
   description:
-    "Free EECS peer tutoring, the North Campus dB Cafe, exam review sessions, and chapter bylaws from IEEE-Eta Kappa Nu Beta Epsilon.",
+    "Free EECS peer tutoring, exam review sessions, and the North Campus dB Cafe from IEEE-Eta Kappa Nu Beta Epsilon.",
   alternates: { canonical: "/services" },
 };
 
@@ -17,13 +17,11 @@ export default async function ServicesPage() {
     "services_overview",
     "services_tutoring",
     "services_db_cafe",
-    "services_bylaws",
   ]);
 
   const overview = content.services_overview;
   const tutoring = content.services_tutoring;
   const dbCafe = content.services_db_cafe;
-  const bylaws = content.services_bylaws;
 
   return (
     <div>
@@ -48,7 +46,16 @@ export default async function ServicesPage() {
         id="tutoring"
         eyebrow={tutoring?.eyebrow || "Academic Support"}
         eyebrowTone="blue"
-        title={tutoring?.title || "Free EECS Peer Tutoring"}
+        title={tutoring?.title || "EECS Peer Tutoring & Exam Reviews"}
+        action={
+          <Link
+            href="/events"
+            className="inline-flex min-h-[44px] items-center font-tech text-xs font-semibold uppercase tracking-wider hover:underline"
+            style={{ color: "var(--brand-ieee-blue)" }}
+          >
+            Upcoming Review Sessions →
+          </Link>
+        }
       >
         <div className="max-w-3xl">
           <MarkdownContent source={tutoring?.body_md || ""} />
@@ -63,26 +70,6 @@ export default async function ServicesPage() {
       >
         <div className="max-w-3xl">
           <MarkdownContent source={dbCafe?.body_md || ""} />
-        </div>
-      </HairlineSection>
-
-      <HairlineSection
-        id="bylaws"
-        eyebrow={bylaws?.eyebrow || "Governance & Resources"}
-        eyebrowTone="scarlet"
-        title={bylaws?.title || "Review Sessions & Chapter Bylaws"}
-        action={
-          <Link
-            href="/leadership"
-            className="inline-flex min-h-[44px] items-center font-tech text-xs font-semibold uppercase tracking-wider hover:underline"
-            style={{ color: "var(--brand-ieee-blue)" }}
-          >
-            Contact Chapter Officers →
-          </Link>
-        }
-      >
-        <div className="max-w-3xl">
-          <MarkdownContent source={bylaws?.body_md || ""} />
         </div>
       </HairlineSection>
     </div>

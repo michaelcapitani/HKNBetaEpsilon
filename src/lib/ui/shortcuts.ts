@@ -104,12 +104,20 @@ export function getCommandItems(profile: UserProfile | null): CommandItem[] {
     },
     {
       id: "companies",
-      label: "Companies & Sponsors",
-      description: "Corporate partnerships, recruiting & sponsor wall",
+      label: "Companies & Events",
+      description: "Corporate events, recruiting mixers & partners",
       group: "Public",
       href: "/companies",
       shortcut: "G C",
       keywords: ["sponsors", "recruiting", "corporate"],
+    },
+    {
+      id: "documents",
+      label: "Documents & Bylaws",
+      description: "Chapter bylaws, constitution & governance docs",
+      group: "Public",
+      href: "/documents",
+      keywords: ["bylaws", "constitution", "governance", "docs"],
     },
   ];
 

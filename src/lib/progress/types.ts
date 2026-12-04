@@ -1,11 +1,13 @@
-export type RequirementTrack =
+export type BaseRequirementTrack =
   | "electee_undergrad"
   | "electee_grad"
   | "active_member";
+
+export type RequirementTrack = BaseRequirementTrack | `award:${string}`;
 export type RequirementUnit = "hours" | "events" | "points" | "checklist";
 
 export const REQUIREMENT_TRACK_OPTIONS: ReadonlyArray<{
-  value: RequirementTrack;
+  value: BaseRequirementTrack;
   label: string;
   shortLabel: string;
 }> = [
@@ -26,7 +28,9 @@ export const REQUIREMENT_TRACK_OPTIONS: ReadonlyArray<{
   },
 ];
 
-export function isRequirementTrack(value: string | undefined): value is RequirementTrack {
+export function isBaseRequirementTrack(
+  value: string | undefined
+): value is BaseRequirementTrack {
   return (
     value === "electee_undergrad" ||
     value === "electee_grad" ||
@@ -34,17 +38,40 @@ export function isRequirementTrack(value: string | undefined): value is Requirem
   );
 }
 
-export function formatRequirementTrack(track: RequirementTrack): string {
-  return (
-    REQUIREMENT_TRACK_OPTIONS.find((opt) => opt.value === track)?.shortLabel ??
-    track
-  );
+export function isAwardTrack(
+  value: string | undefined
+): value is `award:${string}` {
+  return typeof value === "string" && value.startsWith("award:") && value.length > 6;
+}
+
+export function isRequirementTrack(
+  value: string | undefined
+): value is RequirementTrack {
+  return isBaseRequirementTrack(value) || isAwardTrack(value);
+}
+
+export function awardTrackKey(slug: string): `award:${string}` {
+  return `award:${slug}`;
+}
+
+export function formatRequirementTrack(
+  track: RequirementTrack,
+  awardTracks?: readonly AwardTrackRow[]
+): string {
+  const base = REQUIREMENT_TRACK_OPTIONS.find((opt) => opt.value === track);
+  if (base) return base.shortLabel;
+  if (isAwardTrack(track) && awardTracks) {
+    const slug = track.slice("award:".length);
+    const found = awardTracks.find((a) => a.slug === slug);
+    if (found) return found.name;
+  }
+  return track.replace(/^award:/, "");
 }
 
 export function resolveMemberProgressTrack(profile: {
   membership_status: string;
   electee_level?: string | null;
-}): RequirementTrack {
+}): BaseRequirementTrack {
   if (profile.membership_status === "electee") {
     return profile.electee_level === "grad"
       ? "electee_grad"
@@ -60,6 +87,17 @@ export interface SemesterRow {
   starts_on: string;
   ends_on: string;
   is_active: boolean;
+}
+
+export interface AwardTrackRow {
+  id: string;
+  semester_id: string;
+  slug: string;
+  name: string;
+  description: string;
+  applies_to_tracks: BaseRequirementTrack[];
+  requires_base_completion: boolean;
+  sort_order: number;
 }
 
 export interface RequirementCategoryRow {
@@ -150,4 +188,14 @@ export interface MemberProgressRow {
   totalCategories: number;
   allComplete: boolean;
   allProjectedComplete: boolean;
+  baseComplete?: boolean;
+}
+
+export interface MemberAwardProgress {
+  award: AwardTrackRow;
+  progress: MemberProgressRow;
+  baseComplete: boolean;
+  baseProjectedComplete: boolean;
+  earned: boolean;
+  onTrack: boolean;
 }

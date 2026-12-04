@@ -1,12 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Award } from "lucide-react";
 import { getCurrentProfile } from "@/lib/supabase/server";
 import { formatMembershipStatus, isHknMember } from "@/lib/auth/policy";
-import { loadSemesters, loadTrackProgressMatrix } from "@/lib/progress/queries";
+import {
+  loadMemberAwardTracksProgress,
+  loadSemesters,
+  loadTrackProgressMatrix,
+} from "@/lib/progress/queries";
 import {
   formatRequirementTrack,
-  isRequirementTrack,
+  isBaseRequirementTrack,
   REQUIREMENT_TRACK_OPTIONS,
   resolveMemberProgressTrack,
 } from "@/lib/progress/types";
@@ -66,26 +71,37 @@ export default async function MyProgressPage({
   const canSwitchTracks = Boolean(profile.is_admin || profile.is_advisor);
   const defaultTrack = resolveMemberProgressTrack(profile);
   const track =
-    canSwitchTracks && isRequirementTrack(queryTrack)
+    canSwitchTracks && isBaseRequirementTrack(queryTrack)
       ? queryTrack
       : defaultTrack;
+
+  const singleProfile = {
+    id: profile.id,
+    full_name: profile.full_name,
+    email: profile.email,
+    uniqname: profile.uniqname,
+    membership_status: profile.membership_status,
+    electee_level: profile.electee_level ?? null,
+  };
 
   const { rows } = activeSemester
     ? await loadTrackProgressMatrix({
         semesterId: activeSemester.id,
         track,
-        singleProfile: {
-          id: profile.id,
-          full_name: profile.full_name,
-          email: profile.email,
-          uniqname: profile.uniqname,
-          membership_status: profile.membership_status,
-          electee_level: profile.electee_level ?? null,
-        },
+        singleProfile,
       })
     : { rows: [] };
 
   const progress = rows[0] ?? null;
+
+  const awardTracksProgress = activeSemester
+    ? await loadMemberAwardTracksProgress({
+        semesterId: activeSemester.id,
+        baseTrack: track,
+        baseProgress: progress,
+        profile: singleProfile,
+      })
+    : [];
 
   return (
     <div>
@@ -337,6 +353,120 @@ export default async function MyProgressPage({
             }}
           >
             No requirement categories configured for this semester and track yet.
+          </div>
+        )}
+
+        {/* Optional Custom Award Tracks (e.g., Exemplary Member) */}
+        {awardTracksProgress.length > 0 && (
+          <div className="space-y-6 pt-4">
+            <div className="space-y-1">
+              <div
+                className="flex items-center gap-2 font-tech text-xs font-bold uppercase tracking-widest"
+                style={{ color: "var(--status-pending)" }}
+              >
+                <Award className="h-4 w-4" aria-hidden="true" />
+                <span>Optional Award Tracks</span>
+              </div>
+              <h2 className="font-editorial text-2xl">
+                Chapter Recognition &amp; Distinctions
+              </h2>
+            </div>
+
+            <div className="space-y-6">
+              {awardTracksProgress.map(
+                ({ award, progress: awardProg, baseComplete, earned, onTrack }) => (
+                  <div
+                    key={award.id}
+                    className="border p-5 space-y-4"
+                    style={{
+                      borderColor: "var(--border-rule)",
+                      borderTop: "3px solid #FFC72C",
+                      backgroundColor: "var(--bg-surface)",
+                    }}
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="space-y-1">
+                        <h3 className="font-editorial text-xl">{award.name}</h3>
+                        {award.description && (
+                          <p
+                            className="text-xs"
+                            style={{ color: "var(--text-secondary)" }}
+                          >
+                            {award.description}
+                          </p>
+                        )}
+                      </div>
+                      <StatusLabel
+                        tone={earned ? "approved" : onTrack ? "pending" : "neutral"}
+                        label={
+                          earned
+                            ? "Award Earned"
+                            : onTrack
+                              ? "On Track"
+                              : "In Progress"
+                        }
+                      />
+                    </div>
+
+                    {award.requires_base_completion && (
+                      <div
+                        className="flex items-center justify-between gap-2 border px-3 py-2 text-xs"
+                        style={{
+                          borderColor: "var(--border-rule)",
+                          backgroundColor: "var(--bg-canvas)",
+                        }}
+                      >
+                        <span className="font-ui font-semibold">
+                          Prerequisite: Complete all {formatRequirementTrack(track)}{" "}
+                          requirements
+                        </span>
+                        <StatusLabel
+                          tone={baseComplete ? "approved" : "pending"}
+                          label={baseComplete ? "Complete" : "In Progress"}
+                        />
+                      </div>
+                    )}
+
+                    {awardProg.categories.length > 0 && (
+                      <div
+                        className="divide-y border-t border-b"
+                        style={{
+                          borderColor: "var(--border-rule)",
+                          backgroundColor: "var(--bg-canvas)",
+                        }}
+                      >
+                        {awardProg.categories.map((summary) => (
+                          <div key={summary.category.id} className="px-4 py-2 space-y-2">
+                            <DualProgressBar
+                              title={summary.category.name}
+                              approved={summary.approved}
+                              projected={summary.projected}
+                              target={summary.target}
+                              unit={
+                                summary.category.unit === "checklist"
+                                  ? "check"
+                                  : summary.category.unit
+                              }
+                              helperText={summary.category.description || undefined}
+                            />
+                            {activeSemester &&
+                              summary.category.requires_pdf_upload && (
+                                <RequirementSubmissionUpload
+                                  semesterId={activeSemester.id}
+                                  categoryId={summary.category.id}
+                                  categoryName={summary.category.name}
+                                  submission={summary.submission ?? null}
+                                  verified={summary.manualChecked}
+                                />
+                              )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )
+              )}
+            </div>
           </div>
         )}
       </div>

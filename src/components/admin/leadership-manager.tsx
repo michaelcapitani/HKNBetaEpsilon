@@ -12,6 +12,7 @@ import {
 import { StatusLabel } from "@/components/ui/status-label";
 import { LEADERSHIP_GROUP_META, sortLeadershipGroup } from "@/lib/cms/sorting";
 import type { LeadershipEntry, LeadershipGroup } from "@/lib/cms/types";
+import type { SemesterRow } from "@/lib/progress/types";
 
 const EMPTY_FORM = {
   id: "",
@@ -21,19 +22,29 @@ const EMPTY_FORM = {
   role_description: "",
   email: "",
   photo_url: "",
+  semester_id: "",
   is_active: true,
 };
 
 export function LeadershipManager({
   entries,
+  semesters = [],
+  initialSemesterId = "",
   canEdit,
 }: {
   entries: LeadershipEntry[];
+  semesters?: SemesterRow[];
+  initialSemesterId?: string;
   canEdit: boolean;
 }) {
   const router = useRouter();
   const [localEntries, setLocalEntries] = React.useState(entries);
-  const [form, setForm] = React.useState(EMPTY_FORM);
+  const [filterSemesterId, setFilterSemesterId] =
+    React.useState<string>(initialSemesterId);
+  const [form, setForm] = React.useState({
+    ...EMPTY_FORM,
+    semester_id: initialSemesterId,
+  });
   const [saving, setSaving] = React.useState(false);
   const [reorderingGroup, setReorderingGroup] =
     React.useState<LeadershipGroup | null>(null);
@@ -56,6 +67,7 @@ export function LeadershipManager({
       role_description: entry.role_description,
       email: entry.email ?? "",
       photo_url: entry.photo_url ?? "",
+      semester_id: entry.semester_id ?? "",
       is_active: entry.is_active,
     });
     setFeedback(null);
@@ -85,11 +97,12 @@ export function LeadershipManager({
     const res = await upsertLeadershipAction({
       ...form,
       id: form.id || undefined,
+      semester_id: form.semester_id || null,
     });
     setSaving(false);
     setFeedback(res);
     if (res.ok) {
-      setForm(EMPTY_FORM);
+      setForm({ ...EMPTY_FORM, semester_id: filterSemesterId });
       router.refresh();
     }
   }
@@ -271,21 +284,47 @@ export function LeadershipManager({
           />
         </label>
 
-        <label className="block space-y-1">
-          <span className="font-tech text-xs font-bold uppercase">Email</span>
-          <input
-            type="email"
-            disabled={!canEdit}
-            value={form.email}
-            onChange={(e) => setForm({ ...form, email: e.target.value })}
-            placeholder="uniqname@umich.edu"
-            className="min-h-[44px] w-full border px-3 text-sm"
-            style={{
-              borderColor: "var(--border-input)",
-              backgroundColor: "var(--bg-canvas)",
-            }}
-          />
-        </label>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="block space-y-1">
+            <span className="font-tech text-xs font-bold uppercase">Email</span>
+            <input
+              type="email"
+              disabled={!canEdit}
+              value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
+              placeholder="uniqname@umich.edu"
+              className="min-h-[44px] w-full border px-3 text-sm"
+              style={{
+                borderColor: "var(--border-input)",
+                backgroundColor: "var(--bg-canvas)",
+              }}
+            />
+          </label>
+
+          <label className="block space-y-1">
+            <span className="font-tech text-xs font-bold uppercase">
+              Linked Semester
+            </span>
+            <select
+              disabled={!canEdit}
+              value={form.semester_id}
+              onChange={(e) => setForm({ ...form, semester_id: e.target.value })}
+              className="min-h-[44px] w-full border px-3 text-sm"
+              style={{
+                borderColor: "var(--border-input)",
+                backgroundColor: "var(--bg-canvas)",
+              }}
+            >
+              <option value="">Ongoing / All Semesters</option>
+              {semesters.map((sem) => (
+                <option key={sem.id} value={sem.id}>
+                  {sem.name}
+                  {sem.is_active ? " (Active)" : ""}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
 
         <div className="space-y-2">
           <span className="block font-tech text-xs font-bold uppercase">
@@ -332,15 +371,56 @@ export function LeadershipManager({
 
       {/* Grouped Roster List */}
       <div className="lg:col-span-7 space-y-6">
-        <div
-          className="font-tech text-xs font-bold uppercase tracking-widest"
-          style={{ color: "var(--text-muted)" }}
-        >
-          Current Leadership Roster ({localEntries.length})
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div
+            className="font-tech text-xs font-bold uppercase tracking-widest"
+            style={{ color: "var(--text-muted)" }}
+          >
+            Current Leadership Roster (
+            {
+              localEntries.filter((e) =>
+                !filterSemesterId
+                  ? true
+                  : filterSemesterId === "__ongoing__"
+                    ? !e.semester_id
+                    : e.semester_id === filterSemesterId
+              ).length
+            }
+            )
+          </div>
+
+          {semesters.length > 0 && (
+            <select
+              aria-label="Filter officers by semester"
+              value={filterSemesterId}
+              onChange={(e) => setFilterSemesterId(e.target.value)}
+              className="min-h-[40px] border px-3 font-tech text-xs"
+              style={{
+                borderColor: "var(--border-input)",
+                backgroundColor: "var(--bg-canvas)",
+              }}
+            >
+              <option value="">All Semesters</option>
+              <option value="__ongoing__">Ongoing / Unassigned</option>
+              {semesters.map((sem) => (
+                <option key={sem.id} value={sem.id}>
+                  {sem.name}
+                  {sem.is_active ? " (Active)" : ""}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
 
         {LEADERSHIP_GROUP_META.map((group) => {
-          const items = sortLeadershipGroup(localEntries, group.key);
+          const visibleEntries = localEntries.filter((e) =>
+            !filterSemesterId
+              ? true
+              : filterSemesterId === "__ongoing__"
+                ? !e.semester_id
+                : e.semester_id === filterSemesterId
+          );
+          const items = sortLeadershipGroup(visibleEntries, group.key);
           const isBusy = reorderingGroup === group.key;
 
           return (

@@ -4,7 +4,9 @@ import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient, getCurrentProfile } from "@/lib/supabase/server";
 import { canEditSiteContent, canManageProgress } from "@/lib/auth/policy";
 import {
+  isBaseRequirementTrack,
   isRequirementTrack,
+  type BaseRequirementTrack,
   type RequirementTrack,
   type RequirementUnit,
 } from "@/lib/progress/types";
@@ -99,6 +101,145 @@ export async function setActiveSemesterAction(
 
   revalidateRequirementRoutes();
   return { ok: true, message: "Active semester updated." };
+}
+
+export async function deleteSemesterAction(
+  semesterId: string
+): Promise<SemesterActionResult> {
+  const check = await assertCanManageSemesters();
+  if (check.error || !check.supabase) {
+    return { ok: false, message: check.error ?? "Unauthorized." };
+  }
+
+  const { data: sem } = await check.supabase
+    .from("semesters")
+    .select("id, name, is_active")
+    .eq("id", semesterId)
+    .maybeSingle();
+
+  if (!sem) {
+    return { ok: false, message: "Semester not found." };
+  }
+
+  if (sem.is_active) {
+    return {
+      ok: false,
+      message: "Cannot delete the currently active semester. Set another semester active first.",
+    };
+  }
+
+  const { error } = await check.supabase
+    .from("semesters")
+    .delete()
+    .eq("id", semesterId);
+
+  if (error) {
+    return { ok: false, message: `Could not delete semester: ${error.message}` };
+  }
+
+  revalidateRequirementRoutes();
+  revalidatePath("/leadership");
+  revalidatePath("/admin/leadership");
+  return { ok: true, message: `Deleted semester "${sem.name}".` };
+}
+
+export async function createAwardTrackAction(
+  formData: FormData
+): Promise<SemesterActionResult> {
+  const check = await assertCanManageSemesters();
+  if (check.error || !check.supabase) {
+    return { ok: false, message: check.error ?? "Unauthorized." };
+  }
+
+  const semesterId = String(formData.get("semester_id") ?? "").trim();
+  const name = String(formData.get("name") ?? "").trim();
+  const description = String(formData.get("description") ?? "").trim();
+  const requiresBase =
+    formData.get("requires_base_completion") === "on" ||
+    formData.get("requires_base_completion") === "true";
+
+  const rawApplies = formData
+    .getAll("applies_to_tracks")
+    .map((v) => String(v).trim())
+    .filter((v): v is BaseRequirementTrack => isBaseRequirementTrack(v));
+
+  if (!semesterId || !name) {
+    return { ok: false, message: "Semester and award track name are required." };
+  }
+  if (rawApplies.length === 0) {
+    return {
+      ok: false,
+      message: "Select at least one base track this award applies to.",
+    };
+  }
+
+  const slug = slugify(name);
+  if (!slug) {
+    return { ok: false, message: "Award track name must contain letters or numbers." };
+  }
+
+  const { data: existing } = await check.supabase
+    .from("award_tracks")
+    .select("sort_order")
+    .eq("semester_id", semesterId)
+    .order("sort_order", { ascending: false })
+    .limit(1);
+  const nextSortOrder = (existing?.[0]?.sort_order ?? 0) + 1;
+
+  const { error } = await check.supabase.from("award_tracks").insert({
+    semester_id: semesterId,
+    slug,
+    name,
+    description,
+    applies_to_tracks: rawApplies,
+    requires_base_completion: requiresBase,
+    sort_order: nextSortOrder,
+  });
+
+  if (error) {
+    return { ok: false, message: `Could not create award track: ${error.message}` };
+  }
+
+  revalidateRequirementRoutes();
+  return { ok: true, message: `Created award track "${name}".` };
+}
+
+export async function deleteAwardTrackAction(
+  awardTrackId: string
+): Promise<SemesterActionResult> {
+  const check = await assertCanManageSemesters();
+  if (check.error || !check.supabase) {
+    return { ok: false, message: check.error ?? "Unauthorized." };
+  }
+
+  const { data: award } = await check.supabase
+    .from("award_tracks")
+    .select("id, semester_id, slug, name")
+    .eq("id", awardTrackId)
+    .maybeSingle();
+
+  if (!award) {
+    return { ok: false, message: "Award track not found." };
+  }
+
+  // Clean up any requirement_categories belonging to this award track
+  await check.supabase
+    .from("requirement_categories")
+    .delete()
+    .eq("semester_id", award.semester_id)
+    .eq("track", `award:${award.slug}`);
+
+  const { error } = await check.supabase
+    .from("award_tracks")
+    .delete()
+    .eq("id", awardTrackId);
+
+  if (error) {
+    return { ok: false, message: `Could not delete award track: ${error.message}` };
+  }
+
+  revalidateRequirementRoutes();
+  return { ok: true, message: `Deleted award track "${award.name}".` };
 }
 
 export async function createRequirementCategoryAction(

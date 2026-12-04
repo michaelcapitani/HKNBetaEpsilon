@@ -38,8 +38,13 @@ const CHAPTER_LINKS = [
   },
   {
     href: "/companies",
-    label: "Companies & Sponsors",
-    description: "Corporate partnerships, recruiting & sponsor wall",
+    label: "Companies & Events",
+    description: "Corporate events, recruiting mixers & partners",
+  },
+  {
+    href: "/documents",
+    label: "Documents & Bylaws",
+    description: "Chapter bylaws, constitution & governance docs",
   },
 ];
 
@@ -112,7 +117,9 @@ export function SiteHeader({ profile }: SiteHeaderProps) {
   }, []);
 
   const isChapterActive =
-    pathname.startsWith("/leadership") || pathname.startsWith("/companies");
+    pathname.startsWith("/leadership") ||
+    pathname.startsWith("/companies") ||
+    pathname.startsWith("/documents");
   const isPortalActive =
     pathname.startsWith("/members") ||
     pathname.startsWith("/progress") ||

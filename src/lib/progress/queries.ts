@@ -1,13 +1,19 @@
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import type {
-  AdhocCreditRow,
-  ManualCheckRow,
-  MemberProgressRow,
-  ProgressEventEntry,
-  RequirementCategoryRow,
-  RequirementSubmissionRow,
-  RequirementTrack,
-  SemesterRow,
+import {
+  awardTrackKey,
+  isAwardTrack,
+  resolveMemberProgressTrack,
+  type AdhocCreditRow,
+  type AwardTrackRow,
+  type BaseRequirementTrack,
+  type ManualCheckRow,
+  type MemberAwardProgress,
+  type MemberProgressRow,
+  type ProgressEventEntry,
+  type RequirementCategoryRow,
+  type RequirementSubmissionRow,
+  type RequirementTrack,
+  type SemesterRow,
 } from "./types";
 import { computeMemberProgress } from "./engine";
 
@@ -22,6 +28,27 @@ export async function loadSemesters(): Promise<SemesterRow[]> {
     .order("starts_on", { ascending: false });
 
   return (data ?? []) as SemesterRow[];
+}
+
+export async function loadAwardTracks(
+  semesterId?: string
+): Promise<AwardTrackRow[]> {
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return [];
+
+  let query = supabase
+    .from("award_tracks")
+    .select("*")
+    .order("sort_order", { ascending: true })
+    .order("name", { ascending: true });
+
+  if (semesterId) {
+    query = query.eq("semester_id", semesterId);
+  }
+
+  const { data, error } = await query;
+  if (error || !data) return [];
+  return data as AwardTrackRow[];
 }
 
 export async function loadTrackProgressMatrix(options: {
@@ -47,9 +74,33 @@ export async function loadTrackProgressMatrix(options: {
   );
   const categories = allSemCategories.filter((c) => c.track === options.track);
 
+  let awardTrackMeta: AwardTrackRow | null = null;
+  if (isAwardTrack(options.track)) {
+    const slug = options.track.slice("award:".length);
+    const tracks = await loadAwardTracks(options.semesterId);
+    awardTrackMeta = tracks.find((t) => t.slug === slug) ?? null;
+  }
+
   let targetProfiles: MemberProgressRow["profile"][] = [];
   if (options.singleProfile) {
     targetProfiles = [options.singleProfile];
+  } else if (isAwardTrack(options.track)) {
+    const appliesTo = new Set<BaseRequirementTrack>(
+      awardTrackMeta?.applies_to_tracks ?? [
+        "electee_undergrad",
+        "electee_grad",
+        "active_member",
+      ]
+    );
+    const { data: profRows } = await supabase
+      .from("profiles")
+      .select("id, full_name, email, uniqname, membership_status, electee_level")
+      .in("membership_status", ["electee", "active_member", "inactive_member"])
+      .order("full_name", { ascending: true });
+
+    targetProfiles = ((profRows ?? []) as MemberProgressRow["profile"][]).filter(
+      (p) => appliesTo.has(resolveMemberProgressTrack(p))
+    );
   } else if (
     options.track === "electee_undergrad" ||
     options.track === "electee_grad"
@@ -183,9 +234,90 @@ export async function loadTrackProgressMatrix(options: {
   const adhoc = (adhocRows ?? []) as AdhocCreditRow[];
   const submissions = (submissionRows ?? []) as RequirementSubmissionRow[];
 
-  const rows = targetProfiles.map((prof) =>
-    computeMemberProgress(prof, categories, eventEntries, checks, adhoc, submissions)
-  );
+  const rows = targetProfiles.map((prof) => {
+    const row = computeMemberProgress(
+      prof,
+      categories,
+      eventEntries,
+      checks,
+      adhoc,
+      submissions
+    );
+
+    if (awardTrackMeta?.requires_base_completion) {
+      const baseTrack = resolveMemberProgressTrack(prof);
+      const baseCats = allSemCategories.filter((c) => c.track === baseTrack);
+      const baseRow = computeMemberProgress(
+        prof,
+        baseCats,
+        eventEntries,
+        checks,
+        adhoc,
+        submissions
+      );
+      return {
+        ...row,
+        baseComplete: baseRow.allComplete,
+        allComplete: baseRow.allComplete && row.allComplete,
+        allProjectedComplete:
+          baseRow.allProjectedComplete && row.allProjectedComplete,
+      };
+    }
+
+    return row;
+  });
 
   return { categories, rows };
+}
+
+export async function loadMemberAwardTracksProgress(options: {
+  semesterId: string;
+  baseTrack: BaseRequirementTrack;
+  baseProgress: MemberProgressRow | null;
+  profile: MemberProgressRow["profile"];
+}): Promise<MemberAwardProgress[]> {
+  const allAwards = await loadAwardTracks(options.semesterId);
+  const applicable = allAwards.filter((a) =>
+    a.applies_to_tracks.includes(options.baseTrack)
+  );
+  if (applicable.length === 0) return [];
+
+  const results: MemberAwardProgress[] = [];
+  for (const award of applicable) {
+    const { rows } = await loadTrackProgressMatrix({
+      semesterId: options.semesterId,
+      track: awardTrackKey(award.slug),
+      singleProfile: options.profile,
+    });
+    const progress = rows[0];
+    if (!progress) continue;
+
+    const baseComplete = options.baseProgress?.allComplete ?? false;
+    const baseProjectedComplete =
+      options.baseProgress?.allProjectedComplete ?? false;
+    const extraComplete =
+      progress.totalCategories === 0 ? true : progress.completedCount === progress.totalCategories;
+    const extraProjected =
+      progress.totalCategories === 0
+        ? true
+        : progress.categories.every((c) => c.isProjectedComplete);
+
+    const earned = award.requires_base_completion
+      ? baseComplete && extraComplete
+      : extraComplete;
+    const onTrack = award.requires_base_completion
+      ? baseProjectedComplete && extraProjected
+      : extraProjected;
+
+    results.push({
+      award,
+      progress,
+      baseComplete,
+      baseProjectedComplete,
+      earned,
+      onTrack,
+    });
+  }
+
+  return results;
 }

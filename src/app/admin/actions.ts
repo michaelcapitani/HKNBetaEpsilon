@@ -100,6 +100,7 @@ export async function upsertLeadershipAction(input: {
   role_description: string;
   email: string;
   photo_url: string;
+  semester_id?: string | null;
   sort_order?: number;
   is_active: boolean;
 }): Promise<ActionResult> {
@@ -165,6 +166,7 @@ export async function upsertLeadershipAction(input: {
     role_description: input.role_description.trim(),
     email: input.email.trim() || null,
     photo_url: input.photo_url.trim() || null,
+    semester_id: input.semester_id?.trim() || null,
     sort_order: resolvedSortOrder,
     is_active: Boolean(input.is_active),
     updated_at: new Date().toISOString(),
