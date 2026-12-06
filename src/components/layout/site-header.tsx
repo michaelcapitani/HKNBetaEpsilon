@@ -179,7 +179,6 @@ export function SiteHeader({ profile }: SiteHeaderProps) {
               type="button"
               onClick={() => toggleMenu("chapter")}
               aria-expanded={openMenu === "chapter"}
-              aria-haspopup="menu"
               className="inline-flex h-full items-center gap-1 border-b-2 uppercase tracking-wider transition-colors hover:opacity-80"
               style={{
                 borderColor:
@@ -203,7 +202,6 @@ export function SiteHeader({ profile }: SiteHeaderProps) {
 
             {openMenu === "chapter" && (
               <div
-                role="menu"
                 className="absolute left-0 top-full z-40 mt-px w-72 border shadow-lg"
                 style={{
                   backgroundColor: "var(--bg-canvas)",
@@ -218,7 +216,6 @@ export function SiteHeader({ profile }: SiteHeaderProps) {
                       <Link
                         key={item.href}
                         href={item.href}
-                        role="menuitem"
                         onClick={() => setOpenMenu(null)}
                         className="block px-4 py-3 normal-case tracking-normal transition-colors hover:bg-[var(--bg-surface)]"
                         style={{

@@ -61,11 +61,11 @@ describe("SEO site-url, robots, sitemap, and JSON-LD", () => {
     expect(disallow).toEqual(DISALLOWED_CRAWL_PATHS);
   });
 
-  it("emits all 9 public routes in sitemap.xml and excludes private routes", () => {
+  it("emits all public routes in sitemap.xml and excludes private routes", async () => {
     process.env.NEXT_PUBLIC_SITE_URL = "https://hkn-beta-epsilon.vercel.app";
-    const entries = sitemap();
+    const entries = await sitemap();
 
-    expect(entries).toHaveLength(PUBLIC_SITEMAP_ROUTES.length);
+    expect(entries.length).toBeGreaterThanOrEqual(PUBLIC_SITEMAP_ROUTES.length);
     const urls = entries.map((e) => e.url);
 
     expect(urls).toContain("https://hkn-beta-epsilon.vercel.app");

@@ -111,20 +111,46 @@ export async function GET(request: Request) {
 
   const MAX_FILES = 100;
   const MAX_TOTAL_BYTES = 50 * 1024 * 1024;
+  const BATCH_SIZE = 8;
   let totalBytes = 0;
   const zipEntries: ZipFileEntry[] = [];
-  for (const item of targets.slice(0, MAX_FILES)) {
-    const { data: blob } = await storageClient!.storage
-      .from("resumes")
-      .download(item.storage_path);
-    if (!blob) continue;
-    const bytes = new Uint8Array(await blob.arrayBuffer());
-    if (totalBytes + bytes.length > MAX_TOTAL_BYTES) break;
-    totalBytes += bytes.length;
-    zipEntries.push({
-      name: `${item.full_name.replace(/[^a-z0-9]+/gi, "_")}_Resume.pdf`,
-      data: bytes,
-    });
+  const usedNames = new Map<string, number>();
+  const limitedTargets = targets.slice(0, MAX_FILES);
+
+  for (let i = 0; i < limitedTargets.length; i += BATCH_SIZE) {
+    if (totalBytes >= MAX_TOTAL_BYTES) break;
+    const batch = limitedTargets.slice(i, i + BATCH_SIZE);
+    const downloaded = await Promise.all(
+      batch.map(async (item) => {
+        const { data: blob } = await storageClient!.storage
+          .from("resumes")
+          .download(item.storage_path);
+        if (!blob) return null;
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        return { item, bytes };
+      })
+    );
+
+    for (const entry of downloaded) {
+      if (!entry) continue;
+      if (totalBytes + entry.bytes.length > MAX_TOTAL_BYTES) break;
+      totalBytes += entry.bytes.length;
+
+      const baseSlug =
+        entry.item.full_name.replace(/[^a-z0-9]+/gi, "_").replace(/^_|_$/g, "") ||
+        "Member";
+      const prevCount = usedNames.get(baseSlug) ?? 0;
+      usedNames.set(baseSlug, prevCount + 1);
+      const uniqueName =
+        prevCount === 0
+          ? `${baseSlug}_Resume.pdf`
+          : `${baseSlug}_${prevCount + 1}_Resume.pdf`;
+
+      zipEntries.push({
+        name: uniqueName,
+        data: entry.bytes,
+      });
+    }
   }
 
   if (zipEntries.length === 0) {

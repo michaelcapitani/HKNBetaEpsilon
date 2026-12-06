@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { getSupabaseConfig } from "./config";
@@ -27,7 +28,7 @@ export async function createServerSupabaseClient() {
   });
 }
 
-export async function getCurrentProfile(): Promise<UserProfile | null> {
+export const getCurrentProfile = cache(async (): Promise<UserProfile | null> => {
   const supabase = await createServerSupabaseClient();
   if (!supabase) return null;
 
@@ -44,7 +45,7 @@ export async function getCurrentProfile(): Promise<UserProfile | null> {
     .maybeSingle<UserProfile>();
 
   return data ?? null;
-}
+});
 
 export async function getMyCalendarFeedToken(
   profileId: string

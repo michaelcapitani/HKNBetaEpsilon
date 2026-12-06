@@ -78,7 +78,10 @@ export async function updateOwnProfileAction(
     open_to_contact: openToContact,
     profile_completed: markCompleted,
   };
-  if (rawElecteeLevel === "undergrad" || rawElecteeLevel === "grad") {
+  if (
+    !profile.profile_completed &&
+    (rawElecteeLevel === "undergrad" || rawElecteeLevel === "grad")
+  ) {
     updatePayload.electee_level = rawElecteeLevel;
   }
 
@@ -132,8 +135,8 @@ export async function uploadOwnAvatarAction(
     };
   }
 
-  if (file.size > 5 * 1024 * 1024) {
-    return { ok: false, message: "Image must be 5 MB or smaller." };
+  if (file.size > 4 * 1024 * 1024) {
+    return { ok: false, message: "Image must be 4 MB or smaller." };
   }
 
   const ext =

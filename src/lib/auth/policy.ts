@@ -234,8 +234,28 @@ export function formatMembershipStatus(status: MembershipStatus): string {
 }
 
 export function sanitizeExternalUrl(raw: string | null | undefined): string | null {
+  return sanitizeLinkUrl(raw, { allowMailto: false });
+}
+
+export function sanitizeLinkUrl(
+  raw: string | null | undefined,
+  options?: { allowMailto?: boolean }
+): string | null {
   const trimmed = (raw ?? "").trim();
   if (!trimmed) return null;
+
+  // Reject explicit non-allowed schemes (e.g., javascript:, data:, vbscript:)
+  const schemeMatch = trimmed.match(/^([a-z][a-z0-9+.-]*):/i);
+  if (schemeMatch) {
+    const scheme = schemeMatch[1].toLowerCase();
+    if (scheme === "mailto") {
+      return options?.allowMailto ? trimmed : null;
+    }
+    if (scheme !== "http" && scheme !== "https") {
+      return null;
+    }
+  }
+
   try {
     const parsed = new URL(
       /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`

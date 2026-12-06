@@ -11,6 +11,7 @@ import {
   isUmichEmail,
   needsElecteeOnboarding,
   sanitizeExternalUrl,
+  sanitizeLinkUrl,
   sanitizeRedirectPath,
 } from "./policy";
 
@@ -76,6 +77,15 @@ describe("auth policy helpers", () => {
     expect(sanitizeExternalUrl("linkedin.com/in/mcap")).toBe("https://linkedin.com/in/mcap");
     expect(sanitizeExternalUrl("https://github.com/hkn")).toBe("https://github.com/hkn");
     expect(sanitizeExternalUrl("javascript:alert(1)")).toBeNull();
+    expect(sanitizeExternalUrl("data:text/html,<script>alert(1)</script>")).toBeNull();
+    expect(sanitizeExternalUrl("mailto:hkn-officers@umich.edu")).toBeNull();
     expect(sanitizeExternalUrl("")).toBeNull();
+
+    expect(
+      sanitizeLinkUrl("mailto:hkn-officers@umich.edu", { allowMailto: true })
+    ).toBe("mailto:hkn-officers@umich.edu");
+    expect(
+      sanitizeLinkUrl("javascript:alert(1)", { allowMailto: true })
+    ).toBeNull();
   });
 });

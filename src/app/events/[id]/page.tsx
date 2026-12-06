@@ -9,7 +9,7 @@ import {
   VISIBILITY_LABELS,
   type EventRegistrationWithProfile,
 } from "@/lib/events/types";
-import { getVisibleEventsWithShifts } from "@/lib/events/queries";
+import { getVisibleEventById } from "@/lib/events/queries";
 import { EventDetailClient } from "@/components/events/event-detail-client";
 
 export const dynamic = "force-dynamic";
@@ -21,8 +21,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { id } = await params;
   const profile = await getCurrentProfile();
-  const events = await getVisibleEventsWithShifts(profile);
-  const event = events.find((e) => e.id === id);
+  const event = await getVisibleEventById(id, profile?.id ?? null);
 
   if (!event) {
     return {
@@ -64,9 +63,7 @@ export default async function EventDetailPage({
   const { id } = await params;
   const { shift, checkin } = await searchParams;
   const profile = await getCurrentProfile();
-
-  const events = await getVisibleEventsWithShifts(profile);
-  const event = events.find((e) => e.id === id);
+  const event = await getVisibleEventById(id, profile?.id ?? null);
 
   if (!event) {
     notFound();

@@ -1,4 +1,5 @@
 import { Calendar, ExternalLink, FileText, Mail, Users } from "lucide-react";
+import { sanitizeLinkUrl } from "@/lib/auth/policy";
 import { HairlineSection } from "@/components/ui/hairline-section";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { StatusLabel } from "@/components/ui/status-label";
@@ -175,22 +176,28 @@ export default async function CompaniesPage() {
                   )}
                 </div>
 
-                {partner.website_url && (
-                  <a
-                    href={partner.website_url}
-                    target={partner.website_url.startsWith("http") ? "_blank" : undefined}
-                    rel={
-                      partner.website_url.startsWith("http")
-                        ? "noopener noreferrer"
-                        : undefined
-                    }
-                    className="inline-flex min-h-[44px] items-center gap-1.5 font-tech text-xs font-semibold uppercase tracking-wider hover:underline"
-                    style={{ color: "var(--brand-ieee-blue)" }}
-                  >
-                    <span>Visit Company</span>
-                    <ExternalLink className="h-3.5 w-3.5" aria-hidden={true} />
-                  </a>
-                )}
+                {(() => {
+                  const safeHref = sanitizeLinkUrl(partner.website_url, {
+                    allowMailto: true,
+                  });
+                  if (!safeHref) return null;
+                  const isHttp =
+                    safeHref.startsWith("https://") ||
+                    safeHref.startsWith("http://");
+                  return (
+                    <a
+                      href={safeHref}
+                      target={isHttp ? "_blank" : undefined}
+                      rel={isHttp ? "noopener noreferrer" : undefined}
+                      aria-label={`Visit ${partner.name}`}
+                      className="inline-flex min-h-[44px] items-center gap-1.5 font-tech text-xs font-semibold uppercase tracking-wider hover:underline"
+                      style={{ color: "var(--brand-ieee-blue)" }}
+                    >
+                      <span>{isHttp ? "Visit Company" : "Contact Chapter"}</span>
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden={true} />
+                    </a>
+                  );
+                })()}
               </div>
             ))}
           </div>

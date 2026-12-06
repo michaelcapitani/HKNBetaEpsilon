@@ -119,7 +119,7 @@ export function ProfileEditorForm({ profile, mode }: ProfileEditorFormProps) {
             Profile Photo
           </div>
           <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-            JPEG, PNG, or WebP up to 5 MB. Visible only to signed-in HKN members.
+            JPEG, PNG, or WebP up to 4 MB. Visible only to signed-in HKN members.
           </p>
           <label
             className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 border px-4 font-ui text-xs font-bold uppercase tracking-wider hover:opacity-80"
@@ -247,10 +247,11 @@ export function ProfileEditorForm({ profile, mode }: ProfileEditorFormProps) {
               <select
                 id="profile-electee-level"
                 name="electee_level"
+                disabled={profile.profile_completed && mode !== "onboarding"}
                 defaultValue={
                   profile.electee_level === "grad" ? "grad" : "undergrad"
                 }
-                className="min-h-[44px] w-full border px-3 text-sm"
+                className="min-h-[44px] w-full border px-3 text-sm disabled:opacity-60"
                 style={{
                   backgroundColor: "var(--bg-canvas)",
                   borderColor: "var(--border-input)",
@@ -260,6 +261,11 @@ export function ProfileEditorForm({ profile, mode }: ProfileEditorFormProps) {
                 <option value="undergrad">Undergraduate Electee</option>
                 <option value="grad">Graduate Electee</option>
               </select>
+              {profile.profile_completed && mode !== "onboarding" && (
+                <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+                  Electee track is locked after onboarding. Contact an officer if you need it changed.
+                </p>
+              )}
             </div>
           )}
         </div>

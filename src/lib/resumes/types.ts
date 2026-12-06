@@ -56,3 +56,5 @@ export interface RecruiterResumeEntry {
   file_name: string;
   updated_at: string;
 }
+
+export type PublicRecruiterResumeEntry = Omit<RecruiterResumeEntry, "storage_path">;

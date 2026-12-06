@@ -88,6 +88,8 @@ export async function updateAttendanceAction(
 
   revalidatePath(`/events/${eventId}`);
   revalidatePath("/events");
+  revalidatePath("/progress");
+  revalidatePath("/admin/progress");
   return { ok: true, message: `Attendance marked as ${status.replace("_", " ")}.` };
 }
 
@@ -99,6 +101,17 @@ export async function bulkApproveShiftAttendanceAction(
   const check = await assertCanApprove(eventId);
   if (check.error || !check.supabase || !check.caller) {
     return { ok: false, message: check.error ?? "Unauthorized." };
+  }
+
+  const { data: shiftMatch } = await check.supabase
+    .from("event_shifts")
+    .select("id")
+    .eq("id", shiftId)
+    .eq("event_id", eventId)
+    .maybeSingle();
+
+  if (!shiftMatch) {
+    return { ok: false, message: "Selected shift does not belong to this event." };
   }
 
   const parsedCredits =
@@ -125,6 +138,8 @@ export async function bulkApproveShiftAttendanceAction(
 
   revalidatePath(`/events/${eventId}`);
   revalidatePath("/events");
+  revalidatePath("/progress");
+  revalidatePath("/admin/progress");
   return {
     ok: true,
     message: `Approved all registered attendees on this shift (${parsedCredits.toFixed(1)} credit(s)).`,
@@ -146,6 +161,17 @@ export async function addWalkinAttendeeAction(
   const check = await assertCanApprove(eventId);
   if (check.error || !check.supabase || !check.caller) {
     return { ok: false, message: check.error ?? "Unauthorized." };
+  }
+
+  const { data: shiftMatch } = await check.supabase
+    .from("event_shifts")
+    .select("id")
+    .eq("id", shiftId)
+    .eq("event_id", eventId)
+    .maybeSingle();
+
+  if (!shiftMatch) {
+    return { ok: false, message: "Selected shift does not belong to this event." };
   }
 
   const email = rawIdentifier.includes("@")
@@ -193,6 +219,8 @@ export async function addWalkinAttendeeAction(
 
   revalidatePath(`/events/${eventId}`);
   revalidatePath("/events");
+  revalidatePath("/progress");
+  revalidatePath("/admin/progress");
   return {
     ok: true,
     message: `Added ${targetProfile.full_name || targetProfile.email} as an approved walk-in (${parsedCredits.toFixed(1)} credit(s)).`,

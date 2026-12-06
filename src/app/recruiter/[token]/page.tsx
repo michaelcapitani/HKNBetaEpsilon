@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import type { RecruiterResumeEntry } from "@/lib/resumes/types";
+import type {
+  PublicRecruiterResumeEntry,
+  RecruiterResumeEntry,
+} from "@/lib/resumes/types";
 import { HairlineSection } from "@/components/ui/hairline-section";
 import { RecruiterPortalClient } from "@/components/resumes/recruiter-portal-client";
 
@@ -53,7 +56,7 @@ export default async function RecruiterResumeBookPage({
 
   const supabase = await createServerSupabaseClient();
   let meta: RecruiterLinkMeta | null = null;
-  let resumes: RecruiterResumeEntry[] = [];
+  let resumes: PublicRecruiterResumeEntry[] = [];
 
   if (supabase) {
     const [{ data: metaRows }, { data: resumeRows }] = await Promise.all([
@@ -62,7 +65,12 @@ export default async function RecruiterResumeBookPage({
     ]);
     const list = (metaRows ?? []) as RecruiterLinkMeta[];
     meta = list[0] ?? null;
-    resumes = (resumeRows ?? []) as RecruiterResumeEntry[];
+    resumes = ((resumeRows ?? []) as RecruiterResumeEntry[]).map(
+      ({ storage_path: _storagePath, ...safeEntry }) => {
+        void _storagePath;
+        return safeEntry;
+      }
+    );
   }
 
   if (!meta) {

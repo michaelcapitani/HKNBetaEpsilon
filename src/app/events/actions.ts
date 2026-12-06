@@ -88,82 +88,68 @@ export async function cancelShiftRsvpAction(
     return { ok: false, message: "Supabase is not configured." };
   }
 
-  // Peek first waitlisted candidate (via service role) so we can notify them if promoted
   const adminClient = createServiceRoleClient();
-  let nextWaitlisted: {
-    id: string;
-    email: string;
-    full_name: string;
-  } | null = null;
 
-  if (adminClient) {
-    const { data: firstWait } = await adminClient
-      .from("event_registrations")
-      .select(
-        "id, profile:profiles!event_registrations_profile_id_fkey(email, full_name)"
-      )
-      .eq("shift_id", shiftId)
-      .eq("rsvp_status", "waitlisted")
-      .order("created_at", { ascending: true })
-      .limit(1)
-      .maybeSingle();
+  // Prefer atomic RPC returning the exact promoted profile_id; fall back to legacy RPC if migration not yet applied
+  let promotedProfileId: string | null = null;
+  const { data: promotedData, error: v2Error } = await supabase.rpc(
+    "cancel_shift_rsvp_with_promotion",
+    { p_shift_id: shiftId }
+  );
 
-    if (firstWait?.profile) {
-      const p = Array.isArray(firstWait.profile)
-        ? firstWait.profile[0]
-        : firstWait.profile;
-      if (p?.email) {
-        nextWaitlisted = {
-          id: firstWait.id,
-          email: p.email,
-          full_name: p.full_name ?? "",
-        };
+  if (v2Error) {
+    if (
+      v2Error.code === "PGRST202" ||
+      v2Error.message.includes("cancel_shift_rsvp_with_promotion")
+    ) {
+      const { error: legacyError } = await supabase.rpc("cancel_shift_rsvp", {
+        p_shift_id: shiftId,
+      });
+      if (legacyError) {
+        return { ok: false, message: legacyError.message };
       }
+    } else {
+      return { ok: false, message: v2Error.message };
     }
+  } else if (typeof promotedData === "string" && promotedData) {
+    promotedProfileId = promotedData;
   }
 
-  const { error } = await supabase.rpc("cancel_shift_rsvp", {
-    p_shift_id: shiftId,
-  });
-
-  if (error) {
-    return { ok: false, message: error.message };
-  }
-
-  // Check if that waitlisted member was promoted and email them automatically
-  if (adminClient && nextWaitlisted) {
-    const { data: afterRow } = await adminClient
-      .from("event_registrations")
-      .select("rsvp_status")
-      .eq("id", nextWaitlisted.id)
-      .maybeSingle();
-
-    if (afterRow?.rsvp_status === "registered") {
-      const { data: shiftRow } = await adminClient
+  // Email the atomically promoted member (zero TOCTOU race)
+  if (adminClient && promotedProfileId) {
+    const [{ data: memberRow }, { data: shiftRow }] = await Promise.all([
+      adminClient
+        .from("profiles")
+        .select("email, full_name")
+        .eq("id", promotedProfileId)
+        .maybeSingle(),
+      adminClient
         .from("event_shifts")
         .select("label, start_time, end_time, events(id, title, location)")
         .eq("id", shiftId)
-        .maybeSingle();
+        .maybeSingle(),
+    ]);
 
-      if (shiftRow?.events) {
-        const evt = Array.isArray(shiftRow.events)
-          ? shiftRow.events[0]
-          : shiftRow.events;
-        const mail = buildWaitlistPromotionEmail({
-          memberName: nextWaitlisted.full_name || "Member",
-          eventTitle: evt.title,
-          shiftLabel: shiftRow.label,
-          timeRange: formatShiftTimeRange(shiftRow.start_time, shiftRow.end_time),
-          location: evt.location,
-          eventId: evt.id,
-        });
-        await sendEmail({ to: nextWaitlisted.email, ...mail });
-      }
+    if (memberRow?.email && shiftRow?.events) {
+      const evt = Array.isArray(shiftRow.events)
+        ? shiftRow.events[0]
+        : shiftRow.events;
+      const mail = buildWaitlistPromotionEmail({
+        memberName: memberRow.full_name || "Member",
+        eventTitle: evt.title,
+        shiftLabel: shiftRow.label,
+        timeRange: formatShiftTimeRange(shiftRow.start_time, shiftRow.end_time),
+        location: evt.location,
+        eventId: evt.id,
+      });
+      await sendEmail({ to: memberRow.email, ...mail });
     }
   }
 
   revalidatePath("/events");
   if (eventId) revalidatePath(`/events/${eventId}`);
+  revalidatePath("/progress");
+  revalidatePath("/admin/progress");
   return {
     ok: true,
     message:
