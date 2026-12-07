@@ -168,13 +168,13 @@ export async function getSponsors(
     }
 
     const { data, error } = await query;
-    if (error || !data || data.length === 0) {
-      return includeInactive ? [] : DEFAULT_SPONSORS;
+    if (error || !data) {
+      return [];
     }
 
     return data as SponsorEntry[];
   } catch {
-    return includeInactive ? [] : DEFAULT_SPONSORS;
+    return [];
   }
 }
 
