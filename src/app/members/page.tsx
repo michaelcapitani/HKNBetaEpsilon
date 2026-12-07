@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { createServiceRoleClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient, getCurrentProfile } from "@/lib/supabase/server";
 import { canViewRoster, isHknMember } from "@/lib/auth/policy";
+import { loadRecognitionForProfiles } from "@/lib/members/recognition";
 import type { DirectoryMember } from "@/lib/members/types";
 import { MemberDirectoryClient } from "@/components/directory/member-directory-client";
 
@@ -32,6 +34,42 @@ export default async function MembersDirectoryPage() {
   if (supabase) {
     const { data } = await supabase.rpc("get_directory_members");
     members = (data ?? []) as DirectoryMember[];
+
+    if (viewerTier !== "umich_user" && members.length > 0) {
+      const lookupClient = createServiceRoleClient() ?? supabase;
+      const [recognitionMap, { data: tutoringRows }] = await Promise.all([
+        loadRecognitionForProfiles(
+          members.map((m) => ({ id: m.id, full_name: m.full_name, email: m.email }))
+        ),
+        lookupClient
+          .from("profiles")
+          .select("id, tutoring_courses")
+          .in(
+            "id",
+            members.map((m) => m.id)
+          ),
+      ]);
+
+      const tutoringById = new Map<string, string[]>();
+      for (const row of tutoringRows ?? []) {
+        tutoringById.set(
+          row.id as string,
+          Array.isArray(row.tutoring_courses)
+            ? (row.tutoring_courses as string[])
+            : []
+        );
+      }
+
+      members = members.map((m) => {
+        const rec = recognitionMap.get(m.id);
+        return {
+          ...m,
+          tutoring_courses: tutoringById.get(m.id) ?? [],
+          awards: rec?.awards ?? [],
+          officer_history: rec?.officerHistory ?? [],
+        };
+      });
+    }
   }
 
   return (

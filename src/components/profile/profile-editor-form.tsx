@@ -5,6 +5,10 @@ import { useRouter } from "next/navigation";
 import { CheckCircle2, Upload, XCircle } from "lucide-react";
 import type { UserProfile } from "@/lib/auth/policy";
 import {
+  COMMON_TUTORING_COURSES,
+  parseTutoringCourses,
+} from "@/lib/events/tutoring-shared";
+import {
   updateOwnProfileAction,
   uploadOwnAvatarAction,
 } from "@/app/profile/actions";
@@ -19,6 +23,22 @@ export function ProfileEditorForm({ profile, mode }: ProfileEditorFormProps) {
   const [avatarUrl, setAvatarUrl] = React.useState<string | null>(
     profile.avatar_url
   );
+  const [tutoringCoursesText, setTutoringCoursesText] = React.useState<string>(
+    (profile.tutoring_courses ?? []).join(", ")
+  );
+
+  const selectedTutoringCourses = React.useMemo(
+    () => new Set(parseTutoringCourses(tutoringCoursesText)),
+    [tutoringCoursesText]
+  );
+
+  function toggleTutoringCourse(course: string) {
+    const current = parseTutoringCourses(tutoringCoursesText);
+    const next = current.includes(course)
+      ? current.filter((c) => c !== course)
+      : [...current, course];
+    setTutoringCoursesText(next.join(", "));
+  }
   const [banner, setBanner] = React.useState<{
     ok: boolean;
     message: string;
@@ -309,6 +329,57 @@ export function ProfileEditorForm({ profile, mode }: ProfileEditorFormProps) {
             type="text"
             defaultValue={(profile.interests ?? []).join(", ")}
             placeholder="e.g., VLSI, Embedded Systems, Machine Learning, Robotics"
+            className="min-h-[44px] w-full border px-3 text-sm"
+            style={{
+              backgroundColor: "var(--bg-canvas)",
+              borderColor: "var(--border-rule)",
+              color: "var(--text-primary)",
+            }}
+          />
+        </div>
+
+        <div className="space-y-2">
+          <label
+            htmlFor="profile-tutoring-courses"
+            className="block font-tech text-xs font-bold uppercase tracking-wider"
+            style={{ color: "var(--text-muted)" }}
+          >
+            Classes Comfortable Tutoring
+          </label>
+          <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
+            Select or type EECS courses you&apos;re comfortable tutoring. When
+            you sign up for a tutoring shift, students on the Tutoring page will
+            see your courses listed for that shift.
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {COMMON_TUTORING_COURSES.map((course) => {
+              const active = selectedTutoringCourses.has(course);
+              return (
+                <button
+                  key={course}
+                  type="button"
+                  onClick={() => toggleTutoringCourse(course)}
+                  className="min-h-[34px] border px-2.5 font-tech text-xs font-semibold transition-colors"
+                  style={{
+                    borderColor: active
+                      ? "var(--brand-gold)"
+                      : "var(--border-rule)",
+                    backgroundColor: active ? "#002855" : "var(--bg-canvas)",
+                    color: active ? "#FFFFFF" : "var(--text-primary)",
+                  }}
+                >
+                  {course}
+                </button>
+              );
+            })}
+          </div>
+          <input
+            id="profile-tutoring-courses"
+            name="tutoring_courses"
+            type="text"
+            value={tutoringCoursesText}
+            onChange={(e) => setTutoringCoursesText(e.target.value)}
+            placeholder="e.g., EECS 203, EECS 280, EECS 281, EECS 370"
             className="min-h-[44px] w-full border px-3 text-sm"
             style={{
               backgroundColor: "var(--bg-canvas)",

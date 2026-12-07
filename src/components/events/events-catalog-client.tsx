@@ -27,12 +27,14 @@ import { StatusLabel } from "@/components/ui/status-label";
 import {
   cancelShiftRsvpAction,
   rsvpShiftAction,
+  toggleGcalAutoSyncAction,
 } from "@/app/events/actions";
 
 interface EventsCatalogClientProps {
   events: EventWithShifts[];
   isSignedIn: boolean;
   calendarFeedToken: string | null;
+  gcalAutoSync?: boolean;
   canCreate: boolean;
 }
 
@@ -42,13 +44,17 @@ export function EventsCatalogClient({
   events,
   isSignedIn,
   calendarFeedToken,
+  gcalAutoSync = false,
   canCreate,
 }: EventsCatalogClientProps) {
   const [tab, setTab] = React.useState<TimeTab>("upcoming");
   const [typeFilter, setTypeFilter] = React.useState<string>("all");
+  const [autoSync, setAutoSync] = React.useState<boolean>(gcalAutoSync);
+  const [showAdvancedFeed, setShowAdvancedFeed] = React.useState(false);
   const [banner, setBanner] = React.useState<{
     ok: boolean;
     message: string;
+    gcalUrl?: string;
   } | null>(null);
   const [copiedFeed, setCopiedFeed] = React.useState(false);
   const [isPending, startTransition] = React.useTransition();
@@ -58,8 +64,18 @@ export function EventsCatalogClient({
     setOrigin(window.location.origin);
   }, []);
 
-  const feedUrl = calendarFeedToken
-    ? `${origin}/api/calendar/feed/${calendarFeedToken}.ics`
+  const rsvpsFeedUrl =
+    calendarFeedToken && origin
+      ? `${origin}/api/calendar/feed/${calendarFeedToken}.ics?rsvps_only=1`
+      : null;
+  const allEventsFeedUrl =
+    calendarFeedToken && origin
+      ? `${origin}/api/calendar/feed/${calendarFeedToken}.ics`
+      : null;
+  const gcalSubscribeUrl = rsvpsFeedUrl
+    ? `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(
+        rsvpsFeedUrl.replace(/^https?:\/\//i, "webcal://")
+      )}`
     : null;
 
   const nowMs = Date.now();
@@ -99,10 +115,20 @@ export function EventsCatalogClient({
     });
   }
 
-  async function handleCopyFeed() {
-    if (!feedUrl) return;
+  function handleToggleAutoSync() {
+    const next = !autoSync;
+    setAutoSync(next);
+    startTransition(async () => {
+      const res = await toggleGcalAutoSyncAction(next);
+      if (!res.ok) setAutoSync(!next);
+      setBanner(res);
+    });
+  }
+
+  async function handleCopyFeed(url: string | null) {
+    if (!url) return;
     try {
-      await navigator.clipboard.writeText(feedUrl);
+      await navigator.clipboard.writeText(url);
       setCopiedFeed(true);
       setTimeout(() => setCopiedFeed(false), 2500);
     } catch {
@@ -115,65 +141,154 @@ export function EventsCatalogClient({
 
   return (
     <div className="space-y-8">
-      {/* Personal Subscribable iCal Feed Panel */}
-      {isSignedIn && feedUrl && (
+      {/* Simplified Google Calendar RSVP Auto-Sync Panel */}
+      {isSignedIn && rsvpsFeedUrl && gcalSubscribeUrl && (
         <div
-          className="flex flex-col gap-4 border-l-4 p-5 lg:flex-row lg:items-center lg:justify-between"
+          className="border-l-4 p-5 space-y-4"
           style={{
             backgroundColor: "var(--bg-surface)",
             borderColor: "var(--brand-gold)",
           }}
         >
-          <div className="space-y-1">
-            <div className="flex items-center gap-2 font-tech text-xs font-bold uppercase tracking-wider">
-              <Calendar className="h-4 w-4" aria-hidden="true" />
-              <span>Personal Subscribable Calendar Feed (iCal / Google Calendar)</span>
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 font-tech text-xs font-bold uppercase tracking-wider">
+                <Calendar className="h-4 w-4" aria-hidden="true" />
+                <span>Google Calendar · Auto-Sync My RSVPs</span>
+              </div>
+              <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
+                Turn on auto-sync and click{" "}
+                <strong>Link Google Calendar</strong> once — every event you
+                sign up for will automatically appear on your calendar (and
+                clear if you cancel).
+              </p>
             </div>
-            <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
-              Subscribe once in Google Calendar, Apple Calendar, or Outlook to
-              keep your RSVPs and chapter events automatically synced.
-            </p>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                role="switch"
+                aria-checked={autoSync}
+                disabled={isPending}
+                onClick={handleToggleAutoSync}
+                className="inline-flex min-h-[44px] items-center gap-2.5 border px-3.5 font-tech text-xs font-bold uppercase tracking-wider transition-colors"
+                style={{
+                  borderColor: autoSync
+                    ? "var(--status-approved)"
+                    : "var(--border-rule)",
+                  backgroundColor: autoSync
+                    ? "rgba(22, 163, 74, 0.1)"
+                    : "var(--bg-canvas)",
+                  color: autoSync
+                    ? "var(--status-approved)"
+                    : "var(--text-secondary)",
+                }}
+              >
+                <span
+                  className="inline-block h-2.5 w-2.5 rounded-full"
+                  style={{
+                    backgroundColor: autoSync
+                      ? "var(--status-approved)"
+                      : "var(--text-muted)",
+                  }}
+                />
+                <span>Auto-Sync: {autoSync ? "On" : "Off"}</span>
+              </button>
+
+              <a
+                href={gcalSubscribeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[44px] items-center gap-2 px-4 font-ui text-xs font-bold uppercase tracking-wider text-white"
+                style={{
+                  backgroundColor: "#002855",
+                  borderBottom: "3px solid #FFC72C",
+                }}
+              >
+                <CalendarPlus className="h-4 w-4" aria-hidden="true" />
+                <span>Link Google Calendar</span>
+              </a>
+
+              <button
+                type="button"
+                onClick={() => setShowAdvancedFeed((prev) => !prev)}
+                className="inline-flex min-h-[44px] items-center px-2 font-tech text-[11px] font-semibold uppercase underline"
+                style={{ color: "var(--text-muted)" }}
+              >
+                {showAdvancedFeed ? "Hide iCal URLs" : "Apple / Outlook iCal"}
+              </button>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <code
-              className="w-full sm:max-w-xs truncate border px-3 py-2 font-tech text-[11px]"
-              style={{
-                backgroundColor: "var(--bg-canvas)",
-                borderColor: "var(--border-rule)",
-              }}
+          {showAdvancedFeed && (
+            <div
+              className="grid gap-3 border-t pt-4 sm:grid-cols-2"
+              style={{ borderColor: "var(--border-rule)" }}
             >
-              {feedUrl}
-            </code>
-            <button
-              type="button"
-              onClick={handleCopyFeed}
-              className="inline-flex min-h-[44px] items-center gap-2 px-4 font-ui text-xs font-bold uppercase tracking-wider text-white"
-              style={{
-                backgroundColor: "#002855",
-                borderBottom: "3px solid #FFC72C",
-              }}
-            >
-              {copiedFeed ? (
-                <>
-                  <Check className="h-4 w-4" aria-hidden="true" />
-                  <span>Copied</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="h-4 w-4" aria-hidden="true" />
-                  <span>Copy Feed URL</span>
-                </>
-              )}
-            </button>
-          </div>
+              <div className="space-y-1.5">
+                <div className="font-tech text-[11px] font-bold uppercase tracking-wider">
+                  My RSVPs Only (.ics)
+                </div>
+                <div className="flex items-center gap-2">
+                  <code
+                    className="min-w-0 flex-1 truncate border px-2.5 py-2 font-tech text-[11px]"
+                    style={{
+                      backgroundColor: "var(--bg-canvas)",
+                      borderColor: "var(--border-rule)",
+                    }}
+                  >
+                    {rsvpsFeedUrl}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={() => handleCopyFeed(rsvpsFeedUrl)}
+                    className="inline-flex min-h-[38px] items-center gap-1.5 border px-3 font-tech text-xs font-semibold uppercase"
+                    style={{ borderColor: "var(--border-rule)" }}
+                  >
+                    {copiedFeed ? (
+                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    <span>Copy</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="font-tech text-[11px] font-bold uppercase tracking-wider">
+                  All Chapter Events (.ics)
+                </div>
+                <div className="flex items-center gap-2">
+                  <code
+                    className="min-w-0 flex-1 truncate border px-2.5 py-2 font-tech text-[11px]"
+                    style={{
+                      backgroundColor: "var(--bg-canvas)",
+                      borderColor: "var(--border-rule)",
+                    }}
+                  >
+                    {allEventsFeedUrl}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={() => handleCopyFeed(allEventsFeedUrl)}
+                    className="inline-flex min-h-[38px] items-center gap-1.5 border px-3 font-tech text-xs font-semibold uppercase"
+                    style={{ borderColor: "var(--border-rule)" }}
+                  >
+                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Copy</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
       {banner && (
         <div
           role="status"
-          className="flex items-center justify-between gap-4 border-l-4 px-4 py-3 text-sm"
+          className="flex flex-wrap items-center justify-between gap-4 border-l-4 px-4 py-3 text-sm"
           style={{
             backgroundColor: "var(--bg-surface)",
             borderColor: banner.ok
@@ -181,21 +296,38 @@ export function EventsCatalogClient({
               : "var(--brand-scarlet)",
           }}
         >
-          <div className="flex items-center gap-2">
-            {banner.ok ? (
-              <CheckCircle2
-                className="h-4 w-4 shrink-0"
-                style={{ color: "var(--status-approved)" }}
-                aria-hidden="true"
-              />
-            ) : (
-              <XCircle
-                className="h-4 w-4 shrink-0"
-                style={{ color: "var(--brand-scarlet)" }}
-                aria-hidden="true"
-              />
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-2">
+              {banner.ok ? (
+                <CheckCircle2
+                  className="h-4 w-4 shrink-0"
+                  style={{ color: "var(--status-approved)" }}
+                  aria-hidden="true"
+                />
+              ) : (
+                <XCircle
+                  className="h-4 w-4 shrink-0"
+                  style={{ color: "var(--brand-scarlet)" }}
+                  aria-hidden="true"
+                />
+              )}
+              <span>{banner.message}</span>
+            </div>
+            {banner.ok && banner.gcalUrl && (
+              <a
+                href={banner.gcalUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[34px] items-center gap-1.5 border px-2.5 font-tech text-xs font-bold uppercase"
+                style={{
+                  borderColor: "var(--brand-ieee-blue)",
+                  color: "var(--brand-ieee-blue)",
+                }}
+              >
+                <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Add to Google Calendar Now</span>
+              </a>
             )}
-            <span>{banner.message}</span>
           </div>
           <button
             type="button"

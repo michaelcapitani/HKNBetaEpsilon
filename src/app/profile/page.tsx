@@ -9,6 +9,7 @@ import {
 } from "@/lib/auth/policy";
 import type { ElecteeRequestRow } from "@/lib/members/types";
 import type { MemberResumeRow } from "@/lib/resumes/types";
+import { loadRecognitionForProfiles } from "@/lib/members/recognition";
 import { StatusLabel } from "@/components/ui/status-label";
 import { HairlineSection } from "@/components/ui/hairline-section";
 import { ProfileEditorForm } from "@/components/profile/profile-editor-form";
@@ -52,6 +53,14 @@ export default async function ProfilePage() {
       ownResume = data ?? null;
     }
   }
+
+  const recognitionMap = await loadRecognitionForProfiles([
+    { id: profile.id, full_name: profile.full_name, email: profile.email },
+  ]);
+  const recognition = recognitionMap.get(profile.id) ?? {
+    awards: [],
+    officerHistory: [],
+  };
 
   const activeFlags = [
     profile.can_create_events && "Create Events",
@@ -136,6 +145,94 @@ export default async function ProfilePage() {
       )}
 
       <div>
+        <HairlineSection
+          eyebrow="Chapter Recognition"
+          eyebrowTone="gold"
+          title="Awards & Officer History"
+        >
+          <div className="grid gap-6 sm:grid-cols-2">
+            <div
+              className="border p-5 space-y-3"
+              style={{
+                borderColor: "var(--border-rule)",
+                backgroundColor: "var(--bg-surface)",
+              }}
+            >
+              <div className="font-tech text-xs font-bold uppercase tracking-wider">
+                Awards Received ({recognition.awards.length})
+              </div>
+              {recognition.awards.length === 0 ? (
+                <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+                  No chapter awards recorded on your profile yet.
+                </p>
+              ) : (
+                <ul className="divide-y" style={{ borderColor: "var(--border-rule)" }}>
+                  {recognition.awards.map((award) => (
+                    <li key={award.id} className="py-2.5 first:pt-0 last:pb-0 space-y-0.5">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="font-ui text-sm font-bold">{award.title}</span>
+                        {award.term && (
+                          <span
+                            className="font-tech text-[11px] uppercase"
+                            style={{ color: "var(--brand-ieee-blue)" }}
+                          >
+                            {award.term}
+                          </span>
+                        )}
+                      </div>
+                      {award.description && (
+                        <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
+                          {award.description}
+                        </p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div
+              className="border p-5 space-y-3"
+              style={{
+                borderColor: "var(--border-rule)",
+                backgroundColor: "var(--bg-surface)",
+              }}
+            >
+              <div className="font-tech text-xs font-bold uppercase tracking-wider">
+                Officer &amp; Leadership History ({recognition.officerHistory.length})
+              </div>
+              {recognition.officerHistory.length === 0 ? (
+                <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+                  No officer or advisor positions recorded yet.
+                </p>
+              ) : (
+                <ul className="divide-y" style={{ borderColor: "var(--border-rule)" }}>
+                  {recognition.officerHistory.map((pos) => (
+                    <li key={pos.id} className="py-2.5 first:pt-0 last:pb-0 space-y-0.5">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="font-ui text-sm font-bold">{pos.role_title}</span>
+                        {pos.term && (
+                          <span
+                            className="font-tech text-[11px] uppercase"
+                            style={{ color: "var(--brand-ieee-blue)" }}
+                          >
+                            {pos.term}
+                          </span>
+                        )}
+                      </div>
+                      {pos.notes && (
+                        <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
+                          {pos.notes}
+                        </p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        </HairlineSection>
+
         <HairlineSection
           eyebrow="Directory Profile"
           eyebrowTone="blue"

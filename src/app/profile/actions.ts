@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient, getCurrentProfile } from "@/lib/supabase/server";
 import { sanitizeExternalUrl } from "@/lib/auth/policy";
+import { parseTutoringCourses } from "@/lib/events/tutoring";
 
 export interface ProfileActionResult {
   ok: boolean;
@@ -47,6 +48,9 @@ export async function updateOwnProfileAction(
     .filter((item) => item.length > 0)
     .slice(0, 12);
 
+  const rawTutoringCourses = String(formData.get("tutoring_courses") ?? "");
+  const tutoringCourses = parseTutoringCourses(rawTutoringCourses);
+
   const linkedinUrl = sanitizeExternalUrl(
     String(formData.get("linkedin_url") ?? "")
   );
@@ -79,6 +83,7 @@ export async function updateOwnProfileAction(
     initiation_term: initiationTerm,
     bio,
     interests,
+    tutoring_courses: tutoringCourses,
     linkedin_url: linkedinUrl,
     github_url: githubUrl,
     website_url: websiteUrl,
@@ -100,8 +105,11 @@ export async function updateOwnProfileAction(
   revalidatePath("/onboarding");
   revalidatePath("/progress");
   revalidatePath("/members");
+  revalidatePath("/tutoring");
+  revalidatePath("/leadership");
   revalidatePath("/admin/members");
   revalidatePath("/admin/progress");
+  revalidatePath("/admin/leadership");
 
   return {
     ok: true,
@@ -176,6 +184,9 @@ export async function uploadOwnAvatarAction(
   revalidatePath("/profile");
   revalidatePath("/onboarding");
   revalidatePath("/members");
+  revalidatePath("/tutoring");
+  revalidatePath("/leadership");
+  revalidatePath("/admin/leadership");
   return { ok: true, message: "Profile photo updated.", avatarUrl: publicUrl };
 }
 

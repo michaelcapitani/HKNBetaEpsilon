@@ -7,84 +7,171 @@ import type {
   ElectionNominationRow,
   ElectionPositionRow,
   ElectionRow,
+  PollOptionRow,
+  PollRow,
+  RawPollTallyRow,
   RawTallyRow,
   TallySummary,
 } from "@/lib/elections/types";
-import { summarizePositionTally } from "@/lib/elections/tally";
+import {
+  isProfileEligibleForPoll,
+  summarizePollTally,
+  summarizePositionTally,
+} from "@/lib/elections/tally";
 import { HairlineSection } from "@/components/ui/hairline-section";
+import { StatusLabel } from "@/components/ui/status-label";
 import { ElectionsBoardClient } from "@/components/elections/elections-board-client";
+import {
+  PollsBoardClient,
+  type PollViewItem,
+} from "@/components/elections/polls-board-client";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Officer Elections",
+  title: "Voting & Elections",
   robots: { index: false, follow: false },
 };
 
-export default async function ElectionsPage() {
+export default async function ElectionsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ election?: string }>;
+}) {
   const profile = await getCurrentProfile();
   if (!profile) {
     redirect("/login?next=/elections");
   }
 
-  if (!isHknMember(profile)) {
-    return (
-      <HairlineSection
-        eyebrow="HKN Members Only"
-        eyebrowTone="blue"
-        title="Chapter Officer Elections"
-      >
-        <p className="max-w-xl text-sm" style={{ color: "var(--text-secondary)" }}>
-          Officer nominations and secret ballot voting are restricted to signed-in
-          IEEE-HKN Beta Epsilon members.
-        </p>
-      </HairlineSection>
-    );
-  }
+  const [{ election: requestedElectionId }, supabase] = await Promise.all([
+    searchParams,
+    createServerSupabaseClient(),
+  ]);
 
-  const supabase = await createServerSupabaseClient();
-  let election: ElectionRow | null = null;
+  const memberIsHkn = isHknMember(profile);
+
+  let allElections: ElectionRow[] = [];
+  let selectedElection: ElectionRow | null = null;
   let positions: ElectionPositionRow[] = [];
   let nominations: ElectionNominationRow[] = [];
   let nomineeOptions: Array<{ id: string; full_name: string }> = [];
   let votedPositionIds: string[] = [];
   const closedTallies: Record<string, TallySummary> = {};
 
+  const openPollItems: PollViewItem[] = [];
+  const pastPollItems: PollViewItem[] = [];
+
   if (supabase) {
-    const { data: elections } = await supabase
-      .from("elections")
+    // Load visible polls for any authenticated user (RLS scopes all_umich vs HKN-only)
+    const { data: pollRows } = await supabase
+      .from("polls")
       .select("*")
       .neq("status", "draft")
-      .order("created_at", { ascending: false })
-      .limit(1);
+      .order("created_at", { ascending: false });
 
-    election = ((elections ?? [])[0] ?? null) as ElectionRow | null;
+    const polls = (pollRows ?? []) as PollRow[];
+    if (polls.length > 0) {
+      const pollIds = polls.map((p) => p.id);
+      const [{ data: optRows }, { data: receiptRows }] = await Promise.all([
+        supabase
+          .from("poll_options")
+          .select("*")
+          .in("poll_id", pollIds)
+          .order("sort_order", { ascending: true }),
+        supabase
+          .from("poll_voter_receipts")
+          .select("poll_id")
+          .eq("voter_profile_id", profile.id)
+          .in("poll_id", pollIds),
+      ]);
 
-    if (election) {
-      const [{ data: posRows }, { data: nomRows }, { data: dirRows }] =
-        await Promise.all([
-          supabase
-            .from("election_positions")
-            .select("*")
-            .eq("election_id", election.id)
-            .order("sort_order", { ascending: true }),
-          supabase
-            .from("election_nominations")
-            .select(
-              "id, election_id, position_id, nominee_profile_id, nominated_by_profile_id, status, statement, notified_at, responded_at"
-            )
-            .eq("election_id", election.id),
-          supabase.rpc("get_directory_members"),
-        ]);
+      const optionsByPoll = new Map<string, PollOptionRow[]>();
+      for (const opt of (optRows ?? []) as PollOptionRow[]) {
+        const list = optionsByPoll.get(opt.poll_id) ?? [];
+        list.push(opt);
+        optionsByPoll.set(opt.poll_id, list);
+      }
 
-      positions = (posRows ?? []) as ElectionPositionRow[];
-      nomineeOptions = ((dirRows ?? []) as Array<{ id: string; full_name: string }>).map(
-        (m) => ({ id: m.id, full_name: m.full_name })
+      const votedPollIds = new Set(
+        (receiptRows ?? []).map((r) => r.poll_id as string)
       );
 
-      const dirNameMap = new Map(nomineeOptions.map((m) => [m.id, m.full_name]));
-      nominations = ((nomRows ?? []) as Omit<ElectionNominationRow, "nominee">[]).map(
-        (n) => ({
+      await Promise.all(
+        polls.map(async (poll) => {
+          const options = optionsByPoll.get(poll.id) ?? [];
+          let tally = null;
+          if (poll.status === "closed" || poll.show_results_while_open) {
+            const { data: tallyRows } = await supabase.rpc("get_poll_tally", {
+              p_poll_id: poll.id,
+            });
+            tally = summarizePollTally(
+              (tallyRows ?? []) as RawPollTallyRow[],
+              options
+            );
+          }
+
+          const item: PollViewItem = {
+            poll,
+            options,
+            hasVoted: votedPollIds.has(poll.id),
+            isEligible: isProfileEligibleForPoll(profile, poll.eligibility),
+            tally,
+          };
+
+          if (poll.status === "open") {
+            openPollItems.push(item);
+          } else {
+            pastPollItems.push(item);
+          }
+        })
+      );
+    }
+
+    // Load officer elections for HKN members
+    if (memberIsHkn) {
+      const { data: elections } = await supabase
+        .from("elections")
+        .select("*")
+        .neq("status", "draft")
+        .order("created_at", { ascending: false });
+
+      allElections = (elections ?? []) as ElectionRow[];
+
+      const openElections = allElections.filter((e) => e.status !== "closed");
+      selectedElection =
+        allElections.find((e) => e.id === requestedElectionId) ??
+        openElections[0] ??
+        allElections[0] ??
+        null;
+
+      if (selectedElection) {
+        const [{ data: posRows }, { data: nomRows }, { data: dirRows }] =
+          await Promise.all([
+            supabase
+              .from("election_positions")
+              .select("*")
+              .eq("election_id", selectedElection.id)
+              .order("sort_order", { ascending: true }),
+            supabase
+              .from("election_nominations")
+              .select(
+                "id, election_id, position_id, nominee_profile_id, nominated_by_profile_id, status, statement, notified_at, responded_at"
+              )
+              .eq("election_id", selectedElection.id),
+            supabase.rpc("get_directory_members"),
+          ]);
+
+        positions = (posRows ?? []) as ElectionPositionRow[];
+        nomineeOptions = (
+          (dirRows ?? []) as Array<{ id: string; full_name: string }>
+        ).map((m) => ({ id: m.id, full_name: m.full_name }));
+
+        const dirNameMap = new Map(
+          nomineeOptions.map((m) => [m.id, m.full_name])
+        );
+        nominations = (
+          (nomRows ?? []) as Omit<ElectionNominationRow, "nominee">[]
+        ).map((n) => ({
           ...n,
           nominee: {
             id: n.nominee_profile_id,
@@ -92,87 +179,258 @@ export default async function ElectionsPage() {
             email: "",
             uniqname: null,
           },
-        })
-      );
+        }));
 
-      if (positions.length > 0) {
-        const closedPositions = positions.filter((p) => p.voting_status === "closed");
-        const [{ data: receipts }] = await Promise.all([
-          supabase
-            .from("election_voter_receipts")
-            .select("position_id")
-            .eq("voter_profile_id", profile.id)
-            .in(
-              "position_id",
-              positions.map((p) => p.id)
-            ),
-          ...closedPositions.map(async (p) => {
-            const { data: tallyRows } = await supabase.rpc("get_position_tally", {
-              p_position_id: p.id,
-            });
-            closedTallies[p.id] = summarizePositionTally(
-              (tallyRows ?? []) as RawTallyRow[]
-            );
-          }),
-        ]);
-        votedPositionIds = (receipts ?? []).map((r) => r.position_id as string);
+        if (positions.length > 0) {
+          const closedPositions = positions.filter(
+            (p) => p.voting_status === "closed"
+          );
+          const [{ data: receipts }] = await Promise.all([
+            supabase
+              .from("election_voter_receipts")
+              .select("position_id")
+              .eq("voter_profile_id", profile.id)
+              .in(
+                "position_id",
+                positions.map((p) => p.id)
+              ),
+            ...closedPositions.map(async (p) => {
+              const { data: tallyRows } = await supabase.rpc(
+                "get_position_tally",
+                {
+                  p_position_id: p.id,
+                }
+              );
+              closedTallies[p.id] = summarizePositionTally(
+                (tallyRows ?? []) as RawTallyRow[]
+              );
+            }),
+          ]);
+          votedPositionIds = (receipts ?? []).map(
+            (r) => r.position_id as string
+          );
+        }
       }
     }
   }
 
+  const openElections = allElections.filter((e) => e.status !== "closed");
+  const pastElections = allElections.filter((e) => e.status === "closed");
+
+  if (!memberIsHkn && openPollItems.length === 0 && pastPollItems.length === 0) {
+    return (
+      <HairlineSection
+        eyebrow="HKN Members Only"
+        eyebrowTone="blue"
+        title="Chapter Voting & Elections"
+      >
+        <p className="max-w-xl text-sm" style={{ color: "var(--text-secondary)" }}>
+          Officer nominations, chapter polls, and secret ballot voting are
+          restricted to signed-in IEEE-HKN Beta Epsilon members.
+        </p>
+      </HairlineSection>
+    );
+  }
+
+  const isViewingOpenElection =
+    selectedElection && selectedElection.status !== "closed";
+
   return (
     <div>
       <section className="bg-[#002855] text-white">
-        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 space-y-3">
-          <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
-            IEEE-HKN Beta Epsilon · Officer Elections
-          </div>
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="space-y-1">
-              <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
-                {election ? election.title : "Officer Elections"}
-              </h1>
-              <p className="max-w-2xl text-sm text-slate-200">
-                {election?.description ||
-                  "Nominate chapter leaders, accept or decline nominations, and cast strictly anonymous secret ballots."}
-              </p>
+        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 flex flex-wrap items-end justify-between gap-4">
+          <div className="space-y-2">
+            <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
+              Chapter Governance · Secret Ballot
             </div>
-            {canManageElections(profile) && (
-              <Link
-                href="/admin/elections"
-                className="inline-flex min-h-[44px] items-center border border-[#FFC72C] px-4 font-ui text-xs font-bold uppercase tracking-wider text-[#FFC72C] hover:bg-white/10"
-              >
-                Manage Elections →
-              </Link>
-            )}
+            <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
+              Voting &amp; Elections
+            </h1>
+            <p className="max-w-2xl text-sm text-slate-200">
+              Participate in open chapter polls, bylaws votes, and officer
+              elections, or review past results. All ballots are recorded
+              anonymously.
+            </p>
           </div>
+          {canManageElections(profile) && (
+            <Link
+              href="/admin/elections"
+              className="inline-flex min-h-[44px] items-center border border-[#FFC72C] px-4 font-ui text-xs font-bold uppercase tracking-wider text-[#FFC72C] hover:bg-white/10"
+            >
+              Manage Polls &amp; Elections →
+            </Link>
+          )}
         </div>
       </section>
 
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-        {election ? (
-          <ElectionsBoardClient
-            election={election}
-            positions={positions}
-            nominations={nominations}
-            nomineeOptions={nomineeOptions}
-            currentProfileId={profile.id}
-            votedPositionIds={votedPositionIds}
-            closedTallies={closedTallies}
-          />
-        ) : (
-          <div
-            className="border p-10 text-center space-y-3"
-            style={{ borderColor: "var(--border-rule)" }}
-          >
-            <h2 className="font-editorial text-2xl">No Active Election Cycle</h2>
-            <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
-              When nominations open for the next officer board, the slate and
-              ballot will appear here automatically.
-            </p>
+      {/* Current Open Votes & Elections */}
+      <HairlineSection
+        eyebrow="Active Ballots"
+        eyebrowTone="gold"
+        title="Current Open Votes & Elections"
+      >
+        <div className="space-y-10">
+          {openPollItems.length > 0 && (
+            <div className="space-y-4">
+              <div className="font-tech text-xs font-bold uppercase tracking-widest" style={{ color: "var(--brand-ieee-blue)" }}>
+                Open Chapter Polls ({openPollItems.length})
+              </div>
+              <PollsBoardClient items={openPollItems} />
+            </div>
+          )}
+
+          {openElections.length > 0 && selectedElection && isViewingOpenElection && (
+            <div className="space-y-4">
+              {openElections.length > 1 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  {openElections.map((el) => (
+                    <Link
+                      key={el.id}
+                      href={`/elections?election=${el.id}`}
+                      className="inline-flex min-h-[38px] items-center border px-3 font-tech text-xs font-semibold"
+                      style={{
+                        borderColor:
+                          selectedElection.id === el.id
+                            ? "var(--brand-gold)"
+                            : "var(--border-rule)",
+                        backgroundColor:
+                          selectedElection.id === el.id
+                            ? "#002855"
+                            : "var(--bg-canvas)",
+                        color:
+                          selectedElection.id === el.id
+                            ? "#FFFFFF"
+                            : "var(--text-primary)",
+                      }}
+                    >
+                      {el.title}
+                    </Link>
+                  ))}
+                </div>
+              )}
+
+              <ElectionsBoardClient
+                election={selectedElection}
+                positions={positions}
+                nominations={nominations}
+                nomineeOptions={nomineeOptions}
+                currentProfileId={profile.id}
+                votedPositionIds={votedPositionIds}
+                closedTallies={closedTallies}
+              />
+            </div>
+          )}
+
+          {openPollItems.length === 0 && openElections.length === 0 && (
+            <div
+              className="border p-6 text-sm"
+              style={{
+                borderColor: "var(--border-rule)",
+                color: "var(--text-secondary)",
+              }}
+            >
+              There are no open chapter votes or officer elections right now.
+            </div>
+          )}
+        </div>
+      </HairlineSection>
+
+      {/* Past Votes & Elections */}
+      {(pastPollItems.length > 0 || pastElections.length > 0) && (
+        <HairlineSection
+          eyebrow="Archive & Results"
+          eyebrowTone="blue"
+          title="Past Votes & Elections"
+        >
+          <div className="space-y-10">
+            {pastPollItems.length > 0 && (
+              <div className="space-y-4">
+                <div
+                  className="font-tech text-xs font-bold uppercase tracking-widest"
+                  style={{ color: "var(--text-muted)" }}
+                >
+                  Past Chapter Polls ({pastPollItems.length})
+                </div>
+                <PollsBoardClient items={pastPollItems} />
+              </div>
+            )}
+
+            {pastElections.length > 0 && (
+              <div className="space-y-4">
+                <div
+                  className="font-tech text-xs font-bold uppercase tracking-widest"
+                  style={{ color: "var(--text-muted)" }}
+                >
+                  Past Officer Elections ({pastElections.length})
+                </div>
+
+                <div
+                  className="divide-y border"
+                  style={{ borderColor: "var(--border-rule)" }}
+                >
+                  {pastElections.map((el) => {
+                    const isSelected = selectedElection?.id === el.id;
+                    return (
+                      <div
+                        key={el.id}
+                        className="flex flex-wrap items-center justify-between gap-3 p-4"
+                        style={{
+                          backgroundColor: isSelected
+                            ? "var(--bg-surface)"
+                            : "var(--bg-canvas)",
+                        }}
+                      >
+                        <div className="space-y-0.5">
+                          <div className="flex items-center gap-2">
+                            <span className="font-editorial text-lg">
+                              {el.title}
+                            </span>
+                            <StatusLabel tone="neutral" label="Closed" />
+                          </div>
+                          {el.description && (
+                            <p
+                              className="text-xs"
+                              style={{ color: "var(--text-secondary)" }}
+                            >
+                              {el.description}
+                            </p>
+                          )}
+                        </div>
+                        <Link
+                          href={`/elections?election=${el.id}`}
+                          className="inline-flex min-h-[40px] items-center border px-3 font-tech text-xs font-semibold uppercase"
+                          style={{
+                            borderColor: isSelected
+                              ? "var(--brand-gold)"
+                              : "var(--border-rule)",
+                            color: "var(--brand-ieee-blue)",
+                          }}
+                        >
+                          {isSelected ? "Viewing Results" : "View Results →"}
+                        </Link>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {selectedElection && selectedElection.status === "closed" && (
+                  <div className="pt-4">
+                    <ElectionsBoardClient
+                      election={selectedElection}
+                      positions={positions}
+                      nominations={nominations}
+                      nomineeOptions={nomineeOptions}
+                      currentProfileId={profile.id}
+                      votedPositionIds={votedPositionIds}
+                      closedTallies={closedTallies}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
           </div>
-        )}
-      </div>
+        </HairlineSection>
+      )}
     </div>
   );
 }

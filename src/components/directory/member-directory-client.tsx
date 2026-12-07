@@ -537,6 +537,94 @@ export function MemberDirectoryClient({
                 </div>
               )}
 
+              {selected.tutoring_courses &&
+                selected.tutoring_courses.length > 0 && (
+                  <div className="space-y-2">
+                    <div
+                      className="font-tech text-xs font-bold uppercase tracking-wider"
+                      style={{ color: "var(--text-muted)" }}
+                    >
+                      Classes Comfortable Tutoring
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {selected.tutoring_courses.map((course) => (
+                        <span
+                          key={course}
+                          className="border px-2 py-1 font-tech text-[11px] font-semibold"
+                          style={{
+                            borderColor: "var(--border-rule)",
+                            backgroundColor: "var(--bg-surface)",
+                            color: "var(--brand-ieee-blue)",
+                          }}
+                        >
+                          {course}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+              {selected.awards && selected.awards.length > 0 && (
+                <div className="space-y-2">
+                  <div
+                    className="font-tech text-xs font-bold uppercase tracking-wider"
+                    style={{ color: "var(--text-muted)" }}
+                  >
+                    Awards Received
+                  </div>
+                  <ul className="space-y-1.5">
+                    {selected.awards.map((award) => (
+                      <li
+                        key={award.id}
+                        className="border-l-2 pl-3 text-xs space-y-0.5"
+                        style={{ borderColor: "var(--brand-gold)" }}
+                      >
+                        <div className="font-semibold">
+                          {award.title}
+                          {award.term ? ` (${award.term})` : ""}
+                        </div>
+                        {award.description && (
+                          <div style={{ color: "var(--text-secondary)" }}>
+                            {award.description}
+                          </div>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {selected.officer_history &&
+                selected.officer_history.length > 0 && (
+                  <div className="space-y-2">
+                    <div
+                      className="font-tech text-xs font-bold uppercase tracking-wider"
+                      style={{ color: "var(--text-muted)" }}
+                    >
+                      Officer &amp; Leadership History
+                    </div>
+                    <ul className="space-y-1.5">
+                      {selected.officer_history.map((pos) => (
+                        <li
+                          key={pos.id}
+                          className="border-l-2 pl-3 text-xs space-y-0.5"
+                          style={{ borderColor: "var(--brand-ieee-blue)" }}
+                        >
+                          <div className="font-semibold">
+                            {pos.role_title}
+                            {pos.term ? ` · ${pos.term}` : ""}
+                          </div>
+                          {pos.notes && (
+                            <div style={{ color: "var(--text-secondary)" }}>
+                              {pos.notes}
+                            </div>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
               {/* Contact Section */}
               <div
                 className="space-y-3 border-t pt-5"

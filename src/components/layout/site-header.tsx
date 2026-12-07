@@ -25,7 +25,8 @@ interface SiteHeaderProps {
 }
 
 const DIRECT_LINKS = [
-  { href: "/services", label: "Services" },
+  { href: "/tutoring", label: "Tutoring" },
+  { href: "/db-cafe", label: "dB Cafe" },
   { href: "/requirements", label: "Requirements" },
   { href: "/events", label: "Events" },
 ];
@@ -354,13 +355,13 @@ export function SiteHeader({ profile }: SiteHeaderProps) {
                             className="font-ui text-xs font-bold uppercase tracking-wider"
                             style={{ color: "var(--text-primary)" }}
                           >
-                            Elections
+                            Voting &amp; Elections
                           </div>
                           <div
                             className="mt-0.5 text-xs font-normal"
                             style={{ color: "var(--text-muted)" }}
                           >
-                            Officer nominations &amp; secret ballots
+                            Chapter polls, bylaws votes &amp; officer elections
                           </div>
                         </Link>
                       </>
@@ -685,7 +686,7 @@ export function SiteHeader({ profile }: SiteHeaderProps) {
                       className="flex min-h-[48px] items-center justify-between px-4 sm:px-6"
                       style={{ borderColor: "var(--border-rule)" }}
                     >
-                      <span>Elections</span>
+                      <span>Voting &amp; Elections</span>
                       <span style={{ color: "var(--brand-ieee-blue)" }} aria-hidden="true">
                         →
                       </span>

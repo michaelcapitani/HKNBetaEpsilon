@@ -6,6 +6,10 @@ import { canManageElections } from "@/lib/auth/policy";
 import {
   STANDARD_OFFICER_SLATE,
   type ElectionStatus,
+  type PollEligibility,
+  type PollResultsVisibility,
+  type PollStatus,
+  type PollType,
   type PositionVotingStatus,
 } from "@/lib/elections/types";
 
@@ -173,5 +177,210 @@ export async function dropDownCandidateAction(
   return {
     ok: true,
     message: "Candidate dropped down onto the selected position ballot.",
+  };
+}
+
+export async function deleteElectionAction(
+  electionId: string
+): Promise<AdminElectionActionResult> {
+  const check = await assertElectionManager();
+  if (check.error || !check.supabase) {
+    return { ok: false, message: check.error ?? "Unauthorized." };
+  }
+
+  if (!electionId) {
+    return { ok: false, message: "Election ID is required." };
+  }
+
+  const { error } = await check.supabase
+    .from("elections")
+    .delete()
+    .eq("id", electionId);
+
+  if (error) {
+    return { ok: false, message: `Could not delete election: ${error.message}` };
+  }
+
+  revalidatePath("/admin/elections");
+  revalidatePath("/elections");
+  return {
+    ok: true,
+    message: "Election deleted permanently.",
+  };
+}
+
+export async function createPollAction(
+  formData: FormData
+): Promise<AdminElectionActionResult> {
+  const check = await assertElectionManager();
+  if (check.error || !check.supabase || !check.caller) {
+    return { ok: false, message: check.error ?? "Unauthorized." };
+  }
+
+  const title = String(formData.get("title") ?? "").trim();
+  const description = String(formData.get("description") ?? "").trim();
+  const pollType = (String(formData.get("poll_type") ?? "general").trim() ||
+    "general") as PollType;
+  const eligibility = (String(
+    formData.get("eligibility") ?? "active_members"
+  ).trim() || "active_members") as PollEligibility;
+  const resultsVisibility = (String(
+    formData.get("results_visibility") ?? "percentages_and_counts"
+  ).trim() || "percentages_and_counts") as PollResultsVisibility;
+  const initialStatus = (String(formData.get("status") ?? "open").trim() ||
+    "open") as PollStatus;
+  const allowAbstain =
+    formData.get("allow_abstain") === "on" ||
+    formData.get("allow_abstain") === "true";
+  const showResultsWhileOpen =
+    formData.get("show_results_while_open") === "on" ||
+    formData.get("show_results_while_open") === "true";
+
+  const rawOptions = String(formData.get("options_text") ?? "");
+  const options = rawOptions
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
+
+  if (!title) {
+    return { ok: false, message: "Poll title / question is required." };
+  }
+  if (options.length < 2) {
+    return {
+      ok: false,
+      message: "Enter at least 2 voting options (one per line).",
+    };
+  }
+
+  const now = new Date().toISOString();
+  const { data: created, error } = await check.supabase
+    .from("polls")
+    .insert({
+      title,
+      description,
+      poll_type: pollType,
+      status: initialStatus,
+      eligibility,
+      allow_abstain: allowAbstain,
+      results_visibility: resultsVisibility,
+      show_results_while_open: showResultsWhileOpen,
+      created_by: check.caller.id,
+      opened_at: initialStatus === "open" ? now : null,
+      closed_at: initialStatus === "closed" ? now : null,
+    })
+    .select("id")
+    .single();
+
+  if (error || !created) {
+    return { ok: false, message: `Could not create poll: ${error?.message}` };
+  }
+
+  const { error: optError } = await check.supabase.from("poll_options").insert(
+    options.map((label, idx) => ({
+      poll_id: created.id,
+      label,
+      sort_order: idx + 1,
+    }))
+  );
+
+  if (optError) {
+    await check.supabase.from("polls").delete().eq("id", created.id);
+    return {
+      ok: false,
+      message: `Could not save poll options: ${optError.message}`,
+    };
+  }
+
+  revalidatePath("/admin/elections");
+  revalidatePath("/elections");
+  return {
+    ok: true,
+    message: `Created poll "${title}" with ${options.length} options.`,
+  };
+}
+
+export async function updatePollStatusAction(
+  pollId: string,
+  status: PollStatus
+): Promise<AdminElectionActionResult> {
+  const check = await assertElectionManager();
+  if (check.error || !check.supabase) {
+    return { ok: false, message: check.error ?? "Unauthorized." };
+  }
+
+  const now = new Date().toISOString();
+  const patch: Record<string, unknown> = { status };
+  if (status === "open") patch.opened_at = now;
+  if (status === "closed") patch.closed_at = now;
+
+  const { error } = await check.supabase
+    .from("polls")
+    .update(patch)
+    .eq("id", pollId);
+
+  if (error) {
+    return { ok: false, message: `Could not update poll status: ${error.message}` };
+  }
+
+  revalidatePath("/admin/elections");
+  revalidatePath("/elections");
+  return {
+    ok: true,
+    message: `Poll status updated to ${status}.`,
+  };
+}
+
+export async function updatePollDisplayAction(
+  pollId: string,
+  resultsVisibility: PollResultsVisibility,
+  showResultsWhileOpen: boolean
+): Promise<AdminElectionActionResult> {
+  const check = await assertElectionManager();
+  if (check.error || !check.supabase) {
+    return { ok: false, message: check.error ?? "Unauthorized." };
+  }
+
+  const { error } = await check.supabase
+    .from("polls")
+    .update({
+      results_visibility: resultsVisibility,
+      show_results_while_open: showResultsWhileOpen,
+    })
+    .eq("id", pollId);
+
+  if (error) {
+    return { ok: false, message: `Could not update display settings: ${error.message}` };
+  }
+
+  revalidatePath("/admin/elections");
+  revalidatePath("/elections");
+  return {
+    ok: true,
+    message: "Poll results display settings updated.",
+  };
+}
+
+export async function deletePollAction(
+  pollId: string
+): Promise<AdminElectionActionResult> {
+  const check = await assertElectionManager();
+  if (check.error || !check.supabase) {
+    return { ok: false, message: check.error ?? "Unauthorized." };
+  }
+
+  const { error } = await check.supabase
+    .from("polls")
+    .delete()
+    .eq("id", pollId);
+
+  if (error) {
+    return { ok: false, message: `Could not delete poll: ${error.message}` };
+  }
+
+  revalidatePath("/admin/elections");
+  revalidatePath("/elections");
+  return {
+    ok: true,
+    message: "Poll deleted permanently.",
   };
 }

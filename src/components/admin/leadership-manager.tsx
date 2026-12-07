@@ -10,6 +10,7 @@ import {
   upsertLeadershipAction,
 } from "@/app/admin/actions";
 import { StatusLabel } from "@/components/ui/status-label";
+import { resolveLeadershipPhotoUrl } from "@/lib/cms/leadership-photos";
 import { LEADERSHIP_GROUP_META, sortLeadershipGroup } from "@/lib/cms/sorting";
 import type { LeadershipEntry, LeadershipGroup } from "@/lib/cms/types";
 import type { SemesterRow } from "@/lib/progress/types";
@@ -328,14 +329,17 @@ export function LeadershipManager({
 
         <div className="space-y-2">
           <span className="block font-tech text-xs font-bold uppercase">
-            Headshot URL or Upload
+            Headshot URL or Upload (Optional Override)
           </span>
+          <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+            Leave blank to automatically use this person&apos;s profile photo.
+          </p>
           <input
             type="url"
             disabled={!canEdit}
             value={form.photo_url}
             onChange={(e) => setForm({ ...form, photo_url: e.target.value })}
-            placeholder="https://..."
+            placeholder="https://... (leave blank for profile photo)"
             className="min-h-[44px] w-full border px-3 text-xs"
             style={{
               borderColor: "var(--border-input)",
@@ -454,30 +458,57 @@ export function LeadershipManager({
                   className="divide-y border"
                   style={{ borderColor: "var(--border-rule)" }}
                 >
-                  {items.map((entry, idx) => (
+                  {items.map((entry, idx) => {
+                    const resolvedPhoto = resolveLeadershipPhotoUrl(entry);
+                    const initials = entry.full_name
+                      .split(/\s+/)
+                      .filter(Boolean)
+                      .slice(0, 2)
+                      .map((part) => part[0]?.toUpperCase() ?? "")
+                      .join("");
+                    return (
                     <div
                       key={entry.id}
                       className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
                       style={{ borderColor: "var(--border-rule)" }}
                     >
-                      <div className="space-y-0.5 min-w-0">
-                        <div
-                          className="font-tech text-xs uppercase"
-                          style={{ color: "var(--brand-ieee-blue)" }}
-                        >
-                          {entry.role_title}
-                        </div>
-                        <div className="font-ui text-sm font-bold">
-                          {entry.full_name}
-                        </div>
-                        {entry.role_description && (
-                          <p
-                            className="text-xs truncate"
-                            style={{ color: "var(--text-secondary)" }}
+                      <div className="flex items-center gap-3 min-w-0">
+                        {resolvedPhoto ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={resolvedPhoto}
+                            alt={entry.full_name}
+                            referrerPolicy="no-referrer"
+                            className="h-10 w-10 shrink-0 border object-cover"
+                            style={{ borderColor: "var(--border-rule)" }}
+                          />
+                        ) : (
+                          <div
+                            aria-hidden="true"
+                            className="flex h-10 w-10 shrink-0 items-center justify-center bg-[#002855] font-tech text-xs font-bold text-[#FFC72C]"
                           >
-                            {entry.role_description}
-                          </p>
+                            {initials}
+                          </div>
                         )}
+                        <div className="space-y-0.5 min-w-0">
+                          <div
+                            className="font-tech text-xs uppercase"
+                            style={{ color: "var(--brand-ieee-blue)" }}
+                          >
+                            {entry.role_title}
+                          </div>
+                          <div className="font-ui text-sm font-bold">
+                            {entry.full_name}
+                          </div>
+                          {entry.role_description && (
+                            <p
+                              className="text-xs truncate"
+                              style={{ color: "var(--text-secondary)" }}
+                            >
+                              {entry.role_description}
+                            </p>
+                          )}
+                        </div>
                       </div>
 
                       <div className="flex items-center gap-1.5 shrink-0">
@@ -530,7 +561,8 @@ export function LeadershipManager({
                         )}
                       </div>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>

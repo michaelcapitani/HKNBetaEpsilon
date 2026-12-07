@@ -217,7 +217,7 @@ export const DEFAULT_SITE_CONTENT: Record<string, SiteContentEntry> = {
     section_group: "requirements",
     eyebrow: "Step 02 · Electing",
     body_md:
-      "Invited candidates complete one semester of service, community, and professional engagement to be initiated as lifelong members of **IEEE-HKN**.\n\nIn addition to the semester credit targets below, electees complete:\n- Electee Information Session & Officer Interview\n- One-time national IEEE-HKN & chapter initiation dues\n- Formal Induction & Initiation Ceremony",
+      "- **Lifelong Membership & Dues:** One-time initiation payment of $140 covers national IEEE-HKN and chapter fees—you will never be asked to pay dues again. *(If dues pose a financial burden, please reach out to an officer; we are happy to work with you.)*\n- **Flexible Makeup Policy:** We understand engineering schedules can be demanding—if you have a class or exam conflict, reach out to an officer early in the semester for makeup options.",
   },
   req_active: {
     slug: "req_active",
@@ -225,7 +225,7 @@ export const DEFAULT_SITE_CONTENT: Record<string, SiteContentEntry> = {
     section_group: "requirements",
     eyebrow: "Step 03 · Active Standing",
     body_md:
-      "Initiated members maintain **Active Member** status each semester to vote in officer elections, hold leadership positions, and qualify for active-member recognition.\n\nActive requirements balance light service commitment with mentoring the incoming electee class.",
+      "- **Lifelong Membership:** Once inducted, you are a lifelong member of IEEE-HKN with zero recurring dues.\n- **Active vs. Inactive Standing:** Active standing grants eligibility to vote in chapter polls and officer elections and to hold officer positions. All initiated members are always welcome at chapter events regardless of standing.",
   },
   companies_overview: {
     slug: "companies_overview",

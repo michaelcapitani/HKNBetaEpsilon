@@ -43,6 +43,7 @@ export default async function EventsPage() {
           events={events}
           isSignedIn={Boolean(profile)}
           calendarFeedToken={calendarFeedToken}
+          gcalAutoSync={Boolean(profile?.gcal_auto_sync)}
           canCreate={canCreateEvents(profile)}
         />
       </div>

@@ -394,3 +394,134 @@ export async function reviewElecteeRequestAction(
         : "Electee request rejected.",
   };
 }
+
+export async function addMemberAwardAction(
+  formData: FormData
+): Promise<MemberActionResult> {
+  const caller = await getCurrentProfile();
+  if (!caller || !canManageMembers(caller)) {
+    return { ok: false, message: "Member management permission required." };
+  }
+
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return { ok: false, message: "Supabase is not configured." };
+
+  const profileId = String(formData.get("profile_id") ?? "").trim();
+  const title = String(formData.get("title") ?? "").trim();
+  const term = String(formData.get("term") ?? "").trim();
+  const description = String(formData.get("description") ?? "").trim();
+
+  if (!profileId || !title) {
+    return { ok: false, message: "Select a member and enter an award title." };
+  }
+
+  const { error } = await supabase.from("member_awards").insert({
+    profile_id: profileId,
+    title,
+    term,
+    description,
+    awarded_by: caller.id,
+  });
+
+  if (error) {
+    return { ok: false, message: `Could not add award: ${error.message}` };
+  }
+
+  revalidatePath("/admin/members");
+  revalidatePath("/members");
+  revalidatePath("/profile");
+  return { ok: true, message: `Recorded award "${title}".` };
+}
+
+export async function deleteMemberAwardAction(
+  awardId: string
+): Promise<MemberActionResult> {
+  const caller = await getCurrentProfile();
+  if (!caller || !canManageMembers(caller)) {
+    return { ok: false, message: "Member management permission required." };
+  }
+
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return { ok: false, message: "Supabase is not configured." };
+
+  const { error } = await supabase
+    .from("member_awards")
+    .delete()
+    .eq("id", awardId);
+
+  if (error) {
+    return { ok: false, message: `Delete failed: ${error.message}` };
+  }
+
+  revalidatePath("/admin/members");
+  revalidatePath("/members");
+  revalidatePath("/profile");
+  return { ok: true, message: "Award removed." };
+}
+
+export async function addMemberOfficerHistoryAction(
+  formData: FormData
+): Promise<MemberActionResult> {
+  const caller = await getCurrentProfile();
+  if (!caller || !canManageMembers(caller)) {
+    return { ok: false, message: "Member management permission required." };
+  }
+
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return { ok: false, message: "Supabase is not configured." };
+
+  const profileId = String(formData.get("profile_id") ?? "").trim();
+  const roleTitle = String(formData.get("role_title") ?? "").trim();
+  const term = String(formData.get("term") ?? "").trim();
+  const notes = String(formData.get("notes") ?? "").trim();
+
+  if (!profileId || !roleTitle) {
+    return { ok: false, message: "Select a member and enter a role title." };
+  }
+
+  const { error } = await supabase.from("member_officer_history").insert({
+    profile_id: profileId,
+    role_title: roleTitle,
+    term,
+    notes,
+    created_by: caller.id,
+  });
+
+  if (error) {
+    return {
+      ok: false,
+      message: `Could not record officer history: ${error.message}`,
+    };
+  }
+
+  revalidatePath("/admin/members");
+  revalidatePath("/members");
+  revalidatePath("/profile");
+  return { ok: true, message: `Recorded officer position "${roleTitle}".` };
+}
+
+export async function deleteMemberOfficerHistoryAction(
+  historyId: string
+): Promise<MemberActionResult> {
+  const caller = await getCurrentProfile();
+  if (!caller || !canManageMembers(caller)) {
+    return { ok: false, message: "Member management permission required." };
+  }
+
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return { ok: false, message: "Supabase is not configured." };
+
+  const { error } = await supabase
+    .from("member_officer_history")
+    .delete()
+    .eq("id", historyId);
+
+  if (error) {
+    return { ok: false, message: `Delete failed: ${error.message}` };
+  }
+
+  revalidatePath("/admin/members");
+  revalidatePath("/members");
+  revalidatePath("/profile");
+  return { ok: true, message: "Officer history entry removed." };
+}

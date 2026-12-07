@@ -14,6 +14,9 @@ export interface DirectoryMember {
   initiation_term: string | null;
   bio: string | null;
   interests: string[];
+  tutoring_courses?: string[];
+  awards?: Array<{ id: string; title: string; term: string; description: string }>;
+  officer_history?: Array<{ id: string; role_title: string; term: string; notes: string }>;
   open_to_contact: boolean;
   email: string | null;
   uniqname: string | null;

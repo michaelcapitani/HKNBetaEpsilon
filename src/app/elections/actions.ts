@@ -199,3 +199,40 @@ export async function castSecretBallotAction(
     message: "Secret ballot recorded anonymously. Thank you for voting!",
   };
 }
+
+export async function castPollBallotAction(
+  formData: FormData
+): Promise<ElectionActionResult> {
+  const caller = await getCurrentProfile();
+  if (!caller) {
+    return { ok: false, message: "Sign in required to vote." };
+  }
+
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return { ok: false, message: "Supabase is not configured." };
+
+  const pollId = String(formData.get("poll_id") ?? "").trim();
+  const choice = String(formData.get("choice") ?? "").trim();
+
+  if (!pollId || !choice) {
+    return { ok: false, message: "Select an option before submitting your vote." };
+  }
+
+  const isAbstain = choice === "__abstain__";
+  const { error } = await supabase.rpc("cast_poll_ballot", {
+    p_poll_id: pollId,
+    p_option_id: isAbstain ? null : choice,
+    p_abstain: isAbstain,
+  });
+
+  if (error) {
+    return { ok: false, message: error.message };
+  }
+
+  revalidatePath("/elections");
+  revalidatePath("/admin/elections");
+  return {
+    ok: true,
+    message: "Your anonymous vote has been recorded. Thank you for participating!",
+  };
+}

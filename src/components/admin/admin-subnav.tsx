@@ -54,8 +54,8 @@ const ADMIN_GROUPS: AdminNavGroup[] = [
       },
       {
         href: "/admin/elections",
-        label: "Elections",
-        description: "Nominations, secret ballots & tallies",
+        label: "Voting & Elections",
+        description: "Chapter polls, bylaws votes, nominations & ballots",
       },
     ],
   },
@@ -82,6 +82,11 @@ const ADMIN_GROUPS: AdminNavGroup[] = [
         href: "/admin/sponsors",
         label: "Sponsors",
         description: "Corporate sponsor tiers, logos & wall",
+      },
+      {
+        href: "/admin/db-cafe",
+        label: "dB Cafe",
+        description: "Cafe hours, menu items, prices & stock",
       },
     ],
   },

@@ -36,15 +36,24 @@ export default async function ActiveMemberRequirementsPage() {
 
       <RequirementsSubnav activePath="/requirements/active-member" />
 
-      <HairlineSection
-        eyebrow="Overview"
-        eyebrowTone="blue"
-        title="Maintaining Active Standing"
-      >
-        <div className="max-w-3xl">
-          <MarkdownContent source={doc?.body_md || ""} />
+      {doc?.body_md?.trim() && (
+        <div className="mx-auto max-w-6xl px-4 pt-8 sm:px-6 lg:px-8">
+          <div
+            className="border-l-4 p-4 sm:p-5 space-y-2"
+            style={{
+              backgroundColor: "var(--bg-surface)",
+              borderColor: "var(--brand-ieee-blue)",
+            }}
+          >
+            <div className="font-tech text-xs font-bold uppercase tracking-wider">
+              Good To Know
+            </div>
+            <div className="max-w-3xl text-sm">
+              <MarkdownContent source={doc.body_md} />
+            </div>
+          </div>
         </div>
-      </HairlineSection>
+      )}
 
       <HairlineSection
         eyebrow={`${semester.name} Targets`}

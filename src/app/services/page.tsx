@@ -49,11 +49,11 @@ export default async function ServicesPage() {
         title={tutoring?.title || "EECS Peer Tutoring & Exam Reviews"}
         action={
           <Link
-            href="/events"
+            href="/tutoring"
             className="inline-flex min-h-[44px] items-center font-tech text-xs font-semibold uppercase tracking-wider hover:underline"
             style={{ color: "var(--brand-ieee-blue)" }}
           >
-            Upcoming Review Sessions →
+            View Tutoring Schedule &amp; Tutors →
           </Link>
         }
       >
@@ -67,6 +67,15 @@ export default async function ServicesPage() {
         eyebrow={dbCafe?.eyebrow || "North Campus Lounge"}
         eyebrowTone="gold"
         title={dbCafe?.title || "The dB Cafe"}
+        action={
+          <Link
+            href="/db-cafe"
+            className="inline-flex min-h-[44px] items-center font-tech text-xs font-semibold uppercase tracking-wider hover:underline"
+            style={{ color: "var(--brand-ieee-blue)" }}
+          >
+            View Hours &amp; Menu →
+          </Link>
+        }
       >
         <div className="max-w-3xl">
           <MarkdownContent source={dbCafe?.body_md || ""} />

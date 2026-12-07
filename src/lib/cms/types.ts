@@ -49,6 +49,7 @@ export interface LeadershipEntry {
   role_description: string;
   email: string | null;
   photo_url: string | null;
+  profile_avatar_url?: string | null;
   semester_id: string | null;
   sort_order: number;
   is_active: boolean;

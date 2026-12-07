@@ -10,6 +10,11 @@ import type { ElecteeRequestRow } from "@/lib/members/types";
 import { HairlineSection } from "@/components/ui/hairline-section";
 import { AdminSubnav } from "@/components/admin/admin-subnav";
 import { MembersConsole } from "@/components/admin/members-console";
+import {
+  MemberRecognitionManager,
+  type AdminAwardRow,
+  type AdminOfficerHistoryRow,
+} from "@/components/admin/member-recognition-manager";
 
 export const dynamic = "force-dynamic";
 
@@ -39,9 +44,16 @@ export default async function AdminMembersPage() {
   const supabase = await createServerSupabaseClient();
   let profiles: UserProfile[] = [];
   let electeeRequests: ElecteeRequestRow[] = [];
+  let memberAwards: AdminAwardRow[] = [];
+  let memberOfficerHistory: AdminOfficerHistoryRow[] = [];
 
   if (supabase) {
-    const [{ data: profileRows }, { data: requestRows }] = await Promise.all([
+    const [
+      { data: profileRows },
+      { data: requestRows },
+      { data: awardRows },
+      { data: historyRows },
+    ] = await Promise.all([
       supabase
         .from("profiles")
         .select(
@@ -54,10 +66,20 @@ export default async function AdminMembersPage() {
         .from("electee_requests")
         .select("*")
         .order("created_at", { ascending: false }),
+      supabase
+        .from("member_awards")
+        .select("id, profile_id, title, term, description")
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("member_officer_history")
+        .select("id, profile_id, role_title, term, notes")
+        .order("created_at", { ascending: false }),
     ]);
 
     profiles = (profileRows ?? []) as UserProfile[];
     electeeRequests = (requestRows ?? []) as ElecteeRequestRow[];
+    memberAwards = (awardRows ?? []) as AdminAwardRow[];
+    memberOfficerHistory = (historyRows ?? []) as AdminOfficerHistoryRow[];
   }
 
   return (
@@ -88,6 +110,19 @@ export default async function AdminMembersPage() {
           canEditAdminFlags={canManageAdminFlags(profile)}
         />
       </div>
+
+      <HairlineSection
+        eyebrow="Profile Recognition"
+        eyebrowTone="gold"
+        title="Member Awards & Officer History"
+      >
+        <MemberRecognitionManager
+          profiles={profiles}
+          awards={memberAwards}
+          officerHistory={memberOfficerHistory}
+          canEdit={canManageMembers(profile)}
+        />
+      </HairlineSection>
     </div>
   );
 }

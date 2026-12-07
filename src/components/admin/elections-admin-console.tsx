@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { ArrowDownRight, CheckCircle2, Vote, XCircle } from "lucide-react";
+import Link from "next/link";
+import { ArrowDownRight, CheckCircle2, Trash2, Vote, XCircle } from "lucide-react";
 import type {
   ElectionNominationRow,
   ElectionPositionRow,
@@ -12,6 +13,7 @@ import type {
 import { StatusLabel } from "@/components/ui/status-label";
 import {
   createElectionAction,
+  deleteElectionAction,
   dropDownCandidateAction,
   updateElectionStatusAction,
   updatePositionVotingAction,
@@ -61,6 +63,17 @@ export function ElectionsAdminConsole({
   function handlePhaseChange(electionId: string, status: ElectionStatus) {
     startTransition(async () => {
       const res = await updateElectionStatusAction(electionId, status);
+      setBanner(res);
+    });
+  }
+
+  function handleDeleteElection(election: ElectionRow) {
+    const confirmed = window.confirm(
+      `Permanently delete election "${election.title}" and all its positions, nominations, and ballots? This cannot be undone.`
+    );
+    if (!confirmed) return;
+    startTransition(async () => {
+      const res = await deleteElectionAction(election.id);
       setBanner(res);
     });
   }
@@ -197,6 +210,38 @@ export function ElectionsAdminConsole({
         </div>
       </form>
 
+      {/* Switch between elections if more than one exists */}
+      {elections.length > 1 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span
+            className="font-tech text-xs font-bold uppercase tracking-wider"
+            style={{ color: "var(--text-muted)" }}
+          >
+            Select Election:
+          </span>
+          {elections.map((el) => {
+            const isSelected = activeElection?.id === el.id;
+            return (
+              <Link
+                key={el.id}
+                href={`/admin/elections?election=${el.id}`}
+                className="inline-flex min-h-[38px] items-center gap-1.5 border px-3 font-tech text-xs font-semibold"
+                style={{
+                  borderColor: isSelected
+                    ? "var(--brand-gold)"
+                    : "var(--border-rule)",
+                  backgroundColor: isSelected ? "#002855" : "var(--bg-canvas)",
+                  color: isSelected ? "#FFFFFF" : "var(--text-primary)",
+                }}
+              >
+                <span>{el.title}</span>
+                <span className="opacity-75">({el.status.replace("_", " ")})</span>
+              </Link>
+            );
+          })}
+        </div>
+      )}
+
       {/* Active Election Control Panel */}
       {activeElection && (
         <section className="space-y-6">
@@ -209,14 +254,14 @@ export function ElectionsAdminConsole({
                 className="font-tech text-xs font-bold uppercase tracking-widest"
                 style={{ color: "var(--brand-ieee-blue)" }}
               >
-                Managing Active Election
+                Managing Election
               </div>
               <h2 className="font-editorial text-2xl sm:text-3xl">
                 {activeElection.title}
               </h2>
             </div>
 
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {PHASES.map((phase) => {
                 const isCurrent = activeElection.status === phase.key;
                 return (
@@ -240,6 +285,19 @@ export function ElectionsAdminConsole({
                   </button>
                 );
               })}
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={() => handleDeleteElection(activeElection)}
+                className="inline-flex min-h-[44px] items-center gap-1.5 border px-3 font-ui text-xs font-bold uppercase tracking-wider"
+                style={{
+                  borderColor: "var(--brand-scarlet)",
+                  color: "var(--brand-scarlet)",
+                }}
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Delete</span>
+              </button>
             </div>
           </div>
 

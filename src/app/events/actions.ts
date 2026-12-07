@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient, getCurrentProfile } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/supabase/admin";
-import { formatShiftTimeRange } from "@/lib/events/calendar";
+import { buildGoogleCalendarUrl, formatShiftTimeRange } from "@/lib/events/calendar";
 import { sendEmail } from "@/lib/email/mailer";
 import {
   buildRsvpConfirmationEmail,
@@ -13,6 +13,7 @@ import {
 export interface EventActionResult {
   ok: boolean;
   message: string;
+  gcalUrl?: string;
 }
 
 export async function rsvpShiftAction(
@@ -46,10 +47,23 @@ export async function rsvpShiftAction(
     .eq("id", shiftId)
     .maybeSingle();
 
+  let gcalUrl: string | undefined;
   if (shiftRow?.events) {
     const evt = Array.isArray(shiftRow.events)
       ? shiftRow.events[0]
       : shiftRow.events;
+    const shiftSuffix =
+      shiftRow.label && shiftRow.label !== "Main Session"
+        ? ` · ${shiftRow.label}`
+        : "";
+    gcalUrl = buildGoogleCalendarUrl({
+      uid: shiftId,
+      title: `${evt.title}${shiftSuffix}`,
+      location: evt.location,
+      description: "IEEE-HKN Beta Epsilon Event RSVP",
+      startTime: shiftRow.start_time,
+      endTime: shiftRow.end_time,
+    });
     const mail = buildRsvpConfirmationEmail({
       memberName: profile.full_name || profile.uniqname || "Member",
       eventTitle: evt.title,
@@ -63,6 +77,7 @@ export async function rsvpShiftAction(
   }
 
   revalidatePath("/events");
+  revalidatePath("/tutoring");
   if (eventId) revalidatePath(`/events/${eventId}`);
 
   return {
@@ -71,6 +86,7 @@ export async function rsvpShiftAction(
       status === "waitlisted"
         ? "Shift is currently full — you have been added to the waitlist."
         : "RSVP confirmed! You are registered for this shift.",
+    gcalUrl,
   };
 }
 
@@ -147,6 +163,7 @@ export async function cancelShiftRsvpAction(
   }
 
   revalidatePath("/events");
+  revalidatePath("/tutoring");
   if (eventId) revalidatePath(`/events/${eventId}`);
   revalidatePath("/progress");
   revalidatePath("/admin/progress");
@@ -154,6 +171,38 @@ export async function cancelShiftRsvpAction(
     ok: true,
     message:
       "RSVP cancelled. If a waitlist existed, the next member was automatically promoted and notified.",
+  };
+}
+
+export async function toggleGcalAutoSyncAction(
+  enabled: boolean
+): Promise<EventActionResult> {
+  const profile = await getCurrentProfile();
+  if (!profile) {
+    return { ok: false, message: "Sign in required." };
+  }
+
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) {
+    return { ok: false, message: "Supabase is not configured." };
+  }
+
+  const { error } = await supabase
+    .from("profiles")
+    .update({ gcal_auto_sync: enabled })
+    .eq("id", profile.id);
+
+  if (error) {
+    return { ok: false, message: `Could not update setting: ${error.message}` };
+  }
+
+  revalidatePath("/events");
+  revalidatePath("/profile");
+  return {
+    ok: true,
+    message: enabled
+      ? "Google Calendar RSVP auto-sync enabled! Subscribe once below so every event you sign up for appears automatically."
+      : "Google Calendar RSVP auto-sync paused.",
   };
 }
 

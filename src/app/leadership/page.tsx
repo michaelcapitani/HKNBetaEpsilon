@@ -11,6 +11,7 @@ import {
   sortLeadershipGroup,
   type LeadershipSubgroup,
 } from "@/lib/cms/sorting";
+import { resolveLeadershipPhotoUrl } from "@/lib/cms/leadership-photos";
 import type { LeadershipEntry } from "@/lib/cms/types";
 
 export const dynamic = "force-dynamic";
@@ -56,6 +57,7 @@ function LeadershipCard({
   suppressEmail?: string | null;
 }) {
   const entryEmail = entry.email?.trim() || null;
+  const photoUrl = resolveLeadershipPhotoUrl(entry);
   const showCardEmail =
     Boolean(entryEmail) &&
     (!suppressEmail ||
@@ -72,11 +74,12 @@ function LeadershipCard({
     >
       <div className="space-y-4">
         <div className="flex items-center gap-4">
-          {entry.photo_url ? (
+          {photoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={entry.photo_url}
+              src={photoUrl}
               alt={entry.full_name}
+              referrerPolicy="no-referrer"
               className="h-14 w-14 shrink-0 border object-cover"
               style={{ borderColor: "var(--border-rule)" }}
             />

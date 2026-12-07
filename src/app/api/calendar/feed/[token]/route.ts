@@ -8,11 +8,15 @@ const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ token: string }> }
 ) {
   const { token: rawToken } = await context.params;
   const token = rawToken.replace(/\.ics$/i, "");
+  const url = new URL(request.url);
+  const rsvpsOnly =
+    url.searchParams.get("rsvps_only") === "1" ||
+    url.searchParams.get("rsvps_only") === "true";
 
   if (!UUID_REGEX.test(token)) {
     return NextResponse.json({ error: "Invalid calendar token" }, { status: 400 });
@@ -34,7 +38,7 @@ export async function GET(
     );
   }
 
-  const rows = (data ?? []) as Array<{
+  const allRows = (data ?? []) as Array<{
     shift_id: string;
     title: string;
     shift_label: string;
@@ -44,6 +48,12 @@ export async function GET(
     end_time: string;
     rsvp_status: string | null;
   }>;
+
+  const rows = rsvpsOnly
+    ? allRows.filter(
+        (r) => r.rsvp_status === "registered" || r.rsvp_status === "waitlisted"
+      )
+    : allRows;
 
   const ics = buildIcsCalendar(
     rows.map((row) => {
@@ -66,7 +76,9 @@ export async function GET(
         endTime: row.end_time,
       };
     }),
-    "IEEE-HKN Beta Epsilon · My Chapter Schedule"
+    rsvpsOnly
+      ? "IEEE-HKN Beta Epsilon · My RSVPs"
+      : "IEEE-HKN Beta Epsilon · My Chapter Schedule"
   );
 
   return new NextResponse(ics, {

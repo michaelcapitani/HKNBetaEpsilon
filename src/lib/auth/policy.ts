@@ -54,6 +54,8 @@ export interface UserProfile {
   initiation_term?: string | null;
   bio?: string | null;
   interests?: string[] | null;
+  tutoring_courses?: string[] | null;
+  gcal_auto_sync?: boolean;
   linkedin_url?: string | null;
   github_url?: string | null;
   website_url?: string | null;

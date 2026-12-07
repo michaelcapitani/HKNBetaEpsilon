@@ -1,0 +1,228 @@
+import Link from "next/link";
+import { Clock, Coffee } from "lucide-react";
+import { HairlineSection } from "@/components/ui/hairline-section";
+import { MarkdownContent } from "@/components/ui/markdown-content";
+import { StatusLabel } from "@/components/ui/status-label";
+import { getSiteContentMap } from "@/lib/cms/queries";
+import {
+  DB_CAFE_CATEGORIES,
+  formatPriceCents,
+  getDbCafeHours,
+  getDbCafeMenuItems,
+  type DbCafeMenuItemRow,
+} from "@/lib/cms/db-cafe";
+import { getCurrentProfile } from "@/lib/supabase/server";
+import { canEditSiteContent } from "@/lib/auth/policy";
+
+export const dynamic = "force-dynamic";
+
+export const metadata = {
+  title: "The dB Cafe",
+  description:
+    "Hours and current menu with student-friendly prices at the IEEE-HKN Beta Epsilon dB Cafe in the EECS Building on North Campus.",
+  alternates: { canonical: "/db-cafe" },
+};
+
+export default async function DbCafePage() {
+  const [content, hours, menuItems, profile] = await Promise.all([
+    getSiteContentMap(["services_db_cafe"]),
+    getDbCafeHours(false),
+    getDbCafeMenuItems(false),
+    getCurrentProfile(),
+  ]);
+
+  const doc = content.services_db_cafe;
+  const canEdit = canEditSiteContent(profile);
+
+  const groupedMenu = new Map<string, DbCafeMenuItemRow[]>();
+  for (const item of menuItems) {
+    const cat = item.category || "Other";
+    const list = groupedMenu.get(cat) ?? [];
+    list.push(item);
+    groupedMenu.set(cat, list);
+  }
+
+  const orderedCategories = Array.from(groupedMenu.keys()).sort((a, b) => {
+    const ia = DB_CAFE_CATEGORIES.indexOf(a);
+    const ib = DB_CAFE_CATEGORIES.indexOf(b);
+    if (ia === -1 && ib === -1) return a.localeCompare(b);
+    if (ia === -1) return 1;
+    if (ib === -1) return -1;
+    return ia - ib;
+  });
+
+  return (
+    <div>
+      <section className="bg-[#002855] text-white">
+        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8 flex flex-wrap items-end justify-between gap-6">
+          <div className="space-y-3 max-w-2xl">
+            <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
+              Student Services · North Campus Lounge
+            </div>
+            <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
+              The dB Cafe
+            </h1>
+            <p className="text-sm sm:text-base text-slate-200 leading-relaxed">
+              Student-run coffee, tea, snacks, and quick meals in the EECS
+              Building. All proceeds fund IEEE-HKN Beta Epsilon peer tutoring,
+              outreach, and student services.
+            </p>
+          </div>
+
+          {canEdit && (
+            <Link
+              href="/admin/db-cafe"
+              className="inline-flex min-h-[44px] items-center border border-[#FFC72C] px-4 font-ui text-xs font-bold uppercase tracking-wider text-[#FFC72C] hover:bg-white/10"
+            >
+              Edit Hours &amp; Menu →
+            </Link>
+          )}
+        </div>
+      </section>
+
+      {/* Hours Section */}
+      <HairlineSection
+        eyebrow="When We're Open"
+        eyebrowTone="gold"
+        title="dB Cafe Hours"
+      >
+        {hours.length === 0 ? (
+          <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
+            Current semester hours have not been posted yet.
+          </p>
+        ) : (
+          <div
+            className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+          >
+            {hours.map((row) => {
+              const isClosed = /^closed$/i.test(row.hours_text.trim());
+              return (
+                <div
+                  key={row.id}
+                  className="border p-5 space-y-2"
+                  style={{
+                    borderColor: "var(--border-rule)",
+                    backgroundColor: "var(--bg-canvas)",
+                    borderTop: isClosed
+                      ? "3px solid var(--border-rule)"
+                      : "3px solid #FFC72C",
+                  }}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className="font-tech text-xs font-bold uppercase tracking-wider"
+                      style={{ color: "var(--brand-ieee-blue)" }}
+                    >
+                      {row.day_label}
+                    </span>
+                    <Clock
+                      className="h-4 w-4 shrink-0"
+                      style={{ color: "var(--text-muted)" }}
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <div className="font-editorial text-2xl">{row.hours_text}</div>
+                  {row.notes && (
+                    <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
+                      {row.notes}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </HairlineSection>
+
+      {/* Menu Section */}
+      <HairlineSection
+        eyebrow="Current Pricing"
+        eyebrowTone="blue"
+        title="Menu & Prices"
+      >
+        {orderedCategories.length === 0 ? (
+          <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
+            Menu items are being updated — stop by the EECS Building counter!
+          </p>
+        ) : (
+          <div className="space-y-8">
+            {orderedCategories.map((category) => {
+              const items = groupedMenu.get(category) ?? [];
+              return (
+                <div key={category} className="space-y-3">
+                  <div
+                    className="flex items-center gap-2 border-b pb-2"
+                    style={{ borderColor: "var(--border-rule)" }}
+                  >
+                    <Coffee
+                      className="h-4 w-4"
+                      style={{ color: "var(--brand-ieee-blue)" }}
+                      aria-hidden="true"
+                    />
+                    <h3 className="font-editorial text-xl font-normal">
+                      {category}
+                    </h3>
+                  </div>
+
+                  <div
+                    className="divide-y border"
+                    style={{ borderColor: "var(--border-rule)" }}
+                  >
+                    {items.map((item) => (
+                      <div
+                        key={item.id}
+                        className="flex items-center justify-between gap-4 p-4"
+                        style={{
+                          backgroundColor: "var(--bg-canvas)",
+                          opacity: item.in_stock ? 1 : 0.65,
+                        }}
+                      >
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-ui text-sm font-bold">
+                              {item.name}
+                            </span>
+                            {!item.in_stock && (
+                              <StatusLabel tone="neutral" label="Out of Stock" />
+                            )}
+                          </div>
+                          {item.description && (
+                            <p
+                              className="text-xs"
+                              style={{ color: "var(--text-secondary)" }}
+                            >
+                              {item.description}
+                            </p>
+                          )}
+                        </div>
+
+                        <div
+                          className="shrink-0 font-tech text-sm font-bold"
+                          style={{ color: "var(--brand-ieee-blue)" }}
+                        >
+                          {formatPriceCents(item.price_cents)}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </HairlineSection>
+
+      {doc?.body_md && (
+        <HairlineSection
+          eyebrow="About The Cafe"
+          eyebrowTone="gold"
+          title="Location & Proceeds"
+        >
+          <div className="max-w-3xl">
+            <MarkdownContent source={doc.body_md} />
+          </div>
+        </HairlineSection>
+      )}
+    </div>
+  );
+}
