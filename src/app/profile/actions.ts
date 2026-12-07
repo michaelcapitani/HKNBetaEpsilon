@@ -64,7 +64,14 @@ export async function updateOwnProfileAction(
   const markCompleted =
     formData.get("complete_onboarding") === "true" || profile.profile_completed;
 
-  const rawElecteeLevel = formData.get("electee_level");
+  const rawElecteeLevel = String(formData.get("electee_level") ?? "").trim();
+  if (rawElecteeLevel !== "undergrad" && rawElecteeLevel !== "grad") {
+    return {
+      ok: false,
+      message: "Please specify whether you are an Undergraduate or Graduate student.",
+    };
+  }
+
   const updatePayload: Record<string, unknown> = {
     full_name: fullName,
     major,
@@ -77,13 +84,8 @@ export async function updateOwnProfileAction(
     website_url: websiteUrl,
     open_to_contact: openToContact,
     profile_completed: markCompleted,
+    electee_level: rawElecteeLevel,
   };
-  if (
-    !profile.profile_completed &&
-    (rawElecteeLevel === "undergrad" || rawElecteeLevel === "grad")
-  ) {
-    updatePayload.electee_level = rawElecteeLevel;
-  }
 
   const { error } = await supabase
     .from("profiles")

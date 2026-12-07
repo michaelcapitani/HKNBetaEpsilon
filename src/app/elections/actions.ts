@@ -151,14 +151,17 @@ export async function castSecretBallotAction(
   const caller = await getCurrentProfile();
   const canVote =
     caller &&
-    (caller.membership_status === "active_member" ||
+    (caller.membership_status === "electee" ||
+      caller.membership_status === "active_member" ||
+      caller.membership_status === "alumni" ||
       caller.is_officer ||
       caller.is_advisor ||
       caller.is_admin);
   if (!canVote) {
     return {
       ok: false,
-      message: "Only Active Members, Officers, Advisors, and Admins can cast a ballot.",
+      message:
+        "Only Electees, Active Members, Officers, Advisors, Alumni, and Admins can cast a ballot.",
     };
   }
 

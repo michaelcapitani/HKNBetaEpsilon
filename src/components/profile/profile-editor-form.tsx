@@ -234,40 +234,42 @@ export function ProfileEditorForm({ profile, mode }: ProfileEditorFormProps) {
             />
           </div>
 
-          {(profile.membership_status === "electee" ||
-            mode === "onboarding") && (
-            <div className="space-y-1.5 sm:col-span-2">
-              <label
-                htmlFor="profile-electee-level"
-                className="block font-tech text-xs font-bold uppercase tracking-wider"
-                style={{ color: "var(--text-muted)" }}
-              >
-                Electee Track
-              </label>
-              <select
-                id="profile-electee-level"
-                name="electee_level"
-                disabled={profile.profile_completed && mode !== "onboarding"}
-                defaultValue={
-                  profile.electee_level === "grad" ? "grad" : "undergrad"
-                }
-                className="min-h-[44px] w-full border px-3 text-sm disabled:opacity-60"
-                style={{
-                  backgroundColor: "var(--bg-canvas)",
-                  borderColor: "var(--border-input)",
-                  color: "var(--text-primary)",
-                }}
-              >
-                <option value="undergrad">Undergraduate Electee</option>
-                <option value="grad">Graduate Electee</option>
-              </select>
-              {profile.profile_completed && mode !== "onboarding" && (
-                <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-                  Electee track is locked after onboarding. Contact an officer if you need it changed.
-                </p>
-              )}
-            </div>
-          )}
+          <div className="space-y-1.5 sm:col-span-2">
+            <label
+              htmlFor="profile-electee-level"
+              className="block font-tech text-xs font-bold uppercase tracking-wider"
+              style={{ color: "var(--text-muted)" }}
+            >
+              Academic Level (Undergrad / Grad) *
+            </label>
+            <select
+              id="profile-electee-level"
+              name="electee_level"
+              required
+              defaultValue={
+                profile.electee_level === "grad"
+                  ? "grad"
+                  : profile.electee_level === "undergrad"
+                    ? "undergrad"
+                    : ""
+              }
+              className="min-h-[44px] w-full border px-3 text-sm"
+              style={{
+                backgroundColor: "var(--bg-canvas)",
+                borderColor: "var(--border-input)",
+                color: "var(--text-primary)",
+              }}
+            >
+              <option value="" disabled>
+                Select Undergraduate or Graduate...
+              </option>
+              <option value="undergrad">Undergraduate</option>
+              <option value="grad">Graduate</option>
+            </select>
+            <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+              Sets your electee requirement track while electing (Undergraduate vs. Graduate). Active members follow the Active track regardless of level.
+            </p>
+          </div>
         </div>
 
         <div className="space-y-1.5">

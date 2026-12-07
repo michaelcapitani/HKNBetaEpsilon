@@ -92,7 +92,7 @@ begin
   end if;
 
   select (
-    p.membership_status = 'active_member'
+    p.membership_status in ('electee', 'active_member', 'alumni')
     or p.is_officer
     or p.is_advisor
     or p.is_admin
@@ -102,7 +102,7 @@ begin
   where p.id = v_voter_id;
 
   if not coalesce(v_can_vote, false) then
-    raise exception 'Only Active Members, Officers, Advisors, and Admins may cast a ballot';
+    raise exception 'Only Electees, Active Members, Officers, Advisors, Alumni, and Admins may cast a ballot';
   end if;
 
   select * into v_position
@@ -196,7 +196,6 @@ begin
   if new.email is distinct from old.email
      or new.auth_user_id is distinct from old.auth_user_id
      or new.membership_status is distinct from old.membership_status
-     or (old.profile_completed = true and new.electee_level is distinct from old.electee_level)
      or new.is_officer is distinct from old.is_officer
      or new.officer_title is distinct from old.officer_title
      or new.officer_description is distinct from old.officer_description
