@@ -407,7 +407,7 @@ create index if not exists idx_event_registrations_approved_by on public.event_r
 create index if not exists idx_events_created_by on public.events (created_by);
 create index if not exists idx_events_semester_id on public.events (semester_id);
 create index if not exists idx_manual_req_checks_profile on public.manual_requirement_checks (profile_id);
-create index if not exists idx_manual_req_checks_checked_by on public.manual_requirement_checks (checked_by);
+create index if not exists idx_manual_req_checks_completed_by on public.manual_requirement_checks (completed_by);
 create index if not exists idx_recruiter_links_created_by on public.recruiter_share_links (created_by);
 create index if not exists idx_req_submissions_profile on public.requirement_submissions (profile_id);
 create index if not exists idx_req_submissions_category on public.requirement_submissions (requirement_category_id);
