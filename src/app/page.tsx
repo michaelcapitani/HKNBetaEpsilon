@@ -11,17 +11,22 @@ import {
   getSiteContentMap,
   getSponsors,
 } from "@/lib/cms/queries";
+import { getUpcomingPublicEvents } from "@/lib/events/queries";
+import { EVENT_TYPE_LABELS } from "@/lib/events/types";
+import { formatShiftTimeRange } from "@/lib/events/calendar";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [content, metrics, awards, sponsors, activeSemester] = await Promise.all([
-    getSiteContentMap(["home_hero", "home_about", "home_pillars"]),
-    getImpactMetrics(),
-    getChapterAwards(),
-    getSponsors(),
-    getActiveSemester(),
-  ]);
+  const [content, metrics, awards, sponsors, activeSemester, upcomingEvents] =
+    await Promise.all([
+      getSiteContentMap(["home_hero", "home_about", "home_pillars"]),
+      getImpactMetrics(),
+      getChapterAwards(),
+      getSponsors(),
+      getActiveSemester(),
+      getUpcomingPublicEvents(4),
+    ]);
 
   const hero = content.home_hero;
   const about = content.home_about;
@@ -257,7 +262,7 @@ export default async function HomePage() {
         </div>
       </HairlineSection>
 
-      {/* Upcoming Schedule Preview (Wired to live Events in Phase 3) */}
+      {/* Upcoming Schedule Preview (Live Upcoming Public Events with Graceful Fallback) */}
       <HairlineSection
         id="events"
         eyebrow={`${activeSemester.name} Schedule`}
@@ -265,49 +270,79 @@ export default async function HomePage() {
         title="Chapter Events & Electee Milestones"
         action={
           <Link
-            href="/requirements/electing"
+            href="/events"
             className="inline-flex min-h-[44px] items-center font-tech text-xs font-semibold uppercase tracking-wider hover:underline"
             style={{ color: "var(--brand-ieee-blue)" }}
           >
-            View Semester Requirements →
+            View All Events →
           </Link>
         }
       >
         <ResponsiveLedger
-          rows={[
-            {
-              id: "milestone-info",
-              primary: "Electee Information Session",
-              secondary: "Overview of Beta Epsilon requirements, dB Cafe, and service shifts",
-              meta: "EECS Building · Early Term",
-              status: <StatusLabel tone="approved" label="Open to Invitees" />,
-              accentTone: "blue",
-            },
-            {
-              id: "milestone-tutoring",
-              primary: "Weekly EECS Peer Tutoring & Review Blocks",
-              secondary: "EECS 203, 215, 216, 270, 280, 281, 311, 312, 370",
-              meta: "EECS Building · Weekly",
-              status: <StatusLabel tone="approved" label="Drop-In" />,
-              accentTone: "blue",
-            },
-            {
-              id: "milestone-corporate",
-              primary: "Corporate Tech Talks & Recruiting Mixers",
-              secondary: "Engineering deep dives hosted with industry partners",
-              meta: "North Campus · See Portal",
-              status: (
-                <Link
-                  href="/events"
-                  className="inline-flex min-h-[44px] items-center font-ui text-xs font-bold uppercase tracking-wider hover:underline"
-                  style={{ color: "var(--brand-ieee-blue)" }}
-                >
-                  Open RSVP →
-                </Link>
-              ),
-              accentTone: "gold",
-            },
-          ]}
+          rows={
+            upcomingEvents.length > 0
+              ? upcomingEvents.map((evt) => {
+                  const firstShift = evt.shifts[0];
+                  const timeStr = firstShift
+                    ? formatShiftTimeRange(firstShift.start_time, firstShift.end_time)
+                    : activeSemester.name;
+                  return {
+                    id: evt.id,
+                    primary: evt.title,
+                    secondary:
+                      evt.description ||
+                      `${EVENT_TYPE_LABELS[evt.event_type]} · ${evt.location}`,
+                    meta: `${evt.location} · ${timeStr}`,
+                    status: (
+                      <Link
+                        href={`/events/${evt.id}`}
+                        className="inline-flex min-h-[44px] items-center font-ui text-xs font-bold uppercase tracking-wider hover:underline"
+                        style={{ color: "var(--brand-ieee-blue)" }}
+                      >
+                        Details &amp; RSVP →
+                      </Link>
+                    ),
+                    accentTone: evt.event_type === "professional" ? "gold" : "blue",
+                  };
+                })
+              : [
+                  {
+                    id: "milestone-info",
+                    primary: "Electee Information Session",
+                    secondary:
+                      "Overview of Beta Epsilon requirements, dB Cafe, and service shifts",
+                    meta: "EECS Building · Early Term",
+                    status: <StatusLabel tone="approved" label="Open to Invitees" />,
+                    accentTone: "blue",
+                  },
+                  {
+                    id: "milestone-tutoring",
+                    primary: "Weekly EECS Peer Tutoring & Review Blocks",
+                    secondary:
+                      "EECS 203, 215, 216, 270, 280, 281, 311, 312, 370",
+                    meta: "EECS Building · Weekly",
+                    status: <StatusLabel tone="approved" label="Drop-In" />,
+                    accentTone: "blue",
+                  },
+                  {
+                    id: "milestone-corporate",
+                    primary: "Corporate Tech Talks & Recruiting Mixers",
+                    secondary:
+                      "Engineering deep dives hosted with industry partners",
+                    meta: "North Campus · See Portal",
+                    status: (
+                      <Link
+                        href="/events"
+                        className="inline-flex min-h-[44px] items-center font-ui text-xs font-bold uppercase tracking-wider hover:underline"
+                        style={{ color: "var(--brand-ieee-blue)" }}
+                      >
+                        Open RSVP →
+                      </Link>
+                    ),
+                    accentTone: "gold",
+                  },
+                ]
+          }
         />
       </HairlineSection>
 

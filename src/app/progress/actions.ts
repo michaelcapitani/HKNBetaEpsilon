@@ -9,7 +9,9 @@ export interface RequirementSubmissionActionResult {
   message: string;
 }
 
-const MAX_PDF_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_PDF_BYTES = 4 * 1024 * 1024; // 4 MB (within Vercel 4.5 MB Server Action limit)
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function uploadRequirementSubmissionAction(
   formData: FormData
@@ -32,8 +34,22 @@ export async function uploadRequirementSubmissionAction(
   const categoryId = String(formData.get("requirement_category_id") ?? "").trim();
   const file = formData.get("submission_pdf");
 
-  if (!semesterId || !categoryId) {
-    return { ok: false, message: "Missing semester or requirement category." };
+  if (!UUID_REGEX.test(semesterId) || !UUID_REGEX.test(categoryId)) {
+    return { ok: false, message: "Invalid semester or requirement category." };
+  }
+
+  const { data: categoryRow } = await supabase
+    .from("requirement_categories")
+    .select("id, requires_pdf_upload")
+    .eq("id", categoryId)
+    .eq("semester_id", semesterId)
+    .maybeSingle();
+
+  if (!categoryRow || !categoryRow.requires_pdf_upload) {
+    return {
+      ok: false,
+      message: "This requirement does not accept PDF uploads.",
+    };
   }
 
   if (!(file instanceof File) || file.size === 0) {
@@ -48,7 +64,7 @@ export async function uploadRequirementSubmissionAction(
   }
 
   if (file.size > MAX_PDF_BYTES) {
-    return { ok: false, message: "PDF must be 10 MB or smaller." };
+    return { ok: false, message: "PDF must be 4 MB or smaller." };
   }
 
   // Verify %PDF- magic bytes

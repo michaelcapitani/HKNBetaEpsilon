@@ -33,6 +33,7 @@ export const PUBLIC_SITEMAP_ROUTES = [
   { path: "/events", changeFrequency: "daily" as const, priority: 0.85 },
   { path: "/leadership", changeFrequency: "monthly" as const, priority: 0.8 },
   { path: "/companies", changeFrequency: "monthly" as const, priority: 0.85 },
+  { path: "/documents", changeFrequency: "monthly" as const, priority: 0.7 },
 ];
 
 export const DISALLOWED_CRAWL_PATHS = [

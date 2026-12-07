@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient, getCurrentProfile } from "@/lib/supabase/server";
-import { canEditSiteContent } from "@/lib/auth/policy";
+import { canEditSiteContent, sanitizeExternalUrl, sanitizeLinkUrl } from "@/lib/auth/policy";
 import { isFacultyAdvisorTitle } from "@/lib/cms/sorting";
 import type {
   ContentSectionGroup,
@@ -22,7 +22,7 @@ const ALLOWED_IMAGE_TYPES = new Set([
   "image/webp",
   "image/svg+xml",
 ]);
-const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 
 async function requireContentEditor() {
   const profile = await getCurrentProfile();
@@ -45,6 +45,7 @@ function revalidatePublicSite() {
   revalidatePath("/requirements/active-member");
   revalidatePath("/leadership");
   revalidatePath("/companies");
+  revalidatePath("/documents");
   revalidatePath("/admin/content");
   revalidatePath("/admin/leadership");
   revalidatePath("/admin/sponsors");
@@ -165,7 +166,7 @@ export async function upsertLeadershipAction(input: {
     role_group: input.role_group,
     role_description: input.role_description.trim(),
     email: input.email.trim() || null,
-    photo_url: input.photo_url.trim() || null,
+    photo_url: sanitizeExternalUrl(input.photo_url),
     semester_id: input.semester_id?.trim() || null,
     sort_order: resolvedSortOrder,
     is_active: Boolean(input.is_active),
@@ -304,8 +305,8 @@ export async function upsertSponsorAction(input: {
   const payload = {
     name,
     tier: input.tier,
-    logo_url: input.logo_url.trim() || null,
-    website_url: input.website_url.trim() || null,
+    logo_url: sanitizeExternalUrl(input.logo_url),
+    website_url: sanitizeLinkUrl(input.website_url, { allowMailto: true }),
     description: input.description.trim(),
     sort_order: resolvedSortOrder,
     is_active: Boolean(input.is_active),

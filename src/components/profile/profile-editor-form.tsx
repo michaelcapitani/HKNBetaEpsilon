@@ -119,7 +119,7 @@ export function ProfileEditorForm({ profile, mode }: ProfileEditorFormProps) {
             Profile Photo
           </div>
           <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-            JPEG, PNG, or WebP up to 5 MB. Visible only to signed-in HKN members.
+            JPEG, PNG, or WebP up to 4 MB. Visible only to signed-in HKN members.
           </p>
           <label
             className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 border px-4 font-ui text-xs font-bold uppercase tracking-wider hover:opacity-80"
@@ -234,34 +234,42 @@ export function ProfileEditorForm({ profile, mode }: ProfileEditorFormProps) {
             />
           </div>
 
-          {(profile.membership_status === "electee" ||
-            mode === "onboarding") && (
-            <div className="space-y-1.5 sm:col-span-2">
-              <label
-                htmlFor="profile-electee-level"
-                className="block font-tech text-xs font-bold uppercase tracking-wider"
-                style={{ color: "var(--text-muted)" }}
-              >
-                Electee Track
-              </label>
-              <select
-                id="profile-electee-level"
-                name="electee_level"
-                defaultValue={
-                  profile.electee_level === "grad" ? "grad" : "undergrad"
-                }
-                className="min-h-[44px] w-full border px-3 text-sm"
-                style={{
-                  backgroundColor: "var(--bg-canvas)",
-                  borderColor: "var(--border-input)",
-                  color: "var(--text-primary)",
-                }}
-              >
-                <option value="undergrad">Undergraduate Electee</option>
-                <option value="grad">Graduate Electee</option>
-              </select>
-            </div>
-          )}
+          <div className="space-y-1.5 sm:col-span-2">
+            <label
+              htmlFor="profile-electee-level"
+              className="block font-tech text-xs font-bold uppercase tracking-wider"
+              style={{ color: "var(--text-muted)" }}
+            >
+              Academic Level (Undergrad / Grad) *
+            </label>
+            <select
+              id="profile-electee-level"
+              name="electee_level"
+              required
+              defaultValue={
+                profile.electee_level === "grad"
+                  ? "grad"
+                  : profile.electee_level === "undergrad"
+                    ? "undergrad"
+                    : ""
+              }
+              className="min-h-[44px] w-full border px-3 text-sm"
+              style={{
+                backgroundColor: "var(--bg-canvas)",
+                borderColor: "var(--border-input)",
+                color: "var(--text-primary)",
+              }}
+            >
+              <option value="" disabled>
+                Select Undergraduate or Graduate...
+              </option>
+              <option value="undergrad">Undergraduate</option>
+              <option value="grad">Graduate</option>
+            </select>
+            <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+              Sets your electee requirement track while electing (Undergraduate vs. Graduate). Active members follow the Active track regardless of level.
+            </p>
+          </div>
         </div>
 
         <div className="space-y-1.5">

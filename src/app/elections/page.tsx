@@ -96,27 +96,26 @@ export default async function ElectionsPage() {
       );
 
       if (positions.length > 0) {
-        const { data: receipts } = await supabase
-          .from("election_voter_receipts")
-          .select("position_id")
-          .eq("voter_profile_id", profile.id)
-          .in(
-            "position_id",
-            positions.map((p) => p.id)
-          );
-        votedPositionIds = (receipts ?? []).map((r) => r.position_id as string);
-
         const closedPositions = positions.filter((p) => p.voting_status === "closed");
-        await Promise.all(
-          closedPositions.map(async (p) => {
+        const [{ data: receipts }] = await Promise.all([
+          supabase
+            .from("election_voter_receipts")
+            .select("position_id")
+            .eq("voter_profile_id", profile.id)
+            .in(
+              "position_id",
+              positions.map((p) => p.id)
+            ),
+          ...closedPositions.map(async (p) => {
             const { data: tallyRows } = await supabase.rpc("get_position_tally", {
               p_position_id: p.id,
             });
             closedTallies[p.id] = summarizePositionTally(
               (tallyRows ?? []) as RawTallyRow[]
             );
-          })
-        );
+          }),
+        ]);
+        votedPositionIds = (receipts ?? []).map((r) => r.position_id as string);
       }
     }
   }

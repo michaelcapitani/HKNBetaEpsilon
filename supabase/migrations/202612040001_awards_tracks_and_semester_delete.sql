@@ -55,12 +55,12 @@ drop policy if exists "Progress managers can manage award tracks" on public.awar
 create policy "Progress managers can manage award tracks"
   on public.award_tracks for all
   to authenticated
-  using (private.can_manage_progress() or private.is_content_editor())
-  with check (private.can_manage_progress() or private.is_content_editor());
+  using (private.can_manage_progress() or private.can_edit_content())
+  with check (private.can_manage_progress() or private.can_edit_content());
 
 -- 3. Allow progress managers / content editors to delete semesters
 drop policy if exists "Progress managers can delete semesters" on public.semesters;
 create policy "Progress managers can delete semesters"
   on public.semesters for delete
   to authenticated
-  using (private.can_manage_progress() or private.is_content_editor());
+  using (private.can_manage_progress() or private.can_edit_content());

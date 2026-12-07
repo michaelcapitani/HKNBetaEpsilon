@@ -31,6 +31,20 @@ export async function nominateMemberAction(
     return { ok: false, message: "Select a position and a nominee." };
   }
 
+  const { data: positionMatch } = await supabase
+    .from("election_positions")
+    .select("id")
+    .eq("id", positionId)
+    .eq("election_id", electionId)
+    .maybeSingle();
+
+  if (!positionMatch) {
+    return {
+      ok: false,
+      message: "Selected position does not belong to this election.",
+    };
+  }
+
   const isSelf = nomineeProfileId === caller.id;
   const { error } = await supabase.from("election_nominations").insert({
     election_id: electionId,
@@ -135,8 +149,20 @@ export async function castSecretBallotAction(
   formData: FormData
 ): Promise<ElectionActionResult> {
   const caller = await getCurrentProfile();
-  if (!caller || !isHknMember(caller)) {
-    return { ok: false, message: "Only HKN members can cast a ballot." };
+  const canVote =
+    caller &&
+    (caller.membership_status === "electee" ||
+      caller.membership_status === "active_member" ||
+      caller.membership_status === "alumni" ||
+      caller.is_officer ||
+      caller.is_advisor ||
+      caller.is_admin);
+  if (!canVote) {
+    return {
+      ok: false,
+      message:
+        "Only Electees, Active Members, Officers, Advisors, Alumni, and Admins can cast a ballot.",
+    };
   }
 
   const supabase = await createServerSupabaseClient();

@@ -312,7 +312,7 @@ export function KeyboardShortcutsProvider({
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Jump to a page, admin module, or action…"
+                placeholder="Jump to a page or action…"
                 aria-label="Search pages and actions"
                 className="w-full border-0! bg-transparent font-ui text-sm outline-none"
                 style={{ color: "var(--text-primary)" }}

@@ -65,7 +65,11 @@ export default async function ActiveMemberRequirementsPage() {
             id: cat.id,
             primary: cat.name,
             secondary: cat.description,
-            meta: `${cat.target_value} ${cat.unit}`,
+            meta: `${cat.target_value} ${
+              cat.target_value === 1 && cat.unit.endsWith("s")
+                ? cat.unit.slice(0, -1)
+                : cat.unit
+            }`,
             status: <StatusLabel tone="approved" label="Active Track" />,
             accentTone: "blue",
           }))}

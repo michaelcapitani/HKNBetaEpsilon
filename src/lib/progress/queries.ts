@@ -282,42 +282,45 @@ export async function loadMemberAwardTracksProgress(options: {
   );
   if (applicable.length === 0) return [];
 
-  const results: MemberAwardProgress[] = [];
-  for (const award of applicable) {
-    const { rows } = await loadTrackProgressMatrix({
-      semesterId: options.semesterId,
-      track: awardTrackKey(award.slug),
-      singleProfile: options.profile,
-    });
-    const progress = rows[0];
-    if (!progress) continue;
+  const settled = await Promise.all(
+    applicable.map(async (award): Promise<MemberAwardProgress | null> => {
+      const { rows } = await loadTrackProgressMatrix({
+        semesterId: options.semesterId,
+        track: awardTrackKey(award.slug),
+        singleProfile: options.profile,
+      });
+      const progress = rows[0];
+      if (!progress) return null;
 
-    const baseComplete = options.baseProgress?.allComplete ?? false;
-    const baseProjectedComplete =
-      options.baseProgress?.allProjectedComplete ?? false;
-    const extraComplete =
-      progress.totalCategories === 0 ? true : progress.completedCount === progress.totalCategories;
-    const extraProjected =
-      progress.totalCategories === 0
-        ? true
-        : progress.categories.every((c) => c.isProjectedComplete);
+      const baseComplete = options.baseProgress?.allComplete ?? false;
+      const baseProjectedComplete =
+        options.baseProgress?.allProjectedComplete ?? false;
+      const extraComplete =
+        progress.totalCategories === 0
+          ? true
+          : progress.completedCount === progress.totalCategories;
+      const extraProjected =
+        progress.totalCategories === 0
+          ? true
+          : progress.categories.every((c) => c.isProjectedComplete);
 
-    const earned = award.requires_base_completion
-      ? baseComplete && extraComplete
-      : extraComplete;
-    const onTrack = award.requires_base_completion
-      ? baseProjectedComplete && extraProjected
-      : extraProjected;
+      const earned = award.requires_base_completion
+        ? baseComplete && extraComplete
+        : extraComplete;
+      const onTrack = award.requires_base_completion
+        ? baseProjectedComplete && extraProjected
+        : extraProjected;
 
-    results.push({
-      award,
-      progress,
-      baseComplete,
-      baseProjectedComplete,
-      earned,
-      onTrack,
-    });
-  }
+      return {
+        award,
+        progress,
+        baseComplete,
+        baseProjectedComplete,
+        earned,
+        onTrack,
+      };
+    })
+  );
 
-  return results;
+  return settled.filter((r): r is MemberAwardProgress => r !== null);
 }

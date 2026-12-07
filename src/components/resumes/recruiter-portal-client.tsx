@@ -4,13 +4,13 @@ import * as React from "react";
 import { Download, ExternalLink, Mail, Search } from "lucide-react";
 import {
   SEEKING_LABELS,
-  type RecruiterResumeEntry,
+  type PublicRecruiterResumeEntry,
   type SeekingType,
 } from "@/lib/resumes/types";
 
 interface RecruiterPortalClientProps {
   token: string;
-  resumes: RecruiterResumeEntry[];
+  resumes: PublicRecruiterResumeEntry[];
 }
 
 export function RecruiterPortalClient({

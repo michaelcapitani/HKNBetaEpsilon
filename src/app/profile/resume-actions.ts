@@ -70,8 +70,8 @@ export async function saveOwnResumeAction(
     if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
       return { ok: false, message: "Only PDF files (.pdf) are accepted." };
     }
-    if (file.size > 5 * 1024 * 1024) {
-      return { ok: false, message: "PDF must be 5 MB or smaller." };
+    if (file.size > 4 * 1024 * 1024) {
+      return { ok: false, message: "PDF must be 4 MB or smaller." };
     }
 
     // Verify %PDF- magic bytes so non-PDF files renamed to .pdf are rejected
