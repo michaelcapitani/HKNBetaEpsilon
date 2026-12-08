@@ -193,6 +193,15 @@ export default async function HomePage() {
                 <Award className="h-4 w-4" style={{ color: "var(--status-pending)" }} aria-hidden={true} />
               </div>
 
+              <div className="border bg-white p-2.5" style={{ borderColor: "var(--border-rule)" }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/images/hkn-chapter-awards.jpg"
+                  alt="IEEE-HKN Beta Epsilon Key Chapter (2014–2025) and Outstanding Chapter (2019–2024) Award Badges"
+                  className="w-full object-contain"
+                />
+              </div>
+
               <div className="divide-y" style={{ borderColor: "var(--border-rule)" }}>
                 {awards.map((award) => (
                   <div
@@ -214,6 +223,16 @@ export default async function HomePage() {
                     </p>
                   </div>
                 ))}
+              </div>
+
+              <div className="pt-2 border-t" style={{ borderColor: "var(--border-rule)" }}>
+                <Link
+                  href="/awards"
+                  className="inline-flex min-h-[40px] items-center font-tech text-xs font-bold uppercase tracking-wider hover:underline"
+                  style={{ color: "var(--brand-ieee-blue)" }}
+                >
+                  Awards, Professor of the Year &amp; Faculty Mixer →
+                </Link>
               </div>
             </div>
           </div>

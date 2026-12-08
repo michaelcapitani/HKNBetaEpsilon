@@ -283,6 +283,22 @@ export const DEFAULT_SITE_CONTENT: Record<string, SiteContentEntry> = {
     body_md:
       "Interested in hosting a tech talk, sponsoring Beta Epsilon, or requesting access to this semester's **Opt-In Résumé Book**?\n\nReach our Corporate Relations team directly at **hkn-officers@umich.edu**. We typically respond within two business days with current semester availability and sponsorship packages.",
   },
+  awards_faculty_mixer: {
+    slug: "awards_faculty_mixer",
+    title: "IEEE-HKN Student-Faculty Mixer",
+    section_group: "services",
+    eyebrow: "Flagship Chapter Tradition",
+    body_md:
+      "Every year, **IEEE-HKN Beta Epsilon** hosts the **Student-Faculty Mixer** in the EECS Building, bringing together undergraduate students, graduate students, and ECE & CSE faculty outside the lecture hall.\n\n- Connect informally with professors over food and refreshments\n- Discuss research opportunities, graduate school, and career paths in EE, CE, and CS\n- Celebrate teaching excellence and build community across Michigan EECS",
+  },
+  awards_prof_of_year: {
+    slug: "awards_prof_of_year",
+    title: "HKN Professor of the Year Awards",
+    section_group: "services",
+    eyebrow: "Student-Voted Teaching Honor",
+    body_md:
+      "Each year, Beta Epsilon invites Michigan EECS students to nominate and vote for the **HKN Professor of the Year** in both **Electrical & Computer Engineering (ECE)** and **Computer Science & Engineering (CSE)**.\n\nThe award recognizes faculty who go above and beyond in teaching, mentorship, and student support—and is regularly featured by the U-M ECE and CSE departments.",
+  },
 };
 
 export const DEFAULT_IMPACT_METRICS: ImpactMetric[] = [

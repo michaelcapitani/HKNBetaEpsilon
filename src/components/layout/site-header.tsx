@@ -38,6 +38,11 @@ const CHAPTER_LINKS = [
     description: "Executive Board, committee chairs & advisors",
   },
   {
+    href: "/awards",
+    label: "Awards & Traditions",
+    description: "Key & Outstanding Chapter, Professor of the Year & Faculty Mixer",
+  },
+  {
     href: "/companies",
     label: "Companies & Events",
     description: "Corporate events, recruiting mixers & partners",
@@ -119,6 +124,7 @@ export function SiteHeader({ profile }: SiteHeaderProps) {
 
   const isChapterActive =
     pathname.startsWith("/leadership") ||
+    pathname.startsWith("/awards") ||
     pathname.startsWith("/companies") ||
     pathname.startsWith("/documents");
   const isPortalActive =
