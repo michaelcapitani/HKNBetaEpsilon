@@ -108,7 +108,7 @@ export default async function AdminResumesPage() {
   return (
     <div>
       <section className="bg-[#002855] text-white">
-        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 space-y-2">
+        <div className="mx-auto w-full max-w-[1680px] px-4 py-10 sm:px-6 lg:px-10 space-y-2">
           <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
             Admin Console · Corporate Relations
           </div>
@@ -124,7 +124,7 @@ export default async function AdminResumesPage() {
 
       <AdminSubnav activePath="/admin/resumes" />
 
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-[1680px] px-4 py-10 sm:px-6 lg:px-10">
         <ResumesConsole resumes={resumes} shareLinks={shareLinks} />
       </div>
     </div>

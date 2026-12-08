@@ -15,6 +15,7 @@ import {
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import {
   PHOTOCOMP_CATEGORIES,
+  PHOTOCOMP_MAX_BATCH_FILES,
   PHOTOCOMP_MAX_FILE_BYTES,
   type PhotocompRoundRow,
   type PhotocompSubmissionRow,
@@ -104,8 +105,15 @@ export function PhotocompClient({
     const incoming = Array.from(fileList);
     const rejected: string[] = [];
     const next: QueuedPhoto[] = [];
+    const remainingSlots = Math.max(0, PHOTOCOMP_MAX_BATCH_FILES - queue.length);
 
     for (const file of incoming) {
+      if (next.length >= remainingSlots) {
+        rejected.push(
+          `batch limit reached (max ${PHOTOCOMP_MAX_BATCH_FILES} photos per upload)`
+        );
+        break;
+      }
       if (!file.type.startsWith("image/")) {
         rejected.push(`${file.name} (not an image)`);
         continue;
@@ -336,7 +344,7 @@ export function PhotocompClient({
                 className="font-tech text-xs font-bold uppercase tracking-widest"
                 style={{ color: "var(--brand-ieee-blue)" }}
               >
-                Unlimited Multi-Photo Upload · {activeRound.title}
+                Photo Upload · {activeRound.title}
               </div>
               <h2 className="font-editorial text-2xl">Submit Your Photos</h2>
               {activeRound.description && (
@@ -437,11 +445,11 @@ export function PhotocompClient({
               aria-hidden="true"
             />
             <div className="font-ui text-sm font-bold">
-              Drag &amp; drop as many photos as you want, or click to browse
+              Drag &amp; drop photos here, or click to browse
             </div>
             <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-              JPEG, PNG, WebP, or HEIC · Up to 15 MB per photo · No 10-photo
-              limit
+              JPEG, PNG, WebP, or HEIC · Up to 15 MB per photo · Up to{" "}
+              {PHOTOCOMP_MAX_BATCH_FILES} photos per batch
             </p>
             <input
               ref={fileInputRef}

@@ -164,7 +164,7 @@ export function AdminSubnav({ activePath }: { activePath: string }) {
       }}
     >
       {/* Desktop Single-Row Grouped Navigation */}
-      <div className="mx-auto hidden max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 md:flex lg:px-8">
+      <div className="mx-auto hidden w-full max-w-[1680px] items-center justify-between gap-4 px-4 sm:px-6 md:flex lg:px-10">
         <nav
           aria-label="Admin console navigation"
           className="flex h-[50px] items-center gap-6 font-ui text-xs font-bold uppercase tracking-wider"

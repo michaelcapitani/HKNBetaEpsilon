@@ -106,7 +106,7 @@ export default async function MyProgressPage({
   return (
     <div>
       <section className="bg-[#002855] text-white">
-        <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8 space-y-4">
+        <div className="mx-auto w-full max-w-[1680px] px-4 py-10 sm:px-6 lg:px-10 space-y-4">
           <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
             IEEE-HKN Beta Epsilon · Activity Tracker
           </div>
@@ -142,7 +142,7 @@ export default async function MyProgressPage({
         </div>
       </section>
 
-      <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
+      <div className="mx-auto w-full max-w-[1680px] px-4 py-10 sm:px-6 lg:px-10 space-y-8">
         {/* Semester & Track Switcher */}
         <div
           className="flex flex-wrap items-center justify-between gap-4 border-b pb-4"

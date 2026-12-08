@@ -171,6 +171,46 @@ export const DEFAULT_SITE_CONTENT: Record<string, SiteContentEntry> = {
     body_md:
       "- **Scholarship:** Recognizing academic excellence in Electrical Engineering, Computer Engineering, and Computer Science.\n- **Character:** Upholding integrity, service to fellow students, and ethical engineering leadership.\n- **Attitude:** Fostering a welcoming, collaborative community across North Campus.",
   },
+  home_card_tutoring: {
+    slug: "home_card_tutoring",
+    title: "EECS Peer Tutoring & Exam Reviews",
+    section_group: "home",
+    eyebrow: "Student Services Card 1",
+    body_md:
+      "Free drop-in tutoring and pre-exam review sessions in the EECS Atrium across core EE, CE, and CS courses staffed by Beta Epsilon scholars.",
+  },
+  home_card_db_cafe: {
+    slug: "home_card_db_cafe",
+    title: "The dB Cafe",
+    section_group: "home",
+    eyebrow: "Student Services Card 2",
+    body_md:
+      "Student-run snacks, drinks, and hot ramen in the EECS Building funding chapter outreach and academic services.",
+  },
+  home_card_events: {
+    slug: "home_card_events",
+    title: "Corporate Tech Talks & Events",
+    section_group: "home",
+    eyebrow: "Student Services Card 3",
+    body_md:
+      "Engineering deep dives, recruiting mixers, and community outreach workshops hosted with industry partners on North Campus.",
+  },
+  home_cta_students: {
+    slug: "home_cta_students",
+    title: "Invited to Elect?",
+    section_group: "home",
+    eyebrow: "For Michigan EECS Students",
+    body_md:
+      "Review invitation criteria, semester electing credit targets, and active member standing requirements.",
+  },
+  home_cta_companies: {
+    slug: "home_cta_companies",
+    title: "Recruit & Sponsor Beta Epsilon",
+    section_group: "home",
+    eyebrow: "For Corporate Partners",
+    body_md:
+      "Host engineering tech talks, sponsor student services, and access our opt-in chapter Résumé Book.",
+  },
   services_overview: {
     slug: "services_overview",
     title: "Serving the Michigan EECS Community",

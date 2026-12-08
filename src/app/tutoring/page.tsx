@@ -24,7 +24,7 @@ export default async function TutoringPage() {
   return (
     <div>
       <section className="bg-[#002855] text-white">
-        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8 flex flex-wrap items-end justify-between gap-6">
+        <div className="mx-auto w-full max-w-[1680px] px-4 py-12 sm:px-6 lg:px-10 flex flex-wrap items-end justify-between gap-6">
           <div className="space-y-3 max-w-2xl">
             <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
               Student Services · Academic Support

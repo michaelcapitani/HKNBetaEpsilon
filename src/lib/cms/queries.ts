@@ -200,17 +200,22 @@ export async function getSponsors(
   }
 }
 
-export async function getImpactMetrics(): Promise<ImpactMetric[]> {
+export async function getImpactMetrics(
+  includeInactive = false
+): Promise<ImpactMetric[]> {
   try {
     const supabase = await createServerSupabaseClient();
     if (!supabase) return DEFAULT_IMPACT_METRICS;
 
-    const { data, error } = await supabase
+    let query = supabase
       .from("impact_metrics")
       .select("*")
-      .eq("is_active", true)
       .order("sort_order", { ascending: true });
+    if (!includeInactive) {
+      query = query.eq("is_active", true);
+    }
 
+    const { data, error } = await query;
     if (error || !data || data.length === 0) return DEFAULT_IMPACT_METRICS;
     return data as ImpactMetric[];
   } catch {
@@ -218,17 +223,22 @@ export async function getImpactMetrics(): Promise<ImpactMetric[]> {
   }
 }
 
-export async function getChapterAwards(): Promise<ChapterAward[]> {
+export async function getChapterAwards(
+  includeInactive = false
+): Promise<ChapterAward[]> {
   try {
     const supabase = await createServerSupabaseClient();
     if (!supabase) return DEFAULT_CHAPTER_AWARDS;
 
-    const { data, error } = await supabase
+    let query = supabase
       .from("chapter_awards")
       .select("*")
-      .eq("is_active", true)
       .order("sort_order", { ascending: true });
+    if (!includeInactive) {
+      query = query.eq("is_active", true);
+    }
 
+    const { data, error } = await query;
     if (error || !data || data.length === 0) return DEFAULT_CHAPTER_AWARDS;
     return data as ChapterAward[];
   } catch {

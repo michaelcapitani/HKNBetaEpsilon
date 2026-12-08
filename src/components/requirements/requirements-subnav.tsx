@@ -18,7 +18,7 @@ export function RequirementsSubnav({ activePath }: { activePath: string }) {
     >
       <nav
         aria-label="Requirements sections"
-        className="mx-auto flex max-w-6xl flex-wrap gap-2 px-4 sm:gap-6 sm:px-6 lg:px-8"
+        className="mx-auto flex w-full max-w-[1680px] flex-wrap gap-2 px-4 sm:gap-6 sm:px-6 lg:px-10"
       >
         {TABS.map((tab) => {
           const isActive = activePath === tab.href;

@@ -28,7 +28,7 @@ export default async function ElectingRequirementsPage() {
   return (
     <div>
       <section className="bg-[#002855] text-white">
-        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8 space-y-2">
+        <div className="mx-auto w-full max-w-[1680px] px-4 py-12 sm:px-6 lg:px-10 space-y-2">
           <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
             {doc?.eyebrow || "Step 02 · Electing"} · {semester.name}
           </div>
@@ -41,7 +41,7 @@ export default async function ElectingRequirementsPage() {
       <RequirementsSubnav activePath="/requirements/electing" />
 
       {doc?.body_md?.trim() && (
-        <div className="mx-auto max-w-6xl px-4 pt-8 sm:px-6 lg:px-8">
+        <div className="mx-auto w-full max-w-[1680px] px-4 pt-8 sm:px-6 lg:px-10">
           <div
             className="border-l-4 p-4 sm:p-5 space-y-2"
             style={{

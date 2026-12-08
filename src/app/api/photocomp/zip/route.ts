@@ -68,6 +68,8 @@ export async function GET(request: NextRequest) {
     );
   }
 
+  const MAX_ZIP_BYTES = 150 * 1024 * 1024; // 150 MB safety ceiling per archive
+  let runningBytes = 0;
   const entries: ZipFileEntry[] = [];
   for (const row of rows as Record<string, unknown>[]) {
     const path = String(row.storage_path ?? "");
@@ -78,6 +80,10 @@ export async function GET(request: NextRequest) {
     if (!blob) continue;
 
     const bytes = new Uint8Array(await blob.arrayBuffer());
+    if (runningBytes + bytes.length > MAX_ZIP_BYTES) {
+      break;
+    }
+    runningBytes += bytes.length;
     const subRaw = Array.isArray(row.submitter)
       ? row.submitter[0]
       : row.submitter;

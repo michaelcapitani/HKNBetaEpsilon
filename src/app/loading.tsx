@@ -1,7 +1,7 @@
 export default function Loading() {
   return (
     <div
-      className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8 space-y-6 animate-pulse"
+      className="mx-auto w-full max-w-[1680px] px-4 py-12 sm:px-6 lg:px-10 space-y-6 animate-pulse"
       aria-busy="true"
       aria-label="Loading page content"
     >

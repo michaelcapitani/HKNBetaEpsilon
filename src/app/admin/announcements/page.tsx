@@ -109,7 +109,7 @@ export default async function AdminAnnouncementsPage() {
   return (
     <div>
       <section className="bg-[#002855] text-white">
-        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 space-y-2">
+        <div className="mx-auto w-full max-w-[1680px] px-4 py-10 sm:px-6 lg:px-10 space-y-2">
           <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
             Admin Console · Communications
           </div>
@@ -126,7 +126,7 @@ export default async function AdminAnnouncementsPage() {
 
       <AdminSubnav activePath="/admin/announcements" />
 
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-[1680px] px-4 py-10 sm:px-6 lg:px-10">
         <AnnouncementsConsole
           mailerConfigured={isMailerConfigured()}
           callerEmail={profile.email}

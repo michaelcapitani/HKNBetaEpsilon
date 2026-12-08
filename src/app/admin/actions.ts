@@ -429,3 +429,131 @@ export async function uploadPublicAssetAction(
     data: { publicUrl: data.publicUrl },
   };
 }
+
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function upsertImpactMetricAction(input: {
+  id?: string;
+  label: string;
+  value: string;
+  detail: string;
+  sort_order: number;
+  is_active: boolean;
+}): Promise<ActionResult> {
+  const auth = await requireContentEditor();
+  if (auth.error || !auth.supabase) {
+    return { ok: false, message: auth.error ?? "Unauthorized" };
+  }
+
+  const label = input.label.trim();
+  const value = input.value.trim();
+  if (!label || !value) {
+    return { ok: false, message: "Label and value are required." };
+  }
+
+  const row = {
+    label,
+    value,
+    detail: input.detail.trim(),
+    sort_order: Number.isFinite(input.sort_order) ? input.sort_order : 10,
+    is_active: input.is_active,
+  };
+
+  if (input.id && UUID_RE.test(input.id)) {
+    const { error } = await auth.supabase
+      .from("impact_metrics")
+      .update(row)
+      .eq("id", input.id);
+    if (error) return { ok: false, message: `Save failed: ${error.message}` };
+  } else {
+    const { error } = await auth.supabase.from("impact_metrics").insert(row);
+    if (error) return { ok: false, message: `Save failed: ${error.message}` };
+  }
+
+  revalidatePublicSite();
+  return { ok: true, message: `Saved metric "${label}".` };
+}
+
+export async function deleteImpactMetricAction(
+  id: string
+): Promise<ActionResult> {
+  const auth = await requireContentEditor();
+  if (auth.error || !auth.supabase) {
+    return { ok: false, message: auth.error ?? "Unauthorized" };
+  }
+  if (!UUID_RE.test(id)) {
+    return { ok: false, message: "Cannot delete unsaved default metric." };
+  }
+
+  const { error } = await auth.supabase
+    .from("impact_metrics")
+    .delete()
+    .eq("id", id);
+  if (error) return { ok: false, message: `Delete failed: ${error.message}` };
+
+  revalidatePublicSite();
+  return { ok: true, message: "Impact metric removed." };
+}
+
+export async function upsertChapterAwardAction(input: {
+  id?: string;
+  title: string;
+  award_year: string;
+  description: string;
+  sort_order: number;
+  is_active: boolean;
+}): Promise<ActionResult> {
+  const auth = await requireContentEditor();
+  if (auth.error || !auth.supabase) {
+    return { ok: false, message: auth.error ?? "Unauthorized" };
+  }
+
+  const title = input.title.trim();
+  if (!title) {
+    return { ok: false, message: "Award title is required." };
+  }
+
+  const row = {
+    title,
+    award_year: input.award_year.trim(),
+    description: input.description.trim(),
+    sort_order: Number.isFinite(input.sort_order) ? input.sort_order : 10,
+    is_active: input.is_active,
+  };
+
+  if (input.id && UUID_RE.test(input.id)) {
+    const { error } = await auth.supabase
+      .from("chapter_awards")
+      .update(row)
+      .eq("id", input.id);
+    if (error) return { ok: false, message: `Save failed: ${error.message}` };
+  } else {
+    const { error } = await auth.supabase.from("chapter_awards").insert(row);
+    if (error) return { ok: false, message: `Save failed: ${error.message}` };
+  }
+
+  revalidatePublicSite();
+  return { ok: true, message: `Saved award "${title}".` };
+}
+
+export async function deleteChapterAwardAction(
+  id: string
+): Promise<ActionResult> {
+  const auth = await requireContentEditor();
+  if (auth.error || !auth.supabase) {
+    return { ok: false, message: auth.error ?? "Unauthorized" };
+  }
+  if (!UUID_RE.test(id)) {
+    return { ok: false, message: "Cannot delete unsaved default award." };
+  }
+
+  const { error } = await auth.supabase
+    .from("chapter_awards")
+    .delete()
+    .eq("id", id);
+  if (error) return { ok: false, message: `Delete failed: ${error.message}` };
+
+  revalidatePublicSite();
+  return { ok: true, message: "Chapter award removed." };
+}

@@ -75,7 +75,7 @@ export default async function MembersDirectoryPage() {
   return (
     <div>
       <section className="bg-[#002855] text-white">
-        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 space-y-2">
+        <div className="mx-auto w-full max-w-[1680px] px-4 py-10 sm:px-6 lg:px-10 space-y-2">
           <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
             IEEE-HKN Beta Epsilon · Chapter Directory
           </div>
@@ -90,7 +90,7 @@ export default async function MembersDirectoryPage() {
         </div>
       </section>
 
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-[1680px] px-4 py-10 sm:px-6 lg:px-10">
         <MemberDirectoryClient members={members} viewerTier={viewerTier} />
       </div>
     </div>

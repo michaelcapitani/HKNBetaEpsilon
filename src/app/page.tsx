@@ -20,7 +20,16 @@ export const dynamic = "force-dynamic";
 export default async function HomePage() {
   const [content, metrics, awards, sponsors, activeSemester, upcomingEvents] =
     await Promise.all([
-      getSiteContentMap(["home_hero", "home_about", "home_pillars"]),
+      getSiteContentMap([
+        "home_hero",
+        "home_about",
+        "home_pillars",
+        "home_card_tutoring",
+        "home_card_db_cafe",
+        "home_card_events",
+        "home_cta_students",
+        "home_cta_companies",
+      ]),
       getImpactMetrics(),
       getChapterAwards(),
       getSponsors(),
@@ -31,6 +40,11 @@ export default async function HomePage() {
   const hero = content.home_hero;
   const about = content.home_about;
   const pillars = content.home_pillars;
+  const cardTutoring = content.home_card_tutoring;
+  const cardDbCafe = content.home_card_db_cafe;
+  const cardEvents = content.home_card_events;
+  const ctaStudents = content.home_cta_students;
+  const ctaCompanies = content.home_cta_companies;
 
   return (
     <div>
@@ -43,7 +57,7 @@ export default async function HomePage() {
           />
         </div>
 
-        <div className="relative mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
+        <div className="relative mx-auto w-full max-w-[1680px] px-4 py-14 sm:px-6 sm:py-20 lg:px-10">
           <div className="max-w-2xl space-y-6">
             <div className="inline-flex items-center gap-2 border-l-4 border-[#FFC72C] pl-3 font-tech text-xs font-semibold uppercase tracking-widest text-[#FFC72C]">
               {hero?.eyebrow || "University of Michigan · Est. 1941"} · {activeSemester.name}
@@ -96,7 +110,7 @@ export default async function HomePage() {
           borderColor: "var(--border-rule)",
         }}
       >
-        <div className="mx-auto grid max-w-6xl grid-cols-2 divide-x divide-y md:grid-cols-4 md:divide-y-0" style={{ borderColor: "var(--border-rule)" }}>
+        <div className="mx-auto grid w-full max-w-[1680px] grid-cols-2 divide-x divide-y md:grid-cols-4 md:divide-y-0" style={{ borderColor: "var(--border-rule)" }}>
           {metrics.slice(0, 4).map((metric) => (
             <div
               key={metric.id}
@@ -227,9 +241,12 @@ export default async function HomePage() {
         >
           <div className="p-6 space-y-3" style={{ borderColor: "var(--border-rule)" }}>
             <BookOpen className="h-5 w-5" style={{ color: "var(--brand-ieee-blue)" }} aria-hidden={true} />
-            <h3 className="font-editorial text-xl">EECS Peer Tutoring &amp; Exam Reviews</h3>
+            <h3 className="font-editorial text-xl">
+              {cardTutoring?.title || "EECS Peer Tutoring & Exam Reviews"}
+            </h3>
             <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-              Free drop-in tutoring and pre-exam review sessions in the EECS Atrium across core EE, CE, and CS courses staffed by Beta Epsilon scholars.
+              {cardTutoring?.body_md ||
+                "Free drop-in tutoring and pre-exam review sessions in the EECS Atrium across core EE, CE, and CS courses staffed by Beta Epsilon scholars."}
             </p>
             <Link
               href="/tutoring"
@@ -242,9 +259,12 @@ export default async function HomePage() {
 
           <div className="p-6 space-y-3" style={{ borderColor: "var(--border-rule)" }}>
             <Coffee className="h-5 w-5" style={{ color: "var(--status-pending)" }} aria-hidden={true} />
-            <h3 className="font-editorial text-xl">The dB Cafe</h3>
+            <h3 className="font-editorial text-xl">
+              {cardDbCafe?.title || "The dB Cafe"}
+            </h3>
             <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-              Student-run coffee and snack lounge in the EECS Building funding chapter outreach and academic services.
+              {cardDbCafe?.body_md ||
+                "Student-run snacks, drinks, and hot ramen in the EECS Building funding chapter outreach and academic services."}
             </p>
             <Link
               href="/db-cafe"
@@ -257,9 +277,12 @@ export default async function HomePage() {
 
           <div className="p-6 space-y-3" style={{ borderColor: "var(--border-rule)" }}>
             <GraduationCap className="h-5 w-5" style={{ color: "var(--brand-scarlet)" }} aria-hidden={true} />
-            <h3 className="font-editorial text-xl">Corporate Tech Talks &amp; Events</h3>
+            <h3 className="font-editorial text-xl">
+              {cardEvents?.title || "Corporate Tech Talks & Events"}
+            </h3>
             <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-              Engineering deep dives, recruiting mixers, and community outreach workshops hosted with industry partners on North Campus.
+              {cardEvents?.body_md ||
+                "Engineering deep dives, recruiting mixers, and community outreach workshops hosted with industry partners on North Campus."}
             </p>
             <Link
               href="/events"
@@ -365,7 +388,7 @@ export default async function HomePage() {
           borderColor: "var(--border-rule)",
         }}
       >
-        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8 space-y-10">
+        <div className="mx-auto w-full max-w-[1680px] px-4 py-12 sm:px-6 lg:px-10 space-y-10">
           <div className="grid gap-6 md:grid-cols-2">
             <div
               className="border p-6 space-y-4"
@@ -376,11 +399,14 @@ export default async function HomePage() {
               }}
             >
               <div className="font-tech text-xs font-bold uppercase tracking-widest" style={{ color: "var(--brand-ieee-blue)" }}>
-                For Michigan EECS Students
+                {ctaStudents?.eyebrow || "For Michigan EECS Students"}
               </div>
-              <h2 className="font-editorial text-2xl">Invited to Elect?</h2>
+              <h2 className="font-editorial text-2xl">
+                {ctaStudents?.title || "Invited to Elect?"}
+              </h2>
               <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-                Review invitation criteria, {activeSemester.name} electing credit targets, and active member standing requirements.
+                {ctaStudents?.body_md ||
+                  `Review invitation criteria, ${activeSemester.name} electing credit targets, and active member standing requirements.`}
               </p>
               <div className="flex flex-wrap gap-3 pt-1">
                 <Link
@@ -403,13 +429,16 @@ export default async function HomePage() {
             >
               <div className="flex items-center justify-between">
                 <span className="font-tech text-xs font-bold uppercase tracking-widest" style={{ color: "var(--status-pending)" }}>
-                  For Corporate Partners
+                  {ctaCompanies?.eyebrow || "For Corporate Partners"}
                 </span>
                 <Building2 className="h-4 w-4" style={{ color: "var(--status-pending)" }} aria-hidden={true} />
               </div>
-              <h2 className="font-editorial text-2xl">Recruit & Sponsor Beta Epsilon</h2>
+              <h2 className="font-editorial text-2xl">
+                {ctaCompanies?.title || "Recruit & Sponsor Beta Epsilon"}
+              </h2>
               <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-                Host engineering tech talks, sponsor student services, and access our opt-in chapter Résumé Book.
+                {ctaCompanies?.body_md ||
+                  "Host engineering tech talks, sponsor student services, and access our opt-in chapter Résumé Book."}
               </p>
               <div className="flex flex-wrap gap-3 pt-1">
                 <Link

@@ -143,7 +143,7 @@ export function SiteHeader({ profile }: SiteHeaderProps) {
         borderColor: "var(--border-rule)",
       }}
     >
-      <div className="mx-auto flex h-[68px] max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-[68px] w-full max-w-[1680px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
         <Link
           href="/"
           aria-label="IEEE-Eta Kappa Nu Beta Epsilon Chapter Home"
@@ -387,7 +387,7 @@ export function SiteHeader({ profile }: SiteHeaderProps) {
                             className="mt-0.5 text-xs font-normal"
                             style={{ color: "var(--text-muted)" }}
                           >
-                            Unlimited chapter photo uploads &amp; member gallery
+                            Chapter photo submissions &amp; member gallery
                           </div>
                         </Link>
                       </>

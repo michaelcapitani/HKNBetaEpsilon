@@ -14,7 +14,11 @@ import {
   type DbCafeMenuItemRow,
 } from "@/lib/cms/db-cafe";
 import { getCurrentProfile } from "@/lib/supabase/server";
-import { canEditSiteContent, canManageDbCafe } from "@/lib/auth/policy";
+import {
+  canEditSiteContent,
+  canManageDbCafe,
+  isHknMember,
+} from "@/lib/auth/policy";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +40,7 @@ export default async function DbCafePage() {
   const posAccess = await getDbCafePosAccess(profile);
   const doc = content.services_db_cafe;
   const canEdit = canEditSiteContent(profile) || canManageDbCafe(profile);
+  const showHknPrices = isHknMember(profile);
 
   const groupedMenu = new Map<string, DbCafeMenuItemRow[]>();
   for (const item of menuItems) {
@@ -57,7 +62,7 @@ export default async function DbCafePage() {
   return (
     <div>
       <section className="bg-[#002855] text-white">
-        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8 grid gap-8 lg:grid-cols-12 lg:items-center">
+        <div className="mx-auto w-full max-w-[1680px] px-4 py-12 sm:px-6 lg:px-10 grid gap-8 lg:grid-cols-12 lg:items-center">
           <div className="space-y-4 lg:col-span-7">
             <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
               Student Services · EECS Building North Campus
@@ -231,7 +236,7 @@ export default async function DbCafePage() {
                           >
                             {formatPriceCents(item.price_cents)}
                           </div>
-                          {item.hkn_price_cents !== null && (
+                          {showHknPrices && item.hkn_price_cents !== null && (
                             <div
                               className="font-tech text-[11px]"
                               style={{ color: "var(--text-muted)" }}

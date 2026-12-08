@@ -3,9 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient, getCurrentProfile } from "@/lib/supabase/server";
 import { canManagePhotocomp, isHknMember } from "@/lib/auth/policy";
-import type {
-  PhotocompModerationStatus,
-  PhotocompRoundStatus,
+import {
+  PHOTOCOMP_DEFAULT_MAX_PER_MEMBER,
+  PHOTOCOMP_MAX_FILE_BYTES,
+  type PhotocompModerationStatus,
+  type PhotocompRoundStatus,
 } from "@/lib/photocomp/types";
 
 export interface PhotocompActionResult {
@@ -35,13 +37,51 @@ export async function registerPhotocompSubmissionAction(payload: {
   const supabase = await createServerSupabaseClient();
   if (!supabase) return { ok: false, message: "Supabase not configured." };
 
+  const expectedPrefix = `${payload.round_id}/${profile.id}/`;
+  if (!payload.storage_path.startsWith(expectedPrefix)) {
+    return { ok: false, message: "Invalid upload storage path." };
+  }
+
+  const sizeBytes = Math.max(0, Math.floor(payload.file_size_bytes || 0));
+  if (sizeBytes > PHOTOCOMP_MAX_FILE_BYTES) {
+    return {
+      ok: false,
+      message: "Photo exceeds the 15 MB maximum file size limit.",
+    };
+  }
+
+  const { data: round } = await supabase
+    .from("photocomp_rounds")
+    .select("id, status, max_photos_per_member")
+    .eq("id", payload.round_id)
+    .maybeSingle();
+
+  if (!round || round.status !== "open") {
+    return { ok: false, message: "This Photocomp round is not open for uploads." };
+  }
+
+  const maxAllowed =
+    round.max_photos_per_member ?? PHOTOCOMP_DEFAULT_MAX_PER_MEMBER;
+  const { count: existingCount } = await supabase
+    .from("photocomp_submissions")
+    .select("id", { count: "exact", head: true })
+    .eq("round_id", payload.round_id)
+    .eq("submitted_by", profile.id);
+
+  if ((existingCount ?? 0) >= maxAllowed) {
+    return {
+      ok: false,
+      message: `Upload limit reached (${maxAllowed} photos per member for this round).`,
+    };
+  }
+
   const { error } = await supabase.from("photocomp_submissions").insert({
     round_id: payload.round_id,
     submitted_by: profile.id,
     storage_path: payload.storage_path,
     file_name: payload.file_name.slice(0, 180),
     mime_type: payload.mime_type || "image/jpeg",
-    file_size_bytes: Math.max(0, Math.floor(payload.file_size_bytes || 0)),
+    file_size_bytes: sizeBytes,
     caption: payload.caption.trim().slice(0, 500),
     category: payload.category.trim() || "General",
     moderation_status: "approved",

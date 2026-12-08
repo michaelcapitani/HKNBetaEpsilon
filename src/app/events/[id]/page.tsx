@@ -112,7 +112,7 @@ export default async function EventDetailPage({
   return (
     <div>
       <section className="bg-[#002855] text-white">
-        <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8 space-y-3">
+        <div className="mx-auto w-full max-w-[1680px] px-4 py-10 sm:px-6 lg:px-10 space-y-3">
           <Link
             href="/events"
             className="inline-flex font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C] hover:underline"
@@ -147,7 +147,7 @@ export default async function EventDetailPage({
         </div>
       </section>
 
-      <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-[1680px] px-4 py-10 sm:px-6 lg:px-10">
         <EventDetailClient
           event={event}
           registrations={registrations}

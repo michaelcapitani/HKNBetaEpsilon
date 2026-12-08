@@ -11,6 +11,8 @@ export const PHOTOCOMP_CATEGORIES: readonly string[] = [
 ];
 
 export const PHOTOCOMP_MAX_FILE_BYTES = 15 * 1024 * 1024; // 15 MB per photo
+export const PHOTOCOMP_MAX_BATCH_FILES = 30;
+export const PHOTOCOMP_DEFAULT_MAX_PER_MEMBER = 100;
 
 export interface PhotocompRoundRow {
   id: string;

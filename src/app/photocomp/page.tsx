@@ -29,7 +29,7 @@ export default async function PhotocompPage({
     return (
       <div>
         <section className="bg-[#002855] text-white">
-          <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 space-y-2">
+          <div className="mx-auto w-full max-w-[1680px] px-4 py-10 sm:px-6 lg:px-10 space-y-2">
             <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
               Member Portal · Photocomp
             </div>
@@ -68,7 +68,7 @@ export default async function PhotocompPage({
   return (
     <div>
       <section className="bg-[#002855] text-white">
-        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 flex flex-wrap items-end justify-between gap-4">
+        <div className="mx-auto w-full max-w-[1680px] px-4 py-10 sm:px-6 lg:px-10 flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-2 max-w-2xl">
             <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
               Member Portal · Chapter Photocomp
@@ -77,8 +77,8 @@ export default async function PhotocompPage({
               Photocomp Submissions &amp; Gallery
             </h1>
             <p className="text-sm text-slate-200">
-              Upload unlimited chapter photos directly from your phone or laptop
-              — no 10-file Google Form cap.
+              Upload and browse chapter photos from IEEE-HKN Beta Epsilon
+              events, tutoring, dB Cafe shifts, and socials.
             </p>
           </div>
 
@@ -93,7 +93,7 @@ export default async function PhotocompPage({
         </div>
       </section>
 
-      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-[1680px] px-4 py-8 sm:px-6 lg:px-10">
         <PhotocompClient
           rounds={rounds}
           activeRoundId={activeRound?.id ?? ""}
