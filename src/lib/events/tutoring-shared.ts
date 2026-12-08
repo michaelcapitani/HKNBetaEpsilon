@@ -1,25 +1,27 @@
+export const DEFAULT_TUTORING_LOCATION = "EECS Atrium";
+
 export const COMMON_TUTORING_COURSES: readonly string[] = [
   "EECS 183",
   "EECS 200",
+  "EECS 201",
   "EECS 203",
   "EECS 215",
   "EECS 216",
+  "EECS 230",
+  "EECS 245",
   "EECS 270",
   "EECS 280",
   "EECS 281",
-  "EECS 285",
+  "EECS 300",
   "EECS 301",
   "EECS 311",
   "EECS 312",
   "EECS 320",
+  "EECS 351",
   "EECS 370",
   "EECS 373",
   "EECS 376",
   "EECS 388",
-  "EECS 445",
-  "EECS 470",
-  "EECS 482",
-  "EECS 485",
 ];
 
 export function parseTutoringCourses(raw: string): string[] {

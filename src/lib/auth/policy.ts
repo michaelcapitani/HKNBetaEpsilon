@@ -46,6 +46,7 @@ export interface UserProfile {
   can_manage_members: boolean;
   can_manage_elections: boolean;
   can_manage_resumes: boolean;
+  can_manage_db_cafe?: boolean;
   open_to_contact: boolean;
   profile_completed: boolean;
   calendar_feed_token?: string;
@@ -99,6 +100,7 @@ export function canAccessAdminConsole(profile: Pick<
   | "can_manage_members"
   | "can_manage_elections"
   | "can_manage_resumes"
+  | "can_manage_db_cafe"
   | "can_create_events"
   | "can_approve_any_attendance"
 > | null): boolean {
@@ -111,6 +113,7 @@ export function canAccessAdminConsole(profile: Pick<
       profile.can_manage_members ||
       profile.can_manage_elections ||
       profile.can_manage_resumes ||
+      profile.can_manage_db_cafe ||
       profile.can_create_events ||
       profile.can_approve_any_attendance
   );
@@ -185,6 +188,30 @@ export function canManageElections(
 ): boolean {
   if (!profile) return false;
   return Boolean(profile.is_admin || profile.can_manage_elections);
+}
+
+export function canManageDbCafe(
+  profile: Pick<
+    UserProfile,
+    "is_admin" | "is_officer" | "can_manage_db_cafe"
+  > | null
+): boolean {
+  if (!profile) return false;
+  return Boolean(
+    profile.is_admin || profile.is_officer || profile.can_manage_db_cafe
+  );
+}
+
+export function canManagePhotocomp(
+  profile: Pick<
+    UserProfile,
+    "is_admin" | "is_officer" | "can_edit_content"
+  > | null
+): boolean {
+  if (!profile) return false;
+  return Boolean(
+    profile.is_admin || profile.is_officer || profile.can_edit_content
+  );
 }
 
 export function canViewRoster(

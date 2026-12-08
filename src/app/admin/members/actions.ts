@@ -81,6 +81,7 @@ export async function updateMemberRolesAction(
     payload.can_manage_members = readBool(formData, "can_manage_members");
     payload.can_manage_elections = readBool(formData, "can_manage_elections");
     payload.can_manage_resumes = readBool(formData, "can_manage_resumes");
+    payload.can_manage_db_cafe = readBool(formData, "can_manage_db_cafe");
   }
 
   const { error } = await supabase

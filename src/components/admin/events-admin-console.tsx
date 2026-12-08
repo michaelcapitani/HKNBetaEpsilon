@@ -10,6 +10,7 @@ import {
   type EventVisibility,
   type EventWithShifts,
 } from "@/lib/events/types";
+import { DEFAULT_TUTORING_LOCATION } from "@/lib/events/tutoring-shared";
 import { formatShiftTimeRange } from "@/lib/events/calendar";
 import {
   createEventWithShiftsAction,
@@ -273,7 +274,22 @@ export function EventsAdminConsole({
             <select
               id="evt-type"
               value={eventType}
-              onChange={(e) => setEventType(e.target.value as EventType)}
+              onChange={(e) => {
+                const next = e.target.value as EventType;
+                setEventType(next);
+                const trimmed = location.trim();
+                if (
+                  next === "tutoring" &&
+                  (!trimmed || trimmed === "EECS 1222 · The dB Cafe")
+                ) {
+                  setLocation(DEFAULT_TUTORING_LOCATION);
+                } else if (
+                  next === "db_cafe" &&
+                  (!trimmed || trimmed === DEFAULT_TUTORING_LOCATION)
+                ) {
+                  setLocation("EECS 1222 · The dB Cafe");
+                }
+              }}
               className="min-h-[44px] w-full border px-3 text-xs"
               style={{
                 backgroundColor: "var(--bg-canvas)",

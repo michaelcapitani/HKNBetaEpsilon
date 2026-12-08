@@ -143,13 +143,23 @@ export default async function HomePage() {
           <div className="space-y-6 lg:col-span-7">
             <MarkdownContent source={about?.body_md || ""} />
             <div
-              className="border-t pt-6"
+              className="border-t pt-6 flex flex-col gap-6 sm:flex-row sm:items-start"
               style={{ borderColor: "var(--border-rule)" }}
             >
-              <h3 className="mb-3 font-ui text-xs font-bold uppercase tracking-widest" style={{ color: "var(--brand-ieee-blue)" }}>
-                {pillars?.title || "Three Pillars of IEEE-HKN"}
-              </h3>
-              <MarkdownContent source={pillars?.body_md || ""} />
+              <div className="shrink-0 py-2 px-3">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/brand/ieee-hkn-crest.png"
+                  alt="Official IEEE-Eta Kappa Nu Crest"
+                  className="h-28 w-auto select-none"
+                />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h3 className="mb-3 font-ui text-xs font-bold uppercase tracking-widest" style={{ color: "var(--brand-ieee-blue)" }}>
+                  {pillars?.title || "Three Pillars of IEEE-HKN"}
+                </h3>
+                <MarkdownContent source={pillars?.body_md || ""} />
+              </div>
             </div>
           </div>
 
@@ -219,14 +229,14 @@ export default async function HomePage() {
             <BookOpen className="h-5 w-5" style={{ color: "var(--brand-ieee-blue)" }} aria-hidden={true} />
             <h3 className="font-editorial text-xl">EECS Peer Tutoring &amp; Exam Reviews</h3>
             <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-              Free drop-in tutoring and pre-exam review sessions in the EECS Building across core EE, CE, and CS courses staffed by Beta Epsilon scholars.
+              Free drop-in tutoring and pre-exam review sessions in the EECS Atrium across core EE, CE, and CS courses staffed by Beta Epsilon scholars.
             </p>
             <Link
-              href="/services#tutoring"
+              href="/tutoring"
               className="inline-flex min-h-[44px] items-center font-tech text-xs font-semibold uppercase tracking-wider"
               style={{ color: "var(--brand-ieee-blue)" }}
             >
-              Tutoring &amp; Reviews →
+              Tutoring Schedule →
             </Link>
           </div>
 
@@ -237,7 +247,7 @@ export default async function HomePage() {
               Student-run coffee and snack lounge in the EECS Building funding chapter outreach and academic services.
             </p>
             <Link
-              href="/services#db-cafe"
+              href="/db-cafe"
               className="inline-flex min-h-[44px] items-center font-tech text-xs font-semibold uppercase tracking-wider"
               style={{ color: "var(--brand-ieee-blue)" }}
             >

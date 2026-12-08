@@ -1,7 +1,14 @@
+import fs from "node:fs";
+import path from "node:path";
 import { ImageResponse } from "next/og";
 
-export const size = { width: 32, height: 32 };
+export const size = { width: 64, height: 64 };
 export const contentType = "image/png";
+
+const crestBase64 = fs
+  .readFileSync(path.join(process.cwd(), "public/brand/ieee-hkn-crest.png"))
+  .toString("base64");
+const crestDataUri = `data:image/png;base64,${crestBase64}`;
 
 export default function Icon() {
   return new ImageResponse(
@@ -13,16 +20,19 @@ export default function Icon() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: "#002855",
-          borderBottom: "4px solid #FFC72C",
-          color: "#FFC72C",
-          fontSize: 13,
-          fontWeight: 800,
-          letterSpacing: "0.04em",
-          fontFamily: "system-ui, sans-serif",
+          backgroundColor: "transparent",
+          padding: 2,
         }}
       >
-        HKN
+        <img
+          src={crestDataUri}
+          alt="IEEE-HKN Crest"
+          style={{
+            width: "100%",
+            height: "100%",
+            objectFit: "contain",
+          }}
+        />
       </div>
     ),
     { ...size }

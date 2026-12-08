@@ -4,6 +4,7 @@ export type EventType =
   | "professional"
   | "social"
   | "tutoring"
+  | "db_cafe"
   | "electee";
 
 export type EventVisibility = "public" | "umich" | "hkn_only";
@@ -18,6 +19,7 @@ export const EVENT_TYPE_LABELS: Record<EventType, string> = {
   professional: "Professional",
   social: "Social",
   tutoring: "Tutoring",
+  db_cafe: "dB Cafe Shift",
   electee: "Electee",
 };
 

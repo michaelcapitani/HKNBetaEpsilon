@@ -57,7 +57,7 @@ export default async function AdminMembersPage() {
       supabase
         .from("profiles")
         .select(
-          "id, auth_user_id, email, uniqname, full_name, avatar_url, membership_status, is_officer, officer_title, officer_description, is_advisor, is_admin, can_create_events, can_approve_any_attendance, can_edit_content, can_manage_members, can_manage_elections, can_manage_resumes, open_to_contact, profile_completed, major, grad_term, initiation_term"
+          "id, auth_user_id, email, uniqname, full_name, avatar_url, membership_status, is_officer, officer_title, officer_description, is_advisor, is_admin, can_create_events, can_approve_any_attendance, can_edit_content, can_manage_members, can_manage_elections, can_manage_resumes, can_manage_db_cafe, open_to_contact, profile_completed, major, grad_term, initiation_term"
         )
         .order("is_admin", { ascending: false })
         .order("is_officer", { ascending: false })

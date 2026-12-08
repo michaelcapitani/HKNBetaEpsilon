@@ -1,6 +1,11 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentProfile } from "@/lib/supabase/server";
-import { canAccessAdminConsole, canEditSiteContent } from "@/lib/auth/policy";
+import {
+  canAccessAdminConsole,
+  canEditSiteContent,
+  canManageDbCafe,
+} from "@/lib/auth/policy";
 import { getDbCafeHours, getDbCafeMenuItems } from "@/lib/cms/db-cafe";
 import { HairlineSection } from "@/components/ui/hairline-section";
 import { AdminSubnav } from "@/components/admin/admin-subnav";
@@ -17,22 +22,31 @@ export default async function AdminDbCafePage() {
     getDbCafeHours(true),
     getDbCafeMenuItems(true),
   ]);
-  const canEdit = canEditSiteContent(profile);
+  const canEdit = canEditSiteContent(profile) || canManageDbCafe(profile);
 
   return (
     <div>
       <section className="bg-[#002855] text-white">
-        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 space-y-2">
-          <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
-            Admin CMS · The dB Cafe
+        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 flex flex-wrap items-end justify-between gap-4">
+          <div className="space-y-2">
+            <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
+              Admin CMS · The dB Cafe
+            </div>
+            <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
+              Hours, Menu &amp; POS
+            </h1>
+            <p className="text-sm text-slate-200">
+              Update dB Cafe operating hours and menu descriptions, or launch
+              the POS register for sales, inventory, and Cash/Venmo analytics.
+            </p>
           </div>
-          <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
-            Hours &amp; Menu Pricing
-          </h1>
-          <p className="text-sm text-slate-200">
-            Update dB Cafe operating hours, menu items, prices, and stock status
-            for the public /db-cafe page.
-          </p>
+
+          <Link
+            href="/db-cafe/pos"
+            className="inline-flex min-h-[44px] items-center bg-[#FFC72C] px-5 font-ui text-xs font-bold uppercase tracking-wider text-[#002855] hover:opacity-90"
+          >
+            Launch POS Register &amp; Stock →
+          </Link>
         </div>
       </section>
 

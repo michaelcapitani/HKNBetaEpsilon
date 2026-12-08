@@ -14,6 +14,8 @@ export const SITE_DESCRIPTION =
 export const PUBLIC_SITEMAP_ROUTES = [
   { path: "/", changeFrequency: "weekly" as const, priority: 1.0 },
   { path: "/services", changeFrequency: "monthly" as const, priority: 0.9 },
+  { path: "/tutoring", changeFrequency: "weekly" as const, priority: 0.9 },
+  { path: "/db-cafe", changeFrequency: "weekly" as const, priority: 0.85 },
   { path: "/requirements", changeFrequency: "monthly" as const, priority: 0.9 },
   {
     path: "/requirements/invitation",
@@ -45,6 +47,8 @@ export const DISALLOWED_CRAWL_PATHS = [
   "/onboarding",
   "/progress",
   "/elections",
+  "/photocomp",
+  "/db-cafe/pos",
   "/recruiter",
   "/login",
   "/dev",
@@ -61,6 +65,12 @@ export function buildOrganizationJsonLd(siteUrl = getSiteUrl()) {
       "Eta Kappa Nu Beta Epsilon Chapter",
     ],
     url: siteUrl,
+    logo: `${siteUrl}/brand/ieee-hkn-crest.png`,
+    sameAs: [
+      "https://www.linkedin.com/in/hkn-uofm",
+      "https://www.linkedin.com/company/hkn-umich",
+      "https://www.instagram.com/hkn_umich/",
+    ],
     description: SITE_DESCRIPTION,
     email: "mailto:hkn-officers@umich.edu",
     parentOrganization: {

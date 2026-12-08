@@ -85,8 +85,13 @@ const ADMIN_GROUPS: AdminNavGroup[] = [
       },
       {
         href: "/admin/db-cafe",
-        label: "dB Cafe",
-        description: "Cafe hours, menu items, prices & stock",
+        label: "dB Cafe & POS",
+        description: "Cafe hours, menu, POS register, stock & revenue",
+      },
+      {
+        href: "/admin/photocomp",
+        label: "Photocomp",
+        description: "Photo rounds, moderation, winners & ZIP export",
       },
     ],
   },

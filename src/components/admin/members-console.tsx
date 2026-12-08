@@ -43,6 +43,7 @@ const GRANULAR_FLAGS: ReadonlyArray<{
     | "can_manage_members"
     | "can_manage_elections"
     | "can_manage_resumes"
+    | "can_manage_db_cafe"
   >;
   label: string;
 }> = [
@@ -52,6 +53,7 @@ const GRANULAR_FLAGS: ReadonlyArray<{
   { key: "can_manage_members", label: "Manage Members & Electees" },
   { key: "can_manage_elections", label: "Manage Elections" },
   { key: "can_manage_resumes", label: "Manage Resume Book" },
+  { key: "can_manage_db_cafe", label: "Manage dB Cafe POS & Stock" },
 ];
 
 export function MembersConsole({

@@ -69,6 +69,7 @@ export default async function ProfilePage() {
     profile.can_manage_members && "Manage Members",
     profile.can_manage_elections && "Manage Elections",
     profile.can_manage_resumes && "Manage Resumes",
+    profile.can_manage_db_cafe && "Manage dB Cafe POS",
   ].filter(Boolean) as string[];
 
   return (

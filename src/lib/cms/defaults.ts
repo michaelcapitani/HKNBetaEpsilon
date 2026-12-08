@@ -185,7 +185,7 @@ export const DEFAULT_SITE_CONTENT: Record<string, SiteContentEntry> = {
     section_group: "services",
     eyebrow: "Academic Support",
     body_md:
-      "Drop-in peer tutoring is hosted in the **EECS Building** throughout the semester for core courses including **EECS 203, 215, 216, 270, 280, 281, 311, 312, and 370**.\n\n- No appointment required during posted office hours\n- Staffed by IEEE-HKN electees and active members who have excelled in the courses\n- Check the Events calendar for expanded pre-midterm review blocks",
+      "Drop-in peer tutoring is hosted in the **EECS Atrium** throughout the semester for core courses including **EECS 183, 200, 201, 203, 215, 216, 230, 245, 270, 280, 281, 300, 301, 311, 312, 320, 351, 370, 373, 376, and 388**.\n\n- No appointment required during posted office hours\n- Staffed by IEEE-HKN electees and active members who have excelled in the courses\n- Check the Events calendar for expanded pre-midterm review blocks",
   },
   services_db_cafe: {
     slug: "services_db_cafe",

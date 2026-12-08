@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient, getCurrentProfile } from "@/lib/supabase/server";
-import { canEditSiteContent } from "@/lib/auth/policy";
+import { canEditSiteContent, canManageDbCafe } from "@/lib/auth/policy";
 
 export interface DbCafeActionResult {
   ok: boolean;
@@ -11,8 +11,11 @@ export interface DbCafeActionResult {
 
 async function assertContentEditor() {
   const profile = await getCurrentProfile();
-  if (!profile || !canEditSiteContent(profile)) {
-    return { supabase: null, error: "Admin or Content Editor permission required." };
+  if (!profile || (!canEditSiteContent(profile) && !canManageDbCafe(profile))) {
+    return {
+      supabase: null,
+      error: "Admin, Officer, Content Editor, or dB Cafe Manager permission required.",
+    };
   }
   const supabase = await createServerSupabaseClient();
   if (!supabase) {
@@ -23,6 +26,7 @@ async function assertContentEditor() {
 
 function revalidateCafe() {
   revalidatePath("/db-cafe");
+  revalidatePath("/db-cafe/pos");
   revalidatePath("/admin/db-cafe");
   revalidatePath("/services");
 }

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient, getCurrentProfile } from "@/lib/supabase/server";
 import { canApproveEvent, canCreateEvents } from "@/lib/auth/policy";
+import { DEFAULT_TUTORING_LOCATION } from "@/lib/events/tutoring-shared";
 import type { EventType, EventVisibility } from "@/lib/events/types";
 
 export interface AdminEventActionResult {
@@ -95,12 +96,20 @@ export async function createEventWithShiftsAction(payload: {
       ? Math.max(0, Number(payload.default_credit_value))
       : 1;
 
+  const resolvedLocation =
+    payload.location.trim() ||
+    (payload.event_type === "tutoring"
+      ? DEFAULT_TUTORING_LOCATION
+      : payload.event_type === "db_cafe"
+        ? "EECS 1222 · The dB Cafe"
+        : "");
+
   const { data: createdEvent, error: eventError } = await supabase
     .from("events")
     .insert({
       title,
       description: payload.description.trim(),
-      location: payload.location.trim(),
+      location: resolvedLocation,
       event_type: payload.event_type,
       visibility: payload.visibility,
       semester_id: payload.semester_id || null,
@@ -136,6 +145,8 @@ export async function createEventWithShiftsAction(payload: {
   }
 
   revalidatePath("/events");
+  revalidatePath("/tutoring");
+  revalidatePath("/db-cafe");
   revalidatePath("/admin/events");
   return {
     ok: true,
@@ -168,6 +179,8 @@ export async function deleteEventAction(
   }
 
   revalidatePath("/events");
+  revalidatePath("/tutoring");
+  revalidatePath("/db-cafe");
   revalidatePath("/admin/events");
   return { ok: true, message: "Event deleted." };
 }

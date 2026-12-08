@@ -1,18 +1,20 @@
 import Link from "next/link";
-import { Clock, Coffee } from "lucide-react";
+import { Clock, Coffee, ShoppingCart } from "lucide-react";
 import { HairlineSection } from "@/components/ui/hairline-section";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { StatusLabel } from "@/components/ui/status-label";
 import { getSiteContentMap } from "@/lib/cms/queries";
 import {
   DB_CAFE_CATEGORIES,
+  DB_CAFE_VENMO_HANDLE,
   formatPriceCents,
   getDbCafeHours,
   getDbCafeMenuItems,
+  getDbCafePosAccess,
   type DbCafeMenuItemRow,
 } from "@/lib/cms/db-cafe";
 import { getCurrentProfile } from "@/lib/supabase/server";
-import { canEditSiteContent } from "@/lib/auth/policy";
+import { canEditSiteContent, canManageDbCafe } from "@/lib/auth/policy";
 
 export const dynamic = "force-dynamic";
 
@@ -31,8 +33,9 @@ export default async function DbCafePage() {
     getCurrentProfile(),
   ]);
 
+  const posAccess = await getDbCafePosAccess(profile);
   const doc = content.services_db_cafe;
-  const canEdit = canEditSiteContent(profile);
+  const canEdit = canEditSiteContent(profile) || canManageDbCafe(profile);
 
   const groupedMenu = new Map<string, DbCafeMenuItemRow[]>();
   for (const item of menuItems) {
@@ -54,29 +57,53 @@ export default async function DbCafePage() {
   return (
     <div>
       <section className="bg-[#002855] text-white">
-        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8 flex flex-wrap items-end justify-between gap-6">
-          <div className="space-y-3 max-w-2xl">
+        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8 grid gap-8 lg:grid-cols-12 lg:items-center">
+          <div className="space-y-4 lg:col-span-7">
             <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
-              Student Services · North Campus Lounge
+              Student Services · EECS Building North Campus
             </div>
             <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
               The dB Cafe
             </h1>
             <p className="text-sm sm:text-base text-slate-200 leading-relaxed">
-              Student-run coffee, tea, snacks, and quick meals in the EECS
-              Building. All proceeds fund IEEE-HKN Beta Epsilon peer tutoring,
-              outreach, and student services.
+              Student-run snacks, drinks, and hot ramen in the EECS Building.
+              We accept <strong>Cash</strong> and{" "}
+              <strong>Venmo ({DB_CAFE_VENMO_HANDLE})</strong>. All proceeds fund
+              IEEE-HKN Beta Epsilon peer tutoring, outreach, and student
+              services.
             </p>
+
+            <div className="flex flex-wrap gap-3 pt-1">
+              {posAccess.canUseRegister && (
+                <Link
+                  href="/db-cafe/pos"
+                  className="inline-flex min-h-[44px] items-center gap-2 bg-[#FFC72C] px-5 font-ui text-xs font-bold uppercase tracking-wider text-[#002855] hover:opacity-90"
+                >
+                  <ShoppingCart className="h-4 w-4" aria-hidden="true" />
+                  <span>Open dB Cafe Register →</span>
+                </Link>
+              )}
+              {canEdit && (
+                <Link
+                  href="/admin/db-cafe"
+                  className="inline-flex min-h-[44px] items-center border border-[#FFC72C] px-4 font-ui text-xs font-bold uppercase tracking-wider text-[#FFC72C] hover:bg-white/10"
+                >
+                  Edit Hours &amp; Menu
+                </Link>
+              )}
+            </div>
           </div>
 
-          {canEdit && (
-            <Link
-              href="/admin/db-cafe"
-              className="inline-flex min-h-[44px] items-center border border-[#FFC72C] px-4 font-ui text-xs font-bold uppercase tracking-wider text-[#FFC72C] hover:bg-white/10"
-            >
-              Edit Hours &amp; Menu →
-            </Link>
-          )}
+          <div className="lg:col-span-5">
+            <div className="overflow-hidden border border-white/20 bg-[#001B3A]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/images/db-cafe.jpg"
+                alt="The dB Cafe counter in the EECS Building at the University of Michigan"
+                className="aspect-[4/3] w-full object-cover"
+              />
+            </div>
+          </div>
         </div>
       </section>
 
@@ -91,9 +118,7 @@ export default async function DbCafePage() {
             Current semester hours have not been posted yet.
           </p>
         ) : (
-          <div
-            className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-          >
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {hours.map((row) => {
               const isClosed = /^closed$/i.test(row.hours_text.trim());
               return (
@@ -123,7 +148,10 @@ export default async function DbCafePage() {
                   </div>
                   <div className="font-editorial text-2xl">{row.hours_text}</div>
                   {row.notes && (
-                    <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
+                    <p
+                      className="text-xs"
+                      style={{ color: "var(--text-secondary)" }}
+                    >
                       {row.notes}
                     </p>
                   )}
@@ -196,11 +224,21 @@ export default async function DbCafePage() {
                           )}
                         </div>
 
-                        <div
-                          className="shrink-0 font-tech text-sm font-bold"
-                          style={{ color: "var(--brand-ieee-blue)" }}
-                        >
-                          {formatPriceCents(item.price_cents)}
+                        <div className="shrink-0 text-right">
+                          <div
+                            className="font-tech text-sm font-bold"
+                            style={{ color: "var(--brand-ieee-blue)" }}
+                          >
+                            {formatPriceCents(item.price_cents)}
+                          </div>
+                          {item.hkn_price_cents !== null && (
+                            <div
+                              className="font-tech text-[11px]"
+                              style={{ color: "var(--text-muted)" }}
+                            >
+                              {formatPriceCents(item.hkn_price_cents)} HKN
+                            </div>
+                          )}
                         </div>
                       </div>
                     ))}

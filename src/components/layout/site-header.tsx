@@ -125,6 +125,7 @@ export function SiteHeader({ profile }: SiteHeaderProps) {
     pathname.startsWith("/members") ||
     pathname.startsWith("/progress") ||
     pathname.startsWith("/elections") ||
+    pathname.startsWith("/photocomp") ||
     pathname.startsWith("/admin");
 
   const toggleMenu = (menu: Exclude<OpenMenu, null>) => {
@@ -362,6 +363,31 @@ export function SiteHeader({ profile }: SiteHeaderProps) {
                             style={{ color: "var(--text-muted)" }}
                           >
                             Chapter polls, bylaws votes &amp; officer elections
+                          </div>
+                        </Link>
+                        <Link
+                          href="/photocomp"
+                          role="menuitem"
+                          onClick={() => setOpenMenu(null)}
+                          className="block px-4 py-3 normal-case tracking-normal transition-colors hover:bg-[var(--bg-surface)]"
+                          style={{
+                            borderColor: "var(--border-rule)",
+                            borderLeft: pathname.startsWith("/photocomp")
+                              ? "3px solid var(--brand-gold)"
+                              : "3px solid transparent",
+                          }}
+                        >
+                          <div
+                            className="font-ui text-xs font-bold uppercase tracking-wider"
+                            style={{ color: "var(--text-primary)" }}
+                          >
+                            Photocomp
+                          </div>
+                          <div
+                            className="mt-0.5 text-xs font-normal"
+                            style={{ color: "var(--text-muted)" }}
+                          >
+                            Unlimited chapter photo uploads &amp; member gallery
                           </div>
                         </Link>
                       </>
@@ -687,6 +713,17 @@ export function SiteHeader({ profile }: SiteHeaderProps) {
                       style={{ borderColor: "var(--border-rule)" }}
                     >
                       <span>Voting &amp; Elections</span>
+                      <span style={{ color: "var(--brand-ieee-blue)" }} aria-hidden="true">
+                        →
+                      </span>
+                    </Link>
+                    <Link
+                      href="/photocomp"
+                      onClick={() => setMobileOpen(false)}
+                      className="flex min-h-[48px] items-center justify-between px-4 sm:px-6"
+                      style={{ borderColor: "var(--border-rule)" }}
+                    >
+                      <span>Photocomp</span>
                       <span style={{ color: "var(--brand-ieee-blue)" }} aria-hidden="true">
                         →
                       </span>
