@@ -256,6 +256,34 @@ export function ProfileEditorForm({ profile, mode }: ProfileEditorFormProps) {
 
           <div className="space-y-1.5 sm:col-span-2">
             <label
+              htmlFor="profile-ieee-member-number"
+              className="block font-tech text-xs font-bold uppercase tracking-wider"
+              style={{ color: "var(--text-muted)" }}
+            >
+              IEEE Member Number (Optional)
+            </label>
+            <input
+              id="profile-ieee-member-number"
+              name="ieee_member_number"
+              type="text"
+              defaultValue={profile.ieee_member_number ?? ""}
+              placeholder="e.g., 98765432 (used for IEEE-HKN Induction Portal reporting)"
+              className="min-h-[44px] w-full border px-3 font-tech text-sm"
+              style={{
+                backgroundColor: "var(--bg-canvas)",
+                borderColor: "var(--border-rule)",
+                color: "var(--text-primary)",
+              }}
+            />
+            <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+              If you already have an IEEE account, adding your IEEE Member
+              Number prevents duplicate profiles during IEEE-HKN Nationals
+              induction reporting.
+            </p>
+          </div>
+
+          <div className="space-y-1.5 sm:col-span-2">
+            <label
               htmlFor="profile-electee-level"
               className="block font-tech text-xs font-bold uppercase tracking-wider"
               style={{ color: "var(--text-muted)" }}

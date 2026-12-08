@@ -57,6 +57,11 @@ const ADMIN_GROUPS: AdminNavGroup[] = [
         label: "Voting & Elections",
         description: "Chapter polls, bylaws votes, nominations & ballots",
       },
+      {
+        href: "/admin/nationals",
+        label: "Nationals Hub",
+        description: "Activity reports, Annual rollup, Induction & vTools",
+      },
     ],
   },
   {

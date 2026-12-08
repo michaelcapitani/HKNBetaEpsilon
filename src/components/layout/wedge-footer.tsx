@@ -84,12 +84,30 @@ export function WedgeFooter() {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-4 border-t border-white/15 pt-4 font-tech">
-          <a
-            href="mailto:hkn-officers@umich.edu"
-            className="inline-flex min-h-[44px] items-center text-[#CBD5E1] hover:text-white"
-          >
-            hkn-officers@umich.edu
-          </a>
+          <div className="flex flex-wrap items-center gap-5">
+            <a
+              href="mailto:hkn-officers@umich.edu"
+              className="inline-flex min-h-[44px] items-center text-[#CBD5E1] hover:text-white"
+            >
+              hkn-officers@umich.edu
+            </a>
+            <a
+              href="https://hkn.ieee.org/"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-[44px] items-center uppercase tracking-wider text-[#CBD5E1] hover:text-[#FFC72C]"
+            >
+              IEEE-HKN Nationals ↗
+            </a>
+            <a
+              href="https://hkn.ieee.org/hkn-chapters/all-chapters/beta_epsilon"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-[44px] items-center uppercase tracking-wider text-[#CBD5E1] hover:text-[#FFC72C]"
+            >
+              Beta Epsilon Chapter Page ↗
+            </a>
+          </div>
 
           <div className="flex flex-wrap items-center gap-5">
             <button

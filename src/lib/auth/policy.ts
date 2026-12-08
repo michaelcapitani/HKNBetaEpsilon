@@ -56,6 +56,7 @@ export interface UserProfile {
   bio?: string | null;
   interests?: string[] | null;
   tutoring_courses?: string[] | null;
+  ieee_member_number?: string | null;
   gcal_auto_sync?: boolean;
   linkedin_url?: string | null;
   github_url?: string | null;
@@ -200,6 +201,13 @@ export function canManageDbCafe(
   return Boolean(
     profile.is_admin || profile.is_officer || profile.can_manage_db_cafe
   );
+}
+
+export function canManageNationals(
+  profile: Pick<UserProfile, "is_admin" | "is_officer" | "is_advisor"> | null
+): boolean {
+  if (!profile) return false;
+  return Boolean(profile.is_admin || profile.is_officer || profile.is_advisor);
 }
 
 export function canManagePhotocomp(

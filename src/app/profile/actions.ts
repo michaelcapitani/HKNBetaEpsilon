@@ -76,11 +76,17 @@ export async function updateOwnProfileAction(
     };
   }
 
+  const rawIeeeMember = String(formData.get("ieee_member_number") ?? "")
+    .replace(/[^0-9A-Za-z-]/g, "")
+    .slice(0, 24);
+  const ieeeMemberNumber = rawIeeeMember || null;
+
   const updatePayload: Record<string, unknown> = {
     full_name: fullName,
     major,
     grad_term: gradTerm,
     initiation_term: initiationTerm,
+    ieee_member_number: ieeeMemberNumber,
     bio,
     interests,
     tutoring_courses: tutoringCourses,
@@ -103,6 +109,7 @@ export async function updateOwnProfileAction(
 
   revalidatePath("/profile");
   revalidatePath("/onboarding");
+  revalidatePath("/admin/nationals");
   revalidatePath("/progress");
   revalidatePath("/members");
   revalidatePath("/tutoring");
@@ -183,6 +190,7 @@ export async function uploadOwnAvatarAction(
 
   revalidatePath("/profile");
   revalidatePath("/onboarding");
+  revalidatePath("/admin/nationals");
   revalidatePath("/members");
   revalidatePath("/tutoring");
   revalidatePath("/leadership");

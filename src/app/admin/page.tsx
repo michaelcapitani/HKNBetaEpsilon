@@ -87,11 +87,11 @@ export default async function AdminOverviewPage() {
                   className="hover:underline"
                   style={{ color: "var(--brand-ieee-blue)" }}
                 >
-                  Site Content Markdown CMS
+                  Site Content, Homepage Metrics &amp; Awards CMS
                 </Link>
               ),
               secondary:
-                "Edit Home, Student Services, Requirements, and Corporate copy with live preview",
+                "Edit Home, Impact Metrics, Chapter Awards, Student Services, Requirements, and Corporate copy",
               meta: "/admin/content",
               status: (
                 <StatusLabel
@@ -99,6 +99,57 @@ export default async function AdminOverviewPage() {
                   label={canEdit ? "Live · Edit" : "Read Only"}
                 />
               ),
+              accentTone: "blue",
+            },
+            {
+              id: "nationals-hub",
+              primary: (
+                <Link
+                  href="/admin/nationals"
+                  className="hover:underline"
+                  style={{ color: "var(--brand-ieee-blue)" }}
+                >
+                  IEEE-HKN Nationals Chapter Operations Hub
+                </Link>
+              ),
+              secondary:
+                "Auto-compiled Chapter Activity Reports (14-day tracker), Annual Report rollup, Induction CSV & vTools officers",
+              meta: "/admin/nationals",
+              status: <StatusLabel tone="approved" label="Live · Nationals" />,
+              accentTone: "gold",
+            },
+            {
+              id: "db-cafe-pos",
+              primary: (
+                <Link
+                  href="/db-cafe/pos"
+                  className="hover:underline"
+                  style={{ color: "var(--brand-ieee-blue)" }}
+                >
+                  dB Cafe Register, Inventory &amp; Revenue POS
+                </Link>
+              ),
+              secondary:
+                "Cash & Venmo (@HKN-BE) sales register, barcode stock management, and revenue analytics",
+              meta: "/db-cafe/pos",
+              status: <StatusLabel tone="approved" label="Live · POS" />,
+              accentTone: "gold",
+            },
+            {
+              id: "photocomp-admin",
+              primary: (
+                <Link
+                  href="/admin/photocomp"
+                  className="hover:underline"
+                  style={{ color: "var(--brand-ieee-blue)" }}
+                >
+                  Photocomp Rounds, Moderation &amp; ZIP Export
+                </Link>
+              ),
+              secondary:
+                "Manage chapter photo rounds, feature winners, moderate submissions, and download ZIP archives",
+              meta: "/admin/photocomp",
+              status: <StatusLabel tone="approved" label="Live · Media" />,
               accentTone: "blue",
             },
             {
