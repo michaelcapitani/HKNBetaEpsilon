@@ -19,10 +19,19 @@ export default async function InvitationRequirementsPage() {
 
   return (
     <div>
-      <section className="bg-[#002855] text-white">
-        <div className="mx-auto w-full max-w-[1680px] px-4 py-12 sm:px-6 lg:px-10 space-y-2">
-          <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
-            {doc?.eyebrow || "Step 01 · Invitation"}
+      <section
+        className="border-b"
+        style={{
+          backgroundColor: "var(--bg-surface)",
+          borderColor: "var(--border-rule)",
+        }}
+      >
+        <div className="mx-auto w-full px-4 py-8 sm:px-6 sm:py-10 lg:px-10 xl:px-14 space-y-2">
+          <div
+            className="font-tech text-xs font-semibold uppercase tracking-wider"
+            style={{ color: "var(--brand-ieee-blue)" }}
+          >
+            {doc?.eyebrow || "Stage 01 · Invitation"}
           </div>
           <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
             {doc?.title || "Invitation Eligibility"}
@@ -32,22 +41,46 @@ export default async function InvitationRequirementsPage() {
 
       <RequirementsSubnav activePath="/requirements/invitation" />
 
-      <HairlineSection
-        eyebrow="Academic Eligibility"
-        eyebrowTone="blue"
-        title="How Invitations Work"
-        action={
-          <Link
-            href="/requirements/electing"
-            className="inline-flex min-h-[44px] items-center font-tech text-xs font-semibold uppercase tracking-wider hover:underline"
-            style={{ color: "var(--brand-ieee-blue)" }}
+      <HairlineSection title="How Invitations Work">
+        <div className="grid gap-10 lg:grid-cols-12">
+          <div className="lg:col-span-8">
+            <MarkdownContent source={doc?.body_md || ""} />
+          </div>
+
+          <aside
+            className="self-start border-t-2 pt-5 space-y-4 lg:col-span-4"
+            style={{ borderColor: "var(--brand-ieee-blue)" }}
           >
-            Next: Electing Requirements →
-          </Link>
-        }
-      >
-        <div className="max-w-3xl">
-          <MarkdownContent source={doc?.body_md || ""} />
+            <div
+              className="font-tech text-xs font-semibold uppercase tracking-wider"
+              style={{ color: "var(--brand-ieee-blue)" }}
+            >
+              At a Glance
+            </div>
+            <ul
+              className="space-y-2 text-sm"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              <li>· Invitations are sent each Fall and Winter semester via @umich.edu email.</li>
+              <li>· Eligible programs include EE, CE, and CS undergraduates and graduate students.</li>
+              <li>· Received an invitation? Sign in with your Michigan Google account to begin electing.</li>
+            </ul>
+            <div className="flex flex-col gap-2.5 pt-2">
+              <Link
+                href="/requirements/electing"
+                className="inline-flex min-h-[44px] items-center justify-center bg-[#002855] px-4 font-ui text-sm font-semibold text-white transition-colors hover:bg-[#001B3A]"
+              >
+                Next: Electing Requirements →
+              </Link>
+              <Link
+                href="/login"
+                className="inline-flex min-h-[44px] items-center justify-center border px-4 font-ui text-sm font-semibold transition-colors hover:bg-[var(--bg-surface)]"
+                style={{ borderColor: "var(--border-rule)" }}
+              >
+                Sign In With @umich.edu
+              </Link>
+            </div>
+          </aside>
         </div>
       </HairlineSection>
     </div>

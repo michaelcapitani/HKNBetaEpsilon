@@ -46,8 +46,8 @@ export default async function TutoringPage() {
           borderColor: "var(--border-rule)",
         }}
       >
-        <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 space-y-5">
-          <div className="max-w-2xl space-y-2">
+        <div className="mx-auto grid w-full gap-8 px-4 py-8 sm:px-6 sm:py-10 lg:grid-cols-12 lg:items-center lg:px-10 xl:px-14">
+          <div className="space-y-2 lg:col-span-7">
             <div
               className="font-tech text-xs font-semibold uppercase tracking-wider"
               style={{ color: "var(--brand-ieee-blue)" }}
@@ -58,7 +58,7 @@ export default async function TutoringPage() {
               Free EECS Peer Tutoring
             </h1>
             <p
-              className="text-sm sm:text-base leading-relaxed"
+              className="max-w-2xl text-sm sm:text-base leading-relaxed"
               style={{ color: "var(--text-secondary)" }}
             >
               Drop in for free one-on-one help from IEEE-HKN electees and active
@@ -67,20 +67,28 @@ export default async function TutoringPage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            {CORE_COURSES.map((course) => (
-              <span
-                key={course}
-                className="border px-2.5 py-1 font-tech text-xs font-medium"
-                style={{
-                  borderColor: "var(--border-rule)",
-                  backgroundColor: "var(--bg-canvas)",
-                  color: "var(--text-secondary)",
-                }}
-              >
-                {course}
-              </span>
-            ))}
+          <div className="space-y-2 lg:col-span-5">
+            <div
+              className="font-tech text-[11px] font-semibold uppercase tracking-wider"
+              style={{ color: "var(--text-muted)" }}
+            >
+              Commonly Supported EECS Courses
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {CORE_COURSES.map((course) => (
+                <span
+                  key={course}
+                  className="border px-2.5 py-1 font-tech text-xs font-medium"
+                  style={{
+                    borderColor: "var(--border-rule)",
+                    backgroundColor: "var(--bg-canvas)",
+                    color: "var(--text-secondary)",
+                  }}
+                >
+                  {course}
+                </span>
+              ))}
+            </div>
           </div>
         </div>
       </section>
@@ -88,15 +96,13 @@ export default async function TutoringPage() {
       <HairlineSection
         title="Upcoming Tutoring Shifts"
         action={
-          <div className="flex flex-wrap items-center gap-4 text-sm">
-            <Link
-              href="/events"
-              className="inline-flex min-h-[44px] items-center font-ui font-semibold hover:underline"
-              style={{ color: "var(--brand-ieee-blue)" }}
-            >
-              IEEE-HKN Members: Sign Up to Tutor →
-            </Link>
-          </div>
+          <Link
+            href="/events"
+            className="inline-flex min-h-[44px] items-center font-ui text-sm font-semibold hover:underline"
+            style={{ color: "var(--brand-ieee-blue)" }}
+          >
+            IEEE-HKN Members: Sign Up to Tutor →
+          </Link>
         }
       >
         <TutoringScheduleClient shifts={shifts} />
@@ -104,8 +110,44 @@ export default async function TutoringPage() {
 
       {doc?.body_md && (
         <HairlineSection surface="alt" title="How Drop-In Tutoring Works">
-          <div className="max-w-3xl">
-            <MarkdownContent source={doc.body_md} />
+          <div className="grid gap-10 lg:grid-cols-12">
+            <div className="lg:col-span-8">
+              <MarkdownContent source={doc.body_md} />
+            </div>
+            <aside
+              className="self-start border-t-2 pt-4 space-y-3 lg:col-span-4"
+              style={{ borderColor: "var(--brand-ieee-blue)" }}
+            >
+              <div
+                className="font-tech text-xs font-semibold uppercase tracking-wider"
+                style={{ color: "var(--brand-ieee-blue)" }}
+              >
+                Quick Facts
+              </div>
+              <dl className="space-y-2 text-sm">
+                <div>
+                  <dt className="font-ui font-semibold">Cost &amp; Registration</dt>
+                  <dd style={{ color: "var(--text-secondary)" }}>
+                    Always free, no appointment required.
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-ui font-semibold">Typical Location</dt>
+                  <dd style={{ color: "var(--text-secondary)" }}>
+                    EECS Building Atrium &amp; designated study rooms, North Campus.
+                  </dd>
+                </div>
+                <div className="pt-2">
+                  <Link
+                    href="/profile"
+                    className="inline-flex min-h-[44px] items-center font-ui text-sm font-semibold hover:underline"
+                    style={{ color: "var(--brand-ieee-blue)" }}
+                  >
+                    Tutors: Set Your EECS Courses →
+                  </Link>
+                </div>
+              </dl>
+            </aside>
           </div>
         </HairlineSection>
       )}

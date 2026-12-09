@@ -39,7 +39,7 @@ export function WedgeFooter() {
         <div className="h-2 flex-1 bg-[#001B3A]" />
       </div>
 
-      <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8 space-y-6 text-xs">
+      <div className="mx-auto w-full px-4 py-8 sm:px-6 lg:px-10 xl:px-14 space-y-6 text-xs">
         <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
           <div className="flex items-center gap-5">
             {/* Official IEEE-HKN Full-Color Crest: >= 50px height, >= 1/4x clear space, unboxed */}

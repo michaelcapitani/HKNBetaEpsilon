@@ -23,10 +23,19 @@ export default async function ActiveMemberRequirementsPage() {
 
   return (
     <div>
-      <section className="bg-[#002855] text-white">
-        <div className="mx-auto w-full max-w-[1680px] px-4 py-12 sm:px-6 lg:px-10 space-y-2">
-          <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
-            {doc?.eyebrow || "Step 03 · Active Standing"} · {semester.name}
+      <section
+        className="border-b"
+        style={{
+          backgroundColor: "var(--bg-surface)",
+          borderColor: "var(--border-rule)",
+        }}
+      >
+        <div className="mx-auto w-full px-4 py-8 sm:px-6 sm:py-10 lg:px-10 xl:px-14 space-y-2">
+          <div
+            className="font-tech text-xs font-semibold uppercase tracking-wider"
+            style={{ color: "var(--brand-ieee-blue)" }}
+          >
+            {doc?.eyebrow || "Stage 03 · Active Standing"} · {semester.name}
           </div>
           <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
             {doc?.title || "Active Member Standing"}
@@ -37,7 +46,7 @@ export default async function ActiveMemberRequirementsPage() {
       <RequirementsSubnav activePath="/requirements/active-member" />
 
       {doc?.body_md?.trim() && (
-        <div className="mx-auto w-full max-w-[1680px] px-4 pt-8 sm:px-6 lg:px-10">
+        <div className="mx-auto w-full px-4 pt-8 sm:px-6 lg:px-10 xl:px-14">
           <div
             className="border-l-4 p-4 sm:p-5 space-y-2"
             style={{

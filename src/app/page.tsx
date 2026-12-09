@@ -49,9 +49,9 @@ export default async function HomePage() {
     <div>
       {/* Editorial Split Hero — IEEE-HKN Navy Band with Real North Campus Photography */}
       <section className="bg-[#002855] text-white">
-        <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+        <div className="mx-auto w-full px-4 py-12 sm:px-6 sm:py-16 lg:px-10 xl:px-14">
           <div className="grid items-center gap-10 lg:grid-cols-12">
-            <div className="space-y-5 lg:col-span-7">
+            <div className="space-y-5 lg:col-span-6">
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-l-4 border-[#FFC72C] pl-3 font-tech text-xs font-semibold uppercase tracking-wider text-[#FFC72C]">
                 <span>{hero?.eyebrow || "University of Michigan · Est. 1941"}</span>
                 <span aria-hidden="true" className="text-white/40">
@@ -90,7 +90,7 @@ export default async function HomePage() {
               </div>
             </div>
 
-            <div className="lg:col-span-5">
+            <div className="lg:col-span-6">
               <figure className="overflow-hidden border border-white/15 bg-[#001B3A]">
                 <Image
                   src="/images/db-cafe.jpg"
@@ -126,7 +126,7 @@ export default async function HomePage() {
         }}
       >
         <div
-          className="mx-auto grid w-full max-w-6xl grid-cols-2 divide-x divide-y md:grid-cols-4 md:divide-y-0"
+          className="mx-auto grid w-full grid-cols-2 divide-x divide-y px-0 md:grid-cols-4 md:divide-y-0 lg:px-4 xl:px-8"
           style={{ borderColor: "var(--border-rule)" }}
         >
           {metrics.slice(0, 4).map((metric) => (
@@ -457,7 +457,7 @@ export default async function HomePage() {
           backgroundColor: "var(--bg-surface)",
         }}
       >
-        <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 lg:px-8 space-y-10">
+        <div className="mx-auto w-full px-4 py-12 sm:px-6 lg:px-10 xl:px-14 space-y-10">
           <div
             className="grid gap-10 md:grid-cols-2 md:divide-x"
             style={{ borderColor: "var(--border-rule)" }}
@@ -541,7 +541,7 @@ export default async function HomePage() {
                   View All Partners →
                 </Link>
               </div>
-              <div className="grid gap-3 sm:grid-cols-3">
+              <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
                 {sponsors.slice(0, 6).map((sponsor) => (
                   <div
                     key={sponsor.id}

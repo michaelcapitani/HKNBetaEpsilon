@@ -2,13 +2,13 @@ export default function ProgressLoading() {
   return (
     <div aria-busy="true" aria-label="Loading semester progress">
       <div className="bg-[#002855]">
-        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 space-y-3">
+        <div className="mx-auto w-full px-4 py-10 sm:px-6 lg:px-10 xl:px-14 space-y-3">
           <div className="h-3 w-36 animate-pulse bg-white/20" />
           <div className="h-9 w-72 animate-pulse bg-white/25" />
           <div className="h-4 w-56 animate-pulse bg-white/15" />
         </div>
       </div>
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 space-y-5">
+      <div className="mx-auto w-full px-4 py-10 sm:px-6 lg:px-10 xl:px-14 space-y-5">
         {[1, 2, 3, 4].map((i) => (
           <div
             key={i}

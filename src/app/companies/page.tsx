@@ -38,7 +38,7 @@ export default async function CompaniesPage() {
           borderColor: "var(--border-rule)",
         }}
       >
-        <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 lg:px-8 space-y-4">
+        <div className="mx-auto w-full px-4 py-10 sm:px-6 lg:px-10 xl:px-14 space-y-4">
           <div
             className="font-tech text-xs font-semibold uppercase tracking-wider"
             style={{ color: "var(--brand-ieee-blue)" }}
@@ -153,15 +153,15 @@ export default async function CompaniesPage() {
         </div>
       </HairlineSection>
 
-      {/* Unified Corporate Partners Wall (No Tiers) */}
-      <HairlineSection
-        id="sponsors"
-        eyebrow="Partners & Past Event Hosts"
-        eyebrowTone="gold"
-        title="Companies We Work With"
-      >
-        {sortedPartners.length > 0 ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {/* Unified Corporate Partners Wall (Only shown when partners are listed) */}
+      {sortedPartners.length > 0 && (
+        <HairlineSection
+          id="sponsors"
+          eyebrow="Partners & Past Event Hosts"
+          eyebrowTone="gold"
+          title="Companies We Work With"
+        >
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {sortedPartners.map((partner) => (
               <div
                 key={partner.id}
@@ -215,13 +215,8 @@ export default async function CompaniesPage() {
               </div>
             ))}
           </div>
-        ) : (
-          <p className="text-sm" style={{ color: "var(--text-muted)" }}>
-            Interested in hosting a tech talk or recruiting event with Beta
-            Epsilon? Reach out to our Corporate Relations team below.
-          </p>
-        )}
-      </HairlineSection>
+        </HairlineSection>
+      )}
 
       <HairlineSection
         eyebrow={faq?.eyebrow || "Get In Touch"}

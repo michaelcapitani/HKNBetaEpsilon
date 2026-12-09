@@ -42,7 +42,7 @@ export default async function ElectingRequirementsPage() {
           borderColor: "var(--border-rule)",
         }}
       >
-        <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 space-y-2">
+        <div className="mx-auto w-full px-4 py-8 sm:px-6 sm:py-10 lg:px-10 xl:px-14 space-y-2">
           <div
             className="font-tech text-xs font-semibold uppercase tracking-wider"
             style={{ color: "var(--brand-ieee-blue)" }}
@@ -58,7 +58,7 @@ export default async function ElectingRequirementsPage() {
       <RequirementsSubnav activePath="/requirements/electing" />
 
       {doc?.body_md?.trim() && (
-        <div className="mx-auto w-full max-w-6xl px-4 pt-8 sm:px-6 lg:px-8">
+        <div className="mx-auto w-full px-4 pt-8 sm:px-6 lg:px-10 xl:px-14">
           <div
             className="border-l-4 p-4 sm:p-5 space-y-2"
             style={{
@@ -69,7 +69,7 @@ export default async function ElectingRequirementsPage() {
             <div className="font-tech text-xs font-bold uppercase tracking-wider">
               Key Notes · Beyond Semester Targets
             </div>
-            <div className="max-w-3xl text-sm">
+            <div className="max-w-4xl text-sm">
               <MarkdownContent source={doc.body_md} />
             </div>
           </div>
@@ -77,46 +77,70 @@ export default async function ElectingRequirementsPage() {
       )}
 
       <HairlineSection
-        eyebrow={`${semester.name} · Undergraduate Track`}
-        eyebrowTone="gold"
-        title="Undergraduate Electee Targets"
-      >
-        <ResponsiveLedger
-          rows={undergradCategories.map((cat) => ({
-            id: cat.id,
-            primary: cat.name,
-            secondary: cat.description,
-            meta: formatTargetUnit(cat.target_value, cat.unit),
-            status: <StatusLabel tone="pending" label="Undergrad" />,
-            accentTone: "gold",
-          }))}
-        />
-      </HairlineSection>
-
-      <HairlineSection
-        eyebrow={`${semester.name} · Graduate Track`}
-        eyebrowTone="blue"
-        title="Graduate Electee Targets"
+        title={`${semester.name} Electing Targets`}
         action={
           <Link
             href="/requirements/active-member"
-            className="inline-flex min-h-[44px] items-center font-tech text-xs font-semibold uppercase tracking-wider hover:underline"
+            className="inline-flex min-h-[44px] items-center font-ui text-sm font-semibold hover:underline"
             style={{ color: "var(--brand-ieee-blue)" }}
           >
             Next: Active Member Standing →
           </Link>
         }
       >
-        <ResponsiveLedger
-          rows={gradCategories.map((cat) => ({
-            id: cat.id,
-            primary: cat.name,
-            secondary: cat.description,
-            meta: formatTargetUnit(cat.target_value, cat.unit),
-            status: <StatusLabel tone="pending" label="Grad" />,
-            accentTone: "blue",
-          }))}
-        />
+        <div className="grid gap-10 xl:grid-cols-2">
+          <div className="space-y-4">
+            <div className="flex items-baseline justify-between gap-2">
+              <div>
+                <div
+                  className="font-tech text-xs font-semibold uppercase tracking-wider"
+                  style={{ color: "var(--brand-gold-ink)" }}
+                >
+                  Undergraduate Track
+                </div>
+                <h3 className="mt-1 font-editorial text-2xl font-normal">
+                  Undergraduate Electee Targets
+                </h3>
+              </div>
+            </div>
+            <ResponsiveLedger
+              rows={undergradCategories.map((cat) => ({
+                id: cat.id,
+                primary: cat.name,
+                secondary: cat.description,
+                meta: formatTargetUnit(cat.target_value, cat.unit),
+                status: <StatusLabel tone="pending" label="Undergrad" />,
+                accentTone: "gold",
+              }))}
+            />
+          </div>
+
+          <div className="space-y-4">
+            <div className="flex items-baseline justify-between gap-2">
+              <div>
+                <div
+                  className="font-tech text-xs font-semibold uppercase tracking-wider"
+                  style={{ color: "var(--brand-ieee-blue)" }}
+                >
+                  Graduate Track
+                </div>
+                <h3 className="mt-1 font-editorial text-2xl font-normal">
+                  Graduate Electee Targets
+                </h3>
+              </div>
+            </div>
+            <ResponsiveLedger
+              rows={gradCategories.map((cat) => ({
+                id: cat.id,
+                primary: cat.name,
+                secondary: cat.description,
+                meta: formatTargetUnit(cat.target_value, cat.unit),
+                status: <StatusLabel tone="pending" label="Grad" />,
+                accentTone: "blue",
+              }))}
+            />
+          </div>
+        </div>
       </HairlineSection>
     </div>
   );

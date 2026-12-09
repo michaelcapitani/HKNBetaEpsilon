@@ -159,7 +159,7 @@ export default async function AwardsAndTraditionsPage() {
     <div>
       {/* Hero */}
       <section className="bg-[#002855] text-white">
-        <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 lg:px-8 space-y-3">
+        <div className="mx-auto w-full px-4 py-12 sm:px-6 lg:px-10 xl:px-14 space-y-3">
           <div className="font-tech text-xs font-semibold uppercase tracking-wider text-[#FFC72C]">
             Beta Epsilon Chapter · Recognition &amp; Community
           </div>
@@ -340,10 +340,12 @@ export default async function AwardsAndTraditionsPage() {
         eyebrowTone="blue"
         title={profIntro?.title || "IEEE-HKN Professor of the Year Awards"}
       >
-        <div className="space-y-6">
-          <div className="max-w-3xl">
+        <div className="grid gap-8 lg:grid-cols-12">
+          <div className="lg:col-span-4">
             <MarkdownContent source={profIntro?.body_md || ""} />
           </div>
+
+          <div className="lg:col-span-8">
 
           {/* Mobile Stacked Archive (zero horizontal overflow below md) */}
           <div
@@ -466,6 +468,7 @@ export default async function AwardsAndTraditionsPage() {
                 ))}
               </tbody>
             </table>
+          </div>
           </div>
         </div>
       </HairlineSection>

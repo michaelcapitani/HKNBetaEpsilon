@@ -67,12 +67,12 @@ function LoginCard() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-12 sm:px-6 sm:py-20 lg:px-8">
+    <div className="mx-auto w-full px-4 py-12 sm:px-6 sm:py-20 lg:px-10 xl:px-14">
       <div
-        className="grid gap-10 border-t-2 pt-8 md:grid-cols-12 md:items-start"
+        className="grid gap-12 border-t-2 pt-10 lg:grid-cols-12 lg:items-start"
         style={{ borderColor: "var(--brand-ieee-blue)" }}
       >
-        <div className="space-y-4 md:col-span-6">
+        <div className="space-y-5 lg:col-span-7">
           <div
             className="font-tech text-xs font-semibold uppercase tracking-wider"
             style={{ color: "var(--brand-ieee-blue)" }}
@@ -105,7 +105,7 @@ function LoginCard() {
         </div>
 
         <div
-          className="space-y-5 border p-6 sm:p-8 md:col-span-6"
+          className="space-y-5 border p-6 sm:p-8 lg:col-span-5"
           style={{
             borderColor: "var(--border-rule)",
             backgroundColor: "var(--bg-surface)",

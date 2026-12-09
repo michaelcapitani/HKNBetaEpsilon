@@ -65,10 +65,6 @@ function LeadershipCard({
     (!suppressEmail ||
       entryEmail!.toLowerCase() !== suppressEmail.trim().toLowerCase());
 
-  const showRoleEyebrow =
-    entry.role_title.trim().toLowerCase() !==
-    entry.full_name.trim().toLowerCase();
-
   return (
     <article
       className="flex flex-col justify-between border-t-2 pt-5 space-y-3"
@@ -97,14 +93,12 @@ function LeadershipCard({
           )}
 
           <div className="min-w-0">
-            {showRoleEyebrow && (
-              <div
-                className="font-tech text-xs font-semibold uppercase tracking-wider"
-                style={{ color: "var(--brand-ieee-blue)" }}
-              >
-                {entry.role_title}
-              </div>
-            )}
+            <div
+              className="font-tech text-xs font-semibold uppercase tracking-wider truncate"
+              style={{ color: "var(--brand-ieee-blue)" }}
+            >
+              {entry.role_title}
+            </div>
             <h3 className="font-editorial text-lg leading-snug truncate">
               {entry.full_name}
             </h3>
@@ -228,7 +222,7 @@ export default async function LeadershipPage({
           borderColor: "var(--border-rule)",
         }}
       >
-        <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 space-y-4">
+        <div className="mx-auto w-full px-4 py-8 sm:px-6 sm:py-10 lg:px-10 xl:px-14 space-y-4">
           <div
             className="font-tech text-xs font-semibold uppercase tracking-wider"
             style={{ color: "var(--brand-ieee-blue)" }}
@@ -292,7 +286,7 @@ export default async function LeadershipPage({
                   sharedEmail ? <SharedEmailBadge email={sharedEmail} /> : undefined
                 }
               >
-                <div className="grid gap-8 sm:grid-cols-2">
+                <div className="grid gap-8 sm:grid-cols-2 xl:grid-cols-4">
                   {flatChairs.map((entry) => (
                     <LeadershipCard
                       key={entry.id}
@@ -340,18 +334,52 @@ export default async function LeadershipPage({
               >
                 <div
                   className={
-                    only.members.length === 4
-                      ? "grid gap-5 sm:grid-cols-2"
-                      : "grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+                    only.members.length === 1
+                      ? "grid gap-8 lg:grid-cols-12 lg:items-start"
+                      : only.members.length === 4
+                        ? "grid gap-8 sm:grid-cols-2 xl:grid-cols-4"
+                        : "grid gap-8 sm:grid-cols-2 lg:grid-cols-3"
                   }
                 >
-                  {only.members.map((entry) => (
-                    <LeadershipCard
-                      key={entry.id}
-                      entry={entry}
-                      suppressEmail={only.sharedEmail}
-                    />
-                  ))}
+                  {only.members.length === 1 ? (
+                    <>
+                      <div className="lg:col-span-5">
+                        <LeadershipCard
+                          entry={only.members[0]}
+                          suppressEmail={only.sharedEmail}
+                        />
+                      </div>
+                      <aside
+                        className="border-t-2 pt-5 space-y-2 lg:col-span-7"
+                        style={{ borderColor: "var(--border-rule)" }}
+                      >
+                        <div
+                          className="font-tech text-xs font-semibold uppercase tracking-wider"
+                          style={{ color: "var(--text-muted)" }}
+                        >
+                          Advisory Continuity
+                        </div>
+                        <p
+                          className="text-sm leading-relaxed"
+                          style={{ color: "var(--text-secondary)" }}
+                        >
+                          Faculty and chapter advisors provide multi-year
+                          continuity across semester officer transitions,
+                          supporting IEEE-HKN Beta Epsilon governance, national
+                          reporting, and student initiatives within the Michigan
+                          EECS department.
+                        </p>
+                      </aside>
+                    </>
+                  ) : (
+                    only.members.map((entry) => (
+                      <LeadershipCard
+                        key={entry.id}
+                        entry={entry}
+                        suppressEmail={only.sharedEmail}
+                      />
+                    ))
+                  )}
                 </div>
               </HairlineSection>
             );
@@ -391,8 +419,8 @@ export default async function LeadershipPage({
             <div
               className={
                 items.length === 4
-                  ? "grid gap-5 sm:grid-cols-2"
-                  : "grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+                  ? "grid gap-8 sm:grid-cols-2 xl:grid-cols-4"
+                  : "grid gap-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
               }
             >
               {items.map((entry) => (

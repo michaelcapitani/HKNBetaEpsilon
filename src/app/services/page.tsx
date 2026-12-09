@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { HairlineSection } from "@/components/ui/hairline-section";
 import { MarkdownContent } from "@/components/ui/markdown-content";
@@ -25,60 +26,105 @@ export default async function ServicesPage() {
 
   return (
     <div>
-      <section className="bg-[#002855] text-white">
-        <div className="mx-auto w-full max-w-[1680px] px-4 py-12 sm:px-6 lg:px-10 space-y-3">
-          <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
+      <section
+        className="border-b"
+        style={{
+          backgroundColor: "var(--bg-surface)",
+          borderColor: "var(--border-rule)",
+        }}
+      >
+        <div className="mx-auto w-full px-4 py-8 sm:px-6 sm:py-10 lg:px-10 xl:px-14 space-y-2">
+          <div
+            className="font-tech text-xs font-semibold uppercase tracking-wider"
+            style={{ color: "var(--brand-ieee-blue)" }}
+          >
             {overview?.eyebrow || "Student Services"}
           </div>
           <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
             {overview?.title || "Serving the Michigan EECS Community"}
           </h1>
-          <div className="max-w-2xl">
-            <MarkdownContent
-              source={overview?.body_md || ""}
-              className="[&_p]:text-slate-200 [&_strong]:text-white"
-            />
+          <div className="max-w-3xl">
+            <MarkdownContent source={overview?.body_md || ""} />
           </div>
         </div>
       </section>
 
-      <HairlineSection
-        id="tutoring"
-        eyebrow={tutoring?.eyebrow || "Academic Support"}
-        eyebrowTone="blue"
-        title={tutoring?.title || "EECS Peer Tutoring & Exam Reviews"}
-        action={
-          <Link
-            href="/tutoring"
-            className="inline-flex min-h-[44px] items-center font-tech text-xs font-semibold uppercase tracking-wider hover:underline"
-            style={{ color: "var(--brand-ieee-blue)" }}
-          >
-            View Tutoring Schedule &amp; Tutors →
-          </Link>
-        }
-      >
-        <div className="max-w-3xl">
-          <MarkdownContent source={tutoring?.body_md || ""} />
-        </div>
-      </HairlineSection>
+      <HairlineSection title="Core North Campus Services">
+        <div
+          className="grid gap-12 lg:grid-cols-2 lg:divide-x"
+          style={{ borderColor: "var(--border-rule)" }}
+        >
+          {/* Peer Tutoring Column */}
+          <div id="tutoring" className="space-y-5">
+            <div className="flex flex-wrap items-baseline justify-between gap-3">
+              <div>
+                <div
+                  className="font-tech text-xs font-semibold uppercase tracking-wider"
+                  style={{ color: "var(--brand-ieee-blue)" }}
+                >
+                  {tutoring?.eyebrow || "01 · Academic Support"}
+                </div>
+                <h2 className="mt-1 font-editorial text-2xl sm:text-3xl font-normal">
+                  {tutoring?.title || "EECS Peer Tutoring & Exam Reviews"}
+                </h2>
+              </div>
+            </div>
 
-      <HairlineSection
-        id="db-cafe"
-        eyebrow={dbCafe?.eyebrow || "North Campus Lounge"}
-        eyebrowTone="gold"
-        title={dbCafe?.title || "The dB Cafe"}
-        action={
-          <Link
-            href="/db-cafe"
-            className="inline-flex min-h-[44px] items-center font-tech text-xs font-semibold uppercase tracking-wider hover:underline"
-            style={{ color: "var(--brand-ieee-blue)" }}
-          >
-            View Hours &amp; Menu →
-          </Link>
-        }
-      >
-        <div className="max-w-3xl">
-          <MarkdownContent source={dbCafe?.body_md || ""} />
+            <MarkdownContent source={tutoring?.body_md || ""} />
+
+            <div className="pt-2">
+              <Link
+                href="/tutoring"
+                className="inline-flex min-h-[44px] items-center bg-[#002855] px-5 font-ui text-sm font-semibold text-white transition-colors hover:bg-[#001B3A]"
+              >
+                View Tutoring Schedule &amp; Tutors →
+              </Link>
+            </div>
+          </div>
+
+          {/* The dB Cafe Column */}
+          <div id="db-cafe" className="space-y-5 lg:pl-12">
+            <div>
+              <div
+                className="font-tech text-xs font-semibold uppercase tracking-wider"
+                style={{ color: "var(--brand-gold-ink)" }}
+              >
+                {dbCafe?.eyebrow || "02 · EECS Building Counter"}
+              </div>
+              <h2 className="mt-1 font-editorial text-2xl sm:text-3xl font-normal">
+                {dbCafe?.title || "The dB Cafe"}
+              </h2>
+            </div>
+
+            <div
+              className="overflow-hidden border"
+              style={{ borderColor: "var(--border-rule)" }}
+            >
+              <Image
+                src="/images/db-cafe.jpg"
+                alt="The dB Cafe counter in the EECS Building on North Campus"
+                width={960}
+                height={540}
+                sizes="(max-width: 1024px) 100vw, 46vw"
+                className="aspect-[16/9] w-full object-cover"
+              />
+            </div>
+
+            <MarkdownContent source={dbCafe?.body_md || ""} />
+
+            <div className="pt-2">
+              <Link
+                href="/db-cafe"
+                className="inline-flex min-h-[44px] items-center border px-5 font-ui text-sm font-semibold transition-colors hover:bg-[var(--bg-surface)]"
+                style={{
+                  borderColor: "var(--brand-ieee-blue)",
+                  color: "var(--brand-ieee-blue)",
+                }}
+              >
+                View Hours &amp; Menu →
+              </Link>
+            </div>
+          </div>
         </div>
       </HairlineSection>
     </div>

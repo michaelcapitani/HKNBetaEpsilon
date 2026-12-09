@@ -75,7 +75,7 @@ export default async function ProfilePage() {
   return (
     <div>
       <section className="bg-[#002855] text-white">
-        <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-10 space-y-3">
+        <div className="mx-auto w-full px-4 py-10 sm:px-6 lg:px-10 xl:px-14 space-y-3">
           <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
             Member Account & Directory Profile
           </div>
@@ -108,7 +108,7 @@ export default async function ProfilePage() {
 
       {(needsElecteeOnboarding(profile) ||
         profile.membership_status === "umich_user") && (
-        <div className="mx-auto w-full max-w-[1680px] px-4 pt-8 sm:px-6 lg:px-10 space-y-6">
+        <div className="mx-auto w-full px-4 pt-8 sm:px-6 lg:px-10 xl:px-14 space-y-6">
           {needsElecteeOnboarding(profile) && (
             <div
               className="flex flex-wrap items-center justify-between gap-4 border-l-4 p-4"

@@ -410,11 +410,12 @@ export function EventsCatalogClient({
               aria-label="Filter by event category"
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value)}
-              className="h-11 w-full sm:w-auto appearance-none border pl-3 pr-9 font-ui text-sm font-medium"
+              className="min-h-[44px] w-full sm:w-auto appearance-none [-webkit-appearance:none] [-moz-appearance:none] border bg-none py-2.5 pl-3 pr-9 font-ui text-sm font-medium leading-tight"
               style={{
                 backgroundColor: "var(--bg-canvas)",
                 borderColor: "var(--border-rule)",
                 color: "var(--text-primary)",
+                backgroundImage: "none",
               }}
             >
               <option value="all">All Categories</option>

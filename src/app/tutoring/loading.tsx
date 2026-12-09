@@ -8,12 +8,12 @@ export default function TutoringLoading() {
           borderColor: "var(--border-rule)",
         }}
       >
-        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 space-y-3">
+        <div className="mx-auto w-full px-4 py-10 sm:px-6 lg:px-10 xl:px-14 space-y-3">
           <div className="h-3 w-32 animate-pulse bg-[var(--border-rule)]" />
           <div className="h-9 w-72 animate-pulse bg-[var(--border-rule)]" />
         </div>
       </div>
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 space-y-4">
+      <div className="mx-auto w-full px-4 py-10 sm:px-6 lg:px-10 xl:px-14 space-y-4">
         {[1, 2, 3].map((i) => (
           <div
             key={i}

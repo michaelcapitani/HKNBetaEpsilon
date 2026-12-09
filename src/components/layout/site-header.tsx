@@ -152,7 +152,7 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
         borderColor: "var(--border-rule)",
       }}
     >
-      <div className="mx-auto flex h-[68px] w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-[68px] w-full items-center justify-between gap-4 px-4 sm:px-6 lg:px-10 xl:px-14">
         <Link
           href="/"
           aria-label="IEEE-Eta Kappa Nu Beta Epsilon Chapter Home"

@@ -19,15 +19,27 @@ export default async function DocumentsPage() {
 
   return (
     <div>
-      <section className="bg-[#002855] text-white">
-        <div className="mx-auto w-full max-w-[1680px] px-4 py-12 sm:px-6 lg:px-10 space-y-3">
-          <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
+      <section
+        className="border-b"
+        style={{
+          backgroundColor: "var(--bg-surface)",
+          borderColor: "var(--border-rule)",
+        }}
+      >
+        <div className="mx-auto w-full px-4 py-8 sm:px-6 sm:py-10 lg:px-10 xl:px-14 space-y-2">
+          <div
+            className="font-tech text-xs font-semibold uppercase tracking-wider"
+            style={{ color: "var(--brand-ieee-blue)" }}
+          >
             Governance &amp; Policies
           </div>
           <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
             Chapter Bylaws &amp; Documents
           </h1>
-          <p className="max-w-2xl text-sm sm:text-base text-slate-200 leading-relaxed">
+          <p
+            className="max-w-2xl text-sm sm:text-base leading-relaxed"
+            style={{ color: "var(--text-secondary)" }}
+          >
             Official governance documentation, chapter bylaws, and reference
             resources for the IEEE-Eta Kappa Nu Beta Epsilon Chapter.
           </p>
@@ -59,7 +71,7 @@ export default async function DocumentsPage() {
             style={{
               borderColor: "var(--border-rule)",
               backgroundColor: "var(--bg-surface)",
-              borderTop: "3px solid #002855",
+              borderTop: "2px solid var(--brand-ieee-blue)",
             }}
           >
             <div className="flex items-center gap-2 font-tech text-xs font-bold uppercase tracking-widest" style={{ color: "var(--brand-ieee-blue)" }}>

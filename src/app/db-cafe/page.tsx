@@ -64,7 +64,7 @@ export default async function DbCafePage() {
   return (
     <div>
       <section className="bg-[#002855] text-white">
-        <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 lg:px-8 grid gap-8 lg:grid-cols-12 lg:items-center">
+        <div className="mx-auto w-full px-4 py-12 sm:px-6 lg:px-10 xl:px-14 grid gap-8 lg:grid-cols-12 lg:items-center">
           <div className="space-y-4 lg:col-span-7">
             <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
               Student Services · EECS Building North Campus
@@ -117,57 +117,84 @@ export default async function DbCafePage() {
         </div>
       </section>
 
-      {/* Hours Section */}
-      <HairlineSection title="dB Cafe Hours">
-        {hours.length === 0 ? (
-          <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
-            Current semester hours are being updated — stop by the EECS Building
-            counter on North Campus.
-          </p>
-        ) : (
-          <div
-            className="grid gap-6 border-t pt-6 sm:grid-cols-2 lg:grid-cols-3"
-            style={{ borderColor: "var(--border-rule)" }}
-          >
-            {hours.map((row) => {
-              const isClosed = /^closed$/i.test(row.hours_text.trim());
-              return (
-                <div
-                  key={row.id}
-                  className="border-t-2 pt-4 space-y-1.5"
-                  style={{
-                    borderColor: isClosed
-                      ? "var(--border-rule)"
-                      : "var(--brand-gold)",
-                  }}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className="font-tech text-xs font-semibold uppercase tracking-wider"
-                      style={{ color: "var(--brand-ieee-blue)" }}
+      {/* Hours & Location Split */}
+      <HairlineSection title="Hours & Location">
+        <div className="grid gap-10 lg:grid-cols-12">
+          <div className="space-y-4 lg:col-span-7">
+            <div
+              className="font-tech text-xs font-semibold uppercase tracking-wider"
+              style={{ color: "var(--brand-gold-ink)" }}
+            >
+              dB Cafe Hours
+            </div>
+            {hours.length === 0 ? (
+              <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
+                Current semester hours are being updated — stop by the EECS
+                Building counter on North Campus.
+              </p>
+            ) : (
+              <div
+                className="grid gap-6 border-t pt-5 sm:grid-cols-2"
+                style={{ borderColor: "var(--border-rule)" }}
+              >
+                {hours.map((row) => {
+                  const isClosed = /^closed$/i.test(row.hours_text.trim());
+                  return (
+                    <div
+                      key={row.id}
+                      className="border-t-2 pt-4 space-y-1.5"
+                      style={{
+                        borderColor: isClosed
+                          ? "var(--border-rule)"
+                          : "var(--brand-gold)",
+                      }}
                     >
-                      {row.day_label}
-                    </span>
-                    <Clock
-                      className="h-4 w-4 shrink-0"
-                      style={{ color: "var(--text-muted)" }}
-                      aria-hidden="true"
-                    />
-                  </div>
-                  <div className="font-editorial text-2xl">{row.hours_text}</div>
-                  {row.notes && (
-                    <p
-                      className="text-xs"
-                      style={{ color: "var(--text-secondary)" }}
-                    >
-                      {row.notes}
-                    </p>
-                  )}
-                </div>
-              );
-            })}
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className="font-tech text-xs font-semibold uppercase tracking-wider"
+                          style={{ color: "var(--brand-ieee-blue)" }}
+                        >
+                          {row.day_label}
+                        </span>
+                        <Clock
+                          className="h-4 w-4 shrink-0"
+                          style={{ color: "var(--text-muted)" }}
+                          aria-hidden="true"
+                        />
+                      </div>
+                      <div className="font-editorial text-2xl">
+                        {row.hours_text}
+                      </div>
+                      {row.notes && (
+                        <p
+                          className="text-xs"
+                          style={{ color: "var(--text-secondary)" }}
+                        >
+                          {row.notes}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
-        )}
+
+          {doc?.body_md && (
+            <div
+              className="border-t-2 pt-4 space-y-3 lg:col-span-5"
+              style={{ borderColor: "var(--brand-ieee-blue)" }}
+            >
+              <div
+                className="font-tech text-xs font-semibold uppercase tracking-wider"
+                style={{ color: "var(--brand-ieee-blue)" }}
+              >
+                Location &amp; Proceeds
+              </div>
+              <MarkdownContent source={doc.body_md} />
+            </div>
+          )}
+        </div>
       </HairlineSection>
 
       {/* Menu Section */}
@@ -257,18 +284,6 @@ export default async function DbCafePage() {
           </div>
         )}
       </HairlineSection>
-
-      {doc?.body_md && (
-        <HairlineSection
-          eyebrow="About The Cafe"
-          eyebrowTone="gold"
-          title="Location & Proceeds"
-        >
-          <div className="max-w-3xl">
-            <MarkdownContent source={doc.body_md} />
-          </div>
-        </HairlineSection>
-      )}
     </div>
   );
 }
