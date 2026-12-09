@@ -34,6 +34,7 @@ export interface UserProfile {
   full_name: string;
   avatar_url: string | null;
   membership_status: MembershipStatus;
+  academic_stage?: "undergraduate" | "masters" | "phd" | "alumni" | null;
   electee_level?: ElecteeLevel | null;
   is_officer: boolean;
   officer_title: string | null;
@@ -48,6 +49,9 @@ export interface UserProfile {
   can_manage_resumes: boolean;
   can_manage_db_cafe?: boolean;
   open_to_contact: boolean;
+  contact_visibility?: "private" | "officers_only" | "hkn_members" | "all_umich" | null;
+  contact_topics?: string[] | null;
+  contact_methods?: string[] | null;
   profile_completed: boolean;
   calendar_feed_token?: string;
   major?: string | null;
@@ -55,6 +59,9 @@ export interface UserProfile {
   initiation_term?: string | null;
   bio?: string | null;
   interests?: string[] | null;
+  eecs_courses_taken?: string[] | null;
+  eecs_special_topics?: Array<{ code: string; topic: string }> | null;
+  non_eecs_courses?: string[] | null;
   tutoring_courses?: string[] | null;
   ieee_member_number?: string | null;
   gcal_auto_sync?: boolean;

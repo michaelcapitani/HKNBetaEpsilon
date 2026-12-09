@@ -3,7 +3,19 @@
 import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient, getCurrentProfile } from "@/lib/supabase/server";
 import { sanitizeExternalUrl } from "@/lib/auth/policy";
-import { parseTutoringCourses } from "@/lib/events/tutoring";
+import {
+  ACADEMIC_STAGE_OPTIONS,
+  CONTACT_METHOD_OPTIONS,
+  CONTACT_TOPIC_OPTIONS,
+  CONTACT_VISIBILITY_OPTIONS,
+  EECS_COURSE_CATALOG,
+  FIELD_OF_STUDY_OPTIONS,
+  isTutoringEligibleCourse,
+  parseNonEecsCourses,
+  sanitizeSpecialTopics,
+  type AcademicStage,
+  type ContactVisibility,
+} from "@/lib/profile/options";
 
 export interface ProfileActionResult {
   ok: boolean;
@@ -35,7 +47,21 @@ export async function updateOwnProfileAction(
     return { ok: false, message: "Full name is required." };
   }
 
-  const major = String(formData.get("major") ?? "").trim() || null;
+  const fieldOfStudy = String(formData.get("field_of_study") ?? "").trim();
+  const majorOther = String(formData.get("major_other") ?? "").trim();
+  const legacyMajor = String(formData.get("major") ?? "").trim();
+  let major: string | null = null;
+  if (fieldOfStudy === "Other") {
+    major = majorOther || null;
+  } else if (
+    fieldOfStudy &&
+    (FIELD_OF_STUDY_OPTIONS as readonly string[]).includes(fieldOfStudy)
+  ) {
+    major = fieldOfStudy;
+  } else if (legacyMajor) {
+    major = legacyMajor;
+  }
+
   const gradTerm = String(formData.get("grad_term") ?? "").trim() || null;
   const initiationTerm =
     String(formData.get("initiation_term") ?? "").trim() || null;
@@ -48,8 +74,44 @@ export async function updateOwnProfileAction(
     .filter((item) => item.length > 0)
     .slice(0, 12);
 
-  const rawTutoringCourses = String(formData.get("tutoring_courses") ?? "");
-  const tutoringCourses = parseTutoringCourses(rawTutoringCourses);
+  // EECS Classes Taken (validated against official catalog)
+  const catalogSet = new Set<string>(EECS_COURSE_CATALOG);
+  const rawEecsJson = String(formData.get("eecs_courses_taken") ?? "").trim();
+  let parsedEecs: string[] = [];
+  if (rawEecsJson) {
+    try {
+      const arr = JSON.parse(rawEecsJson) as unknown;
+      if (Array.isArray(arr)) {
+        parsedEecs = arr.map((c) => String(c).trim().toUpperCase());
+      }
+    } catch {
+      parsedEecs = rawEecsJson
+        .split(/[,;\n]+/)
+        .map((c) => c.trim().toUpperCase());
+    }
+  }
+  const eecsCoursesTaken = Array.from(
+    new Set(parsedEecs.filter((c) => catalogSet.has(c)))
+  );
+
+  // Special Topics (298 / 398 / 498 / 598 with topic titles)
+  const rawSpecialTopicsJson = String(
+    formData.get("eecs_special_topics") ?? "[]"
+  );
+  let eecsSpecialTopics = [] as ReturnType<typeof sanitizeSpecialTopics>;
+  try {
+    eecsSpecialTopics = sanitizeSpecialTopics(JSON.parse(rawSpecialTopicsJson));
+  } catch {
+    eecsSpecialTopics = [];
+  }
+
+  // Non-EECS Courses
+  const nonEecsCourses = parseNonEecsCourses(
+    String(formData.get("non_eecs_courses") ?? "")
+  );
+
+  // Auto-derive tutoring_courses from EECS 183 + 200/300-level courses taken
+  const tutoringCourses = eecsCoursesTaken.filter(isTutoringEligibleCourse);
 
   const linkedinUrl = sanitizeExternalUrl(
     String(formData.get("linkedin_url") ?? "")
@@ -61,20 +123,74 @@ export async function updateOwnProfileAction(
     String(formData.get("website_url") ?? "")
   );
 
-  const openToContact =
-    formData.get("open_to_contact") === "on" ||
-    formData.get("open_to_contact") === "true";
+  // Granular Open-to-Contact preferences
+  const validVisibilities = new Set<string>(
+    CONTACT_VISIBILITY_OPTIONS.map((v) => v.value)
+  );
+  const rawVisibility = String(formData.get("contact_visibility") ?? "").trim();
+  const contactVisibility: ContactVisibility = validVisibilities.has(
+    rawVisibility
+  )
+    ? (rawVisibility as ContactVisibility)
+    : formData.get("open_to_contact") === "on" ||
+        formData.get("open_to_contact") === "true"
+      ? "hkn_members"
+      : "private";
+
+  const validTopics = new Set<string>(CONTACT_TOPIC_OPTIONS.map((t) => t.value));
+  const contactTopics = Array.from(
+    new Set(
+      formData
+        .getAll("contact_topics")
+        .map((v) => String(v).trim())
+        .filter((v) => validTopics.has(v))
+    )
+  );
+
+  const validMethods = new Set<string>(
+    CONTACT_METHOD_OPTIONS.map((m) => m.value)
+  );
+  const rawMethods = Array.from(
+    new Set(
+      formData
+        .getAll("contact_methods")
+        .map((v) => String(v).trim())
+        .filter((v) => validMethods.has(v))
+    )
+  );
+  const contactMethods =
+    contactVisibility === "private"
+      ? []
+      : rawMethods.length > 0
+        ? rawMethods
+        : ["email"];
+
+  const openToContact = contactVisibility !== "private";
 
   const markCompleted =
     formData.get("complete_onboarding") === "true" || profile.profile_completed;
 
-  const rawElecteeLevel = String(formData.get("electee_level") ?? "").trim();
-  if (rawElecteeLevel !== "undergrad" && rawElecteeLevel !== "grad") {
+  // Degree / Member Stage (syncs electee_level for Undergrad vs Grad track)
+  const validStages = new Set<string>(
+    ACADEMIC_STAGE_OPTIONS.map((s) => s.value)
+  );
+  const rawStage = String(formData.get("academic_stage") ?? "").trim();
+  if (!validStages.has(rawStage)) {
     return {
       ok: false,
-      message: "Please specify whether you are an Undergraduate or Graduate student.",
+      message:
+        "Please select your degree / member stage (Undergraduate, Master's, PhD, or Alumni).",
     };
   }
+  const academicStage = rawStage as AcademicStage;
+  const rawElecteeLevel: "undergrad" | "grad" =
+    academicStage === "undergraduate"
+      ? "undergrad"
+      : academicStage === "masters" || academicStage === "phd"
+        ? "grad"
+        : profile.electee_level === "grad"
+          ? "grad"
+          : "undergrad";
 
   const rawIeeeMember = String(formData.get("ieee_member_number") ?? "")
     .replace(/[^0-9A-Za-z-]/g, "")
@@ -84,16 +200,23 @@ export async function updateOwnProfileAction(
   const updatePayload: Record<string, unknown> = {
     full_name: fullName,
     major,
+    academic_stage: academicStage,
     grad_term: gradTerm,
     initiation_term: initiationTerm,
     ieee_member_number: ieeeMemberNumber,
     bio,
     interests,
+    eecs_courses_taken: eecsCoursesTaken,
+    eecs_special_topics: eecsSpecialTopics,
+    non_eecs_courses: nonEecsCourses,
     tutoring_courses: tutoringCourses,
     linkedin_url: linkedinUrl,
     github_url: githubUrl,
     website_url: websiteUrl,
     open_to_contact: openToContact,
+    contact_visibility: contactVisibility,
+    contact_topics: contactVisibility === "private" ? [] : contactTopics,
+    contact_methods: contactMethods,
     profile_completed: markCompleted,
     electee_level: rawElecteeLevel,
   };

@@ -1,19 +1,28 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getCurrentProfile } from "@/lib/supabase/server";
+import {
+  AlertCircle,
+  ArrowRight,
+  CalendarPlus,
+  Coffee,
+  Mail,
+  BarChart3,
+} from "lucide-react";
+import { createServerSupabaseClient, getCurrentProfile } from "@/lib/supabase/server";
 import {
   canAccessAdminConsole,
   canCreateEvents,
   canEditSiteContent,
+  canManageDbCafe,
   canManageElections,
   canManageMembers,
+  canManageNationals,
+  canManagePhotocomp,
   canManageProgress,
   canManageResumes,
   canViewRoster,
 } from "@/lib/auth/policy";
-import { HairlineSection, ResponsiveLedger } from "@/components/ui/hairline-section";
-import { StatusLabel } from "@/components/ui/status-label";
-import { AdminSubnav } from "@/components/admin/admin-subnav";
+import { HairlineSection } from "@/components/ui/hairline-section";
 import { MailerTestCard } from "@/components/admin/mailer-test-card";
 import { isMailerConfigured } from "@/lib/email/mailer";
 
@@ -42,336 +51,382 @@ export default async function AdminOverviewPage() {
     );
   }
 
-  const canEdit = canEditSiteContent(profile);
-  const canEditMembers = canManageMembers(profile);
-  const canSeeRoster = canViewRoster(profile);
-  const canManageEvents = canCreateEvents(profile);
-  const canEditProgress = canManageProgress(profile);
-  const canEditResumes = canManageResumes(profile);
-  const canEditElections = canManageElections(profile);
+  const perms = {
+    members: canManageMembers(profile) || canViewRoster(profile),
+    manageMembers: canManageMembers(profile),
+    events: canCreateEvents(profile),
+    progress: canManageProgress(profile),
+    resumes: canManageResumes(profile),
+    elections: canManageElections(profile),
+    content: canEditSiteContent(profile),
+    dbCafe: canManageDbCafe(profile),
+    photocomp: canManagePhotocomp(profile),
+    nationals: canManageNationals(profile),
+  };
+
+  const supabase = await createServerSupabaseClient();
+  let pendingRequests = 0;
+  let pendingSubmissions = 0;
+  let pendingAttendance = 0;
+  let openVotes = 0;
+  let activeSemesterName = "Current Term";
+
+  if (supabase) {
+    const [semRes, reqRes, subRes, attRes, elecRes, pollRes] =
+      await Promise.all([
+        supabase
+          .from("semesters")
+          .select("name")
+          .eq("is_active", true)
+          .maybeSingle(),
+        perms.manageMembers
+          ? supabase
+              .from("electee_requests")
+              .select("id", { count: "exact", head: true })
+              .eq("status", "pending")
+          : Promise.resolve({ count: 0 }),
+        perms.progress
+          ? supabase
+              .from("requirement_submissions")
+              .select("id", { count: "exact", head: true })
+              .eq("status", "pending")
+          : Promise.resolve({ count: 0 }),
+        perms.events
+          ? supabase
+              .from("event_registrations")
+              .select("id", { count: "exact", head: true })
+              .eq("attendance_status", "pending")
+              .eq("rsvp_status", "registered")
+          : Promise.resolve({ count: 0 }),
+        perms.elections
+          ? supabase
+              .from("elections")
+              .select("id", { count: "exact", head: true })
+              .in("status", ["nominations_open", "voting_open"])
+          : Promise.resolve({ count: 0 }),
+        perms.elections
+          ? supabase
+              .from("polls")
+              .select("id", { count: "exact", head: true })
+              .eq("status", "open")
+          : Promise.resolve({ count: 0 }),
+      ]);
+
+    if (semRes.data?.name) activeSemesterName = String(semRes.data.name);
+    pendingRequests = reqRes.count ?? 0;
+    pendingSubmissions = subRes.count ?? 0;
+    pendingAttendance = attRes.count ?? 0;
+    openVotes = (elecRes.count ?? 0) + (pollRes.count ?? 0);
+  }
+
+  const attentionItems = [
+    perms.manageMembers && pendingRequests > 0
+      ? {
+          href: "/admin/members",
+          label: "Pending Electee Requests",
+          count: pendingRequests,
+          cta: "Review Queue →",
+          tone: "var(--brand-gold)",
+        }
+      : null,
+    perms.progress && pendingSubmissions > 0
+      ? {
+          href: "/admin/progress",
+          label: "Pending Requirement PDFs",
+          count: pendingSubmissions,
+          cta: "Verify Submissions →",
+          tone: "var(--brand-ieee-blue)",
+        }
+      : null,
+    perms.events && pendingAttendance > 0
+      ? {
+          href: "/admin/events",
+          label: "Registrations Awaiting Attendance",
+          count: pendingAttendance,
+          cta: "Approve Attendance →",
+          tone: "var(--brand-scarlet)",
+        }
+      : null,
+    perms.elections && openVotes > 0
+      ? {
+          href: "/admin/elections",
+          label: "Open Elections & Polls",
+          count: openVotes,
+          cta: "Manage Voting →",
+          tone: "var(--brand-ieee-blue)",
+        }
+      : null,
+  ].filter(Boolean) as Array<{
+    href: string;
+    label: string;
+    count: number;
+    cta: string;
+    tone: string;
+  }>;
+
+  const moduleGroups = [
+    {
+      title: "People & Progress",
+      items: [
+        perms.members && {
+          href: "/admin/members",
+          title: "Members & Roles",
+          desc: "Roster, officer permissions, electee requests & CSV import.",
+        },
+        perms.progress && {
+          href: "/admin/progress",
+          title: "Progress Matrix",
+          desc: "Electee & active credit matrix, PDF verification & CSV export.",
+        },
+        perms.progress && {
+          href: "/admin/semesters",
+          title: "Semesters & Rules",
+          desc: "Active semester, requirement categories & award tracks.",
+        },
+      ].filter(Boolean) as Array<{ href: string; title: string; desc: string }>,
+    },
+    {
+      title: "Events & Voting",
+      items: [
+        perms.events && {
+          href: "/admin/events",
+          title: "Events & Shifts",
+          desc: "Create multi-shift events, QR check-in codes & attendance.",
+        },
+        perms.elections && {
+          href: "/admin/elections",
+          title: "Voting & Elections",
+          desc: "Chapter polls, officer nominations & secret ballots.",
+        },
+      ].filter(Boolean) as Array<{ href: string; title: string; desc: string }>,
+    },
+    {
+      title: "Services & External",
+      items: [
+        perms.resumes && {
+          href: "/admin/resumes",
+          title: "Corporate Résumés",
+          desc: "Opt-in résumé book, ZIP packets & expiring recruiter links.",
+        },
+        perms.content && {
+          href: "/admin/sponsors",
+          title: "Corporate Sponsors",
+          desc: "Manage corporate partners & event host logos.",
+        },
+        (perms.dbCafe || perms.content) && {
+          href: "/admin/db-cafe",
+          title: "dB Cafe & POS",
+          desc: "Edit cafe hours, menu pricing, inventory & register access.",
+        },
+        perms.photocomp && {
+          href: "/admin/photocomp",
+          title: "Photocomp",
+          desc: "Manage photo rounds, moderation, winners & ZIP exports.",
+        },
+        perms.nationals && {
+          href: "/admin/nationals",
+          title: "Nationals Hub",
+          desc: "14-day Activity Reports, Annual Rollup, Induction CSV & vTools.",
+        },
+      ].filter(Boolean) as Array<{ href: string; title: string; desc: string }>,
+    },
+    {
+      title: "Website & Communications",
+      items: [
+        perms.manageMembers && {
+          href: "/admin/announcements",
+          title: "Announcements",
+          desc: "Send targeted HTML email broadcasts to chapter segments.",
+        },
+        perms.content && {
+          href: "/admin/content",
+          title: "Content & Awards CMS",
+          desc: "Edit public pages, homepage impact metrics & chapter awards.",
+        },
+        perms.content && {
+          href: "/admin/leadership",
+          title: "Leadership Roster",
+          desc: "Update Executive Board, committee chairs & advisors.",
+        },
+      ].filter(Boolean) as Array<{ href: string; title: string; desc: string }>,
+    },
+  ].filter((g) => g.items.length > 0);
 
   return (
     <div>
-      <section className="bg-[#002855] text-white">
-        <div className="mx-auto w-full max-w-[1680px] px-4 py-10 sm:px-6 lg:px-10 space-y-2">
-          <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
-            Officer & Admin Console
+      {/* Compact Console Header */}
+      <section
+        className="border-b"
+        style={{
+          backgroundColor: "var(--bg-surface)",
+          borderColor: "var(--border-rule)",
+        }}
+      >
+        <div className="mx-auto flex w-full flex-wrap items-end justify-between gap-4 px-4 py-6 sm:px-6 lg:px-10">
+          <div className="space-y-1">
+            <div
+              className="font-tech text-xs font-semibold uppercase tracking-wider"
+              style={{ color: "var(--brand-ieee-blue)" }}
+            >
+              Officer Console · {activeSemesterName}
+            </div>
+            <h1 className="font-editorial text-2xl sm:text-3xl font-normal">
+              Chapter Dashboard
+            </h1>
           </div>
-          <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
-            Chapter Administration
-          </h1>
-          <p className="text-sm text-slate-200">
-            Signed in as{" "}
-            <span className="font-tech font-semibold text-white">
-              {profile.email}
-            </span>{" "}
-            ({profile.is_admin ? "Admin" : profile.is_advisor ? "Advisor" : "Officer"}).
-          </p>
+
+          {/* Quick Actions */}
+          <div className="flex flex-wrap items-center gap-2.5">
+            {perms.events && (
+              <Link
+                href="/admin/events"
+                className="inline-flex min-h-[44px] items-center gap-2 bg-[#002855] px-4 font-ui text-xs font-semibold text-white transition-colors hover:bg-[#001B3A]"
+              >
+                <CalendarPlus className="h-4 w-4" aria-hidden="true" />
+                <span>Create Event</span>
+              </Link>
+            )}
+            {perms.manageMembers && (
+              <Link
+                href="/admin/announcements"
+                className="inline-flex min-h-[44px] items-center gap-2 border px-4 font-ui text-xs font-semibold hover:bg-[var(--bg-canvas)]"
+                style={{ borderColor: "var(--border-rule)" }}
+              >
+                <Mail className="h-4 w-4" aria-hidden="true" />
+                <span>Send Announcement</span>
+              </Link>
+            )}
+            {perms.dbCafe && (
+              <Link
+                href="/db-cafe/pos"
+                className="inline-flex min-h-[44px] items-center gap-2 border px-4 font-ui text-xs font-semibold hover:bg-[var(--bg-canvas)]"
+                style={{
+                  borderColor: "var(--brand-gold)",
+                  color: "var(--brand-gold-ink)",
+                }}
+              >
+                <Coffee className="h-4 w-4" aria-hidden="true" />
+                <span>Launch POS</span>
+              </Link>
+            )}
+            {perms.progress && (
+              <Link
+                href="/admin/progress"
+                className="inline-flex min-h-[44px] items-center gap-2 border px-4 font-ui text-xs font-semibold hover:bg-[var(--bg-canvas)]"
+                style={{ borderColor: "var(--border-rule)" }}
+              >
+                <BarChart3 className="h-4 w-4" aria-hidden="true" />
+                <span>Progress Matrix</span>
+              </Link>
+            )}
+          </div>
         </div>
       </section>
 
-      <AdminSubnav activePath="/admin" />
+      <div className="mx-auto w-full space-y-10 px-4 py-8 sm:px-6 lg:px-10">
+        {/* Needs Attention Queue */}
+        {attentionItems.length > 0 && (
+          <section className="space-y-3">
+            <div className="flex items-center gap-2 font-tech text-xs font-bold uppercase tracking-wider">
+              <AlertCircle
+                className="h-4 w-4"
+                style={{ color: "var(--brand-gold-ink)" }}
+                aria-hidden="true"
+              />
+              <span>Needs Attention</span>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              {attentionItems.map((item) => (
+                <Link
+                  key={item.href + item.label}
+                  href={item.href}
+                  className="flex flex-col justify-between border border-t-2 p-4 transition-colors hover:bg-[var(--bg-surface)]"
+                  style={{
+                    borderColor: "var(--border-rule)",
+                    borderTopColor: item.tone,
+                  }}
+                >
+                  <div className="space-y-1">
+                    <div
+                      className="font-tech text-2xl font-bold tabular-nums"
+                      style={{ color: "var(--text-primary)" }}
+                    >
+                      {item.count}
+                    </div>
+                    <div className="font-ui text-sm font-semibold">
+                      {item.label}
+                    </div>
+                  </div>
+                  <div
+                    className="mt-3 font-ui text-xs font-semibold"
+                    style={{ color: "var(--brand-ieee-blue)" }}
+                  >
+                    {item.cta}
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
 
-      <HairlineSection
-        eyebrow="Active Modules"
-        eyebrowTone="blue"
-        title="Zero-Code Content & Portal Management"
-      >
-        <ResponsiveLedger
-          rows={[
-            {
-              id: "cms-content",
-              primary: (
-                <Link
-                  href="/admin/content"
-                  className="hover:underline"
-                  style={{ color: "var(--brand-ieee-blue)" }}
-                >
-                  Site Content, Homepage Metrics &amp; Awards CMS
-                </Link>
-              ),
-              secondary:
-                "Edit Home, Impact Metrics, Chapter Awards, Student Services, Requirements, and Corporate copy",
-              meta: "/admin/content",
-              status: (
-                <StatusLabel
-                  tone={canEdit ? "approved" : "neutral"}
-                  label={canEdit ? "Live · Edit" : "Read Only"}
-                />
-              ),
-              accentTone: "blue",
-            },
-            {
-              id: "nationals-hub",
-              primary: (
-                <Link
-                  href="/admin/nationals"
-                  className="hover:underline"
-                  style={{ color: "var(--brand-ieee-blue)" }}
-                >
-                  IEEE-HKN Nationals Chapter Operations Hub
-                </Link>
-              ),
-              secondary:
-                "Auto-compiled Chapter Activity Reports (14-day tracker), Annual Report rollup, Induction CSV & vTools officers",
-              meta: "/admin/nationals",
-              status: <StatusLabel tone="approved" label="Live · Nationals" />,
-              accentTone: "gold",
-            },
-            {
-              id: "db-cafe-pos",
-              primary: (
-                <Link
-                  href="/db-cafe/pos"
-                  className="hover:underline"
-                  style={{ color: "var(--brand-ieee-blue)" }}
-                >
-                  dB Cafe Register, Inventory &amp; Revenue POS
-                </Link>
-              ),
-              secondary:
-                "Cash & Venmo (@HKN-BE) sales register, barcode stock management, and revenue analytics",
-              meta: "/db-cafe/pos",
-              status: <StatusLabel tone="approved" label="Live · POS" />,
-              accentTone: "gold",
-            },
-            {
-              id: "photocomp-admin",
-              primary: (
-                <Link
-                  href="/admin/photocomp"
-                  className="hover:underline"
-                  style={{ color: "var(--brand-ieee-blue)" }}
-                >
-                  Photocomp Rounds, Moderation &amp; ZIP Export
-                </Link>
-              ),
-              secondary:
-                "Manage chapter photo rounds, feature winners, moderate submissions, and download ZIP archives",
-              meta: "/admin/photocomp",
-              status: <StatusLabel tone="approved" label="Live · Media" />,
-              accentTone: "blue",
-            },
-            {
-              id: "cms-leadership",
-              primary: (
-                <Link
-                  href="/admin/leadership"
-                  className="hover:underline"
-                  style={{ color: "var(--brand-ieee-blue)" }}
-                >
-                  Officers & Advisors
-                </Link>
-              ),
-              secondary:
-                "Manage Executive Board, Committee Chairs, role descriptions, and headshots",
-              meta: "/admin/leadership",
-              status: (
-                <StatusLabel
-                  tone={canEdit ? "approved" : "neutral"}
-                  label={canEdit ? "Live · Edit" : "Read Only"}
-                />
-              ),
-              accentTone: "blue",
-            },
-            {
-              id: "cms-sponsors",
-              primary: (
-                <Link
-                  href="/admin/sponsors"
-                  className="hover:underline"
-                  style={{ color: "var(--brand-ieee-blue)" }}
-                >
-                  Tiered Sponsor Wall
-                </Link>
-              ),
-              secondary:
-                "Manage Platinum, Gold, Silver, and Bronze corporate partners and logos",
-              meta: "/admin/sponsors",
-              status: (
-                <StatusLabel
-                  tone={canEdit ? "approved" : "neutral"}
-                  label={canEdit ? "Live · Edit" : "Read Only"}
-                />
-              ),
-              accentTone: "blue",
-            },
-            {
-              id: "phase-2",
-              primary: (
-                <Link
-                  href="/admin/members"
-                  className="hover:underline"
-                  style={{ color: "var(--brand-ieee-blue)" }}
-                >
-                  Members, CSV Import, Electee Queue & Permissions
-                </Link>
-              ),
-              secondary:
-                "Manage two-layer roles, granular permission flags, electee self-requests, and CSV roster imports",
-              meta: "/admin/members",
-              status: (
-                <StatusLabel
-                  tone={canEditMembers ? "approved" : canSeeRoster ? "neutral" : "pending"}
-                  label={
-                    canEditMembers
-                      ? "Live · Edit"
-                      : canSeeRoster
-                        ? "Read Only"
-                        : "Restricted"
-                  }
-                />
-              ),
-              accentTone: "blue",
-            },
-            {
-              id: "phase-3",
-              primary: (
-                <Link
-                  href="/admin/events"
-                  className="hover:underline"
-                  style={{ color: "var(--brand-ieee-blue)" }}
-                >
-                  Multi-Shift Events, Calendar Feeds & Attendance
-                </Link>
-              ),
-              secondary:
-                "Create multi-shift events, manage waitlists, QR check-in codes, walk-ins, and credit overrides",
-              meta: "/admin/events",
-              status: (
-                <StatusLabel
-                  tone={canManageEvents ? "approved" : "neutral"}
-                  label={canManageEvents ? "Live · Edit" : "View Only"}
-                />
-              ),
-              accentTone: "blue",
-            },
-            {
-              id: "phase-4-semesters",
-              primary: (
-                <Link
-                  href="/admin/semesters"
-                  className="hover:underline"
-                  style={{ color: "var(--brand-ieee-blue)" }}
-                >
-                  Semesters & Requirement Rules
-                </Link>
-              ),
-              secondary:
-                "Configure active semesters and Electee / Active Member hour, event, point, and checklist rules",
-              meta: "/admin/semesters",
-              status: (
-                <StatusLabel
-                  tone={canEditProgress || canEdit ? "approved" : "neutral"}
-                  label={canEditProgress || canEdit ? "Live · Edit" : "Read Only"}
-                />
-              ),
-              accentTone: "blue",
-            },
-            {
-              id: "phase-4-progress",
-              primary: (
-                <Link
-                  href="/admin/progress"
-                  className="hover:underline"
-                  style={{ color: "var(--brand-ieee-blue)" }}
-                >
-                  Chapter Progress Matrix & CSV Export
-                </Link>
-              ),
-              secondary:
-                "Track dual-stage Approved + Projected standings, toggle manual checklists, award ad-hoc credits, and export CSV",
-              meta: "/admin/progress",
-              status: (
-                <StatusLabel
-                  tone={canEditProgress ? "approved" : canSeeRoster ? "neutral" : "pending"}
-                  label={canEditProgress ? "Live · Edit" : canSeeRoster ? "Read Only" : "Restricted"}
-                />
-              ),
-              accentTone: "blue",
-            },
-            {
-              id: "phase-5a-resumes",
-              primary: (
-                <Link
-                  href="/admin/resumes"
-                  className="hover:underline"
-                  style={{ color: "var(--brand-ieee-blue)" }}
-                >
-                  Corporate Résumé Book & Recruiter Share Links
-                </Link>
-              ),
-              secondary:
-                "Browse opted-in PDF résumés, download filtered ZIP packets, and manage expiring recruiter links",
-              meta: "/admin/resumes",
-              status: (
-                <StatusLabel
-                  tone={canEditResumes ? "approved" : "pending"}
-                  label={canEditResumes ? "Live · Edit" : "Restricted"}
-                />
-              ),
-              accentTone: "blue",
-            },
-            {
-              id: "phase-5b-elections",
-              primary: (
-                <Link
-                  href="/admin/elections"
-                  className="hover:underline"
-                  style={{ color: "var(--brand-ieee-blue)" }}
-                >
-                  Officer Elections, Nominations & Secret Ballots
-                </Link>
-              ),
-              secondary:
-                "Run 2-week nominations with Apps Script email alerts, live secret ballots, tallies, and drop-downs",
-              meta: "/admin/elections",
-              status: (
-                <StatusLabel
-                  tone={canEditElections ? "approved" : "pending"}
-                  label={canEditElections ? "Live · Edit" : "Restricted"}
-                />
-              ),
-              accentTone: "blue",
-            },
-            {
-              id: "phase-8-announcements",
-              primary: (
-                <Link
-                  href="/admin/announcements"
-                  className="hover:underline"
-                  style={{ color: "var(--brand-ieee-blue)" }}
-                >
-                  Chapter Emailer &amp; Targeted Announcements
-                </Link>
-              ),
-              secondary:
-                "Send branded IEEE-HKN HTML broadcasts via BCC to Electees, Actives, Event Registrants, or incomplete electees",
-              meta: "/admin/announcements",
-              status: (
-                <StatusLabel
-                  tone={isMailerConfigured() ? "approved" : "pending"}
-                  label={isMailerConfigured() ? "Live · Webhook" : "Configure Env"}
-                />
-              ),
-              accentTone: "blue",
-            },
-          ]}
-        />
-      </HairlineSection>
+        {/* Role-Filtered Module Directory */}
+        <section className="space-y-8">
+          {moduleGroups.map((group) => (
+            <div key={group.title} className="space-y-3">
+              <h2 className="font-editorial text-xl font-normal">
+                {group.title}
+              </h2>
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {group.items.map((mod) => (
+                  <Link
+                    key={mod.href}
+                    href={mod.href}
+                    className="group flex flex-col justify-between border p-5 transition-colors hover:bg-[var(--bg-surface)]"
+                    style={{ borderColor: "var(--border-rule)" }}
+                  >
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-ui text-sm font-bold group-hover:underline">
+                          {mod.title}
+                        </span>
+                        <ArrowRight
+                          className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5"
+                          style={{ color: "var(--brand-ieee-blue)" }}
+                          aria-hidden="true"
+                        />
+                      </div>
+                      <p
+                        className="text-xs leading-relaxed"
+                        style={{ color: "var(--text-secondary)" }}
+                      >
+                        {mod.desc}
+                      </p>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          ))}
+        </section>
 
-      {profile.is_admin && (
-        <HairlineSection
-          eyebrow="Integrations"
-          eyebrowTone="gold"
-          title="Chapter Emailer Webhook"
-        >
-          <MailerTestCard
-            configured={isMailerConfigured()}
-            defaultRecipient={profile.email}
-          />
-        </HairlineSection>
-      )}
+        {/* System Diagnostics (Admin / Advisor only, collapsible) */}
+        {(profile.is_admin || profile.is_advisor) && (
+          <details
+            className="border-t pt-6"
+            style={{ borderColor: "var(--border-rule)" }}
+          >
+            <summary className="cursor-pointer font-ui text-sm font-semibold select-none">
+              System &amp; Mailer Diagnostics (Admin / Advisor)
+            </summary>
+            <div className="mt-4 max-w-2xl">
+              <MailerTestCard
+                configured={isMailerConfigured()}
+                defaultRecipient={profile.email}
+              />
+            </div>
+          </details>
+        )}
+      </div>
     </div>
   );
 }

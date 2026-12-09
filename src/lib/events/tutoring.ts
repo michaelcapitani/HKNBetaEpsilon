@@ -1,6 +1,7 @@
 import { createServiceRoleClient } from "@/lib/supabase/admin";
 import { createPublicSupabaseClient } from "@/lib/supabase/server";
 import { sanitizeExternalUrl } from "@/lib/auth/policy";
+import { isTutoringEligibleCourse } from "@/lib/profile/options";
 
 import {
   COMMON_TUTORING_COURSES,
@@ -76,15 +77,19 @@ export async function getPublicTutoringShifts(): Promise<PublicTutoringShift[]> 
     if (profileIds.length > 0) {
       const { data: profiles } = await client
         .from("profiles")
-        .select("id, full_name, avatar_url, tutoring_courses")
+        .select("id, full_name, avatar_url, eecs_courses_taken, tutoring_courses")
         .in("id", profileIds);
 
       for (const p of profiles ?? []) {
-        const courses = Array.isArray(p.tutoring_courses)
-          ? (p.tutoring_courses as string[])
-              .map((c) => String(c).trim())
-              .filter(Boolean)
-          : [];
+        const rawCourses =
+          Array.isArray(p.eecs_courses_taken) && p.eecs_courses_taken.length > 0
+            ? (p.eecs_courses_taken as string[])
+            : Array.isArray(p.tutoring_courses)
+              ? (p.tutoring_courses as string[])
+              : [];
+        const courses = rawCourses
+          .map((c) => String(c).trim().toUpperCase())
+          .filter((c) => isTutoringEligibleCourse(c));
         profileMap.set(p.id as string, {
           full_name: (p.full_name as string) || "HKN Tutor",
           avatar_url: sanitizeExternalUrl(p.avatar_url as string | null),

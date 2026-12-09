@@ -2,12 +2,34 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Upload, XCircle } from "lucide-react";
+import {
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  Plus,
+  Search,
+  Upload,
+  X,
+  XCircle,
+} from "lucide-react";
 import type { UserProfile } from "@/lib/auth/policy";
 import {
-  COMMON_TUTORING_COURSES,
-  parseTutoringCourses,
-} from "@/lib/events/tutoring-shared";
+  ACADEMIC_STAGE_OPTIONS,
+  CONTACT_METHOD_OPTIONS,
+  CONTACT_TOPIC_OPTIONS,
+  CONTACT_VISIBILITY_OPTIONS,
+  EECS_COURSE_CATALOG,
+  EECS_SPECIAL_TOPIC_CODES,
+  FIELD_OF_STUDY_OPTIONS,
+  getEecsCourseTier,
+  isTutoringEligibleCourse,
+  resolveAcademicStage,
+  sanitizeSpecialTopics,
+  type AcademicStage,
+  type ContactVisibility,
+  type SpecialTopicCode,
+  type SpecialTopicEntry,
+} from "@/lib/profile/options";
 import {
   updateOwnProfileAction,
   uploadOwnAvatarAction,
@@ -19,6 +41,31 @@ interface ProfileEditorFormProps {
   nextPath?: string;
 }
 
+function tierBadgeStyle(code: string): React.CSSProperties {
+  const tier = getEecsCourseTier(code);
+  if (tier === "mde") {
+    return {
+      borderColor: "var(--brand-gold)",
+      backgroundColor: "color-mix(in srgb, var(--brand-gold) 18%, transparent)",
+      color: "var(--brand-gold-ink)",
+    };
+  }
+  if (tier === "grad") {
+    return {
+      borderColor: "var(--brand-scarlet)",
+      backgroundColor:
+        "color-mix(in srgb, var(--brand-scarlet) 14%, transparent)",
+      color: "var(--brand-scarlet)",
+    };
+  }
+  return {
+    borderColor: "var(--brand-ieee-blue)",
+    backgroundColor:
+      "color-mix(in srgb, var(--brand-ieee-blue) 12%, transparent)",
+    color: "var(--brand-ieee-blue)",
+  };
+}
+
 export function ProfileEditorForm({
   profile,
   mode,
@@ -28,27 +75,167 @@ export function ProfileEditorForm({
   const [avatarUrl, setAvatarUrl] = React.useState<string | null>(
     profile.avatar_url
   );
-  const [tutoringCoursesText, setTutoringCoursesText] = React.useState<string>(
-    (profile.tutoring_courses ?? []).join(", ")
+
+  // Field of Study preset vs Other
+  const initialMajor = (profile.major ?? "").trim();
+  const isPresetMajor = (FIELD_OF_STUDY_OPTIONS as readonly string[]).includes(
+    initialMajor
+  );
+  const [fieldOfStudy, setFieldOfStudy] = React.useState<string>(
+    initialMajor ? (isPresetMajor ? initialMajor : "Other") : ""
+  );
+  const [majorOther, setMajorOther] = React.useState<string>(
+    initialMajor && !isPresetMajor ? initialMajor : ""
   );
 
-  const selectedTutoringCourses = React.useMemo(
-    () => new Set(parseTutoringCourses(tutoringCoursesText)),
-    [tutoringCoursesText]
+  // Academic / Member Stage
+  const [academicStage, setAcademicStage] = React.useState<AcademicStage>(
+    resolveAcademicStage(
+      profile.academic_stage,
+      profile.membership_status,
+      profile.electee_level
+    )
   );
 
-  function toggleTutoringCourse(course: string) {
-    const current = parseTutoringCourses(tutoringCoursesText);
-    const next = current.includes(course)
-      ? current.filter((c) => c !== course)
-      : [...current, course];
-    setTutoringCoursesText(next.join(", "));
-  }
+  // EECS Courses Taken (compact searchable dropdown)
+  const initialEecs = React.useMemo(() => {
+    const base =
+      profile.eecs_courses_taken && profile.eecs_courses_taken.length > 0
+        ? profile.eecs_courses_taken
+        : (profile.tutoring_courses ?? []);
+    const catalogSet = new Set<string>(EECS_COURSE_CATALOG);
+    return Array.from(
+      new Set(
+        base
+          .map((c) => c.trim().toUpperCase())
+          .filter((c) => catalogSet.has(c))
+      )
+    );
+  }, [profile.eecs_courses_taken, profile.tutoring_courses]);
+
+  const [selectedCourses, setSelectedCourses] =
+    React.useState<string[]>(initialEecs);
+  const [courseMenuOpen, setCourseMenuOpen] = React.useState(false);
+  const [courseSearch, setCourseSearch] = React.useState("");
+  const courseMenuRef = React.useRef<HTMLDivElement | null>(null);
+
+  // Special Topics (298 / 398 / 498 / 598)
+  const [specialTopics, setSpecialTopics] = React.useState<SpecialTopicEntry[]>(
+    () => sanitizeSpecialTopics(profile.eecs_special_topics)
+  );
+  const [newTopicCode, setNewTopicCode] =
+    React.useState<SpecialTopicCode>("EECS 498");
+  const [newTopicTitle, setNewTopicTitle] = React.useState("");
+
+  // Non-EECS Courses
+  const [nonEecsText, setNonEecsText] = React.useState<string>(
+    (profile.non_eecs_courses ?? []).join(", ")
+  );
+
+  // Granular Open-to-Contact
+  const initialVisibility: ContactVisibility =
+    profile.contact_visibility &&
+    CONTACT_VISIBILITY_OPTIONS.some(
+      (v) => v.value === profile.contact_visibility
+    )
+      ? profile.contact_visibility
+      : profile.open_to_contact
+        ? "hkn_members"
+        : "private";
+
+  const [contactVisibility, setContactVisibility] =
+    React.useState<ContactVisibility>(initialVisibility);
+  const [contactTopics, setContactTopics] = React.useState<string[]>(
+    profile.contact_topics ?? []
+  );
+  const [contactMethods, setContactMethods] = React.useState<string[]>(
+    profile.contact_methods && profile.contact_methods.length > 0
+      ? profile.contact_methods
+      : ["email"]
+  );
+
   const [banner, setBanner] = React.useState<{
     ok: boolean;
     message: string;
   } | null>(null);
   const [isPending, startTransition] = React.useTransition();
+
+  // Close EECS course dropdown on outside click or Escape
+  React.useEffect(() => {
+    if (!courseMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (
+        courseMenuRef.current &&
+        !courseMenuRef.current.contains(e.target as Node)
+      ) {
+        setCourseMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setCourseMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [courseMenuOpen]);
+
+  const selectedCourseSet = React.useMemo(
+    () => new Set(selectedCourses),
+    [selectedCourses]
+  );
+
+  const filteredCatalog = React.useMemo(() => {
+    const q = courseSearch.trim().toLowerCase();
+    if (!q) return EECS_COURSE_CATALOG;
+    return EECS_COURSE_CATALOG.filter((c) => c.toLowerCase().includes(q));
+  }, [courseSearch]);
+
+  const tutoringPreviewCount = React.useMemo(
+    () => selectedCourses.filter(isTutoringEligibleCourse).length,
+    [selectedCourses]
+  );
+
+  function toggleCourse(course: string) {
+    setSelectedCourses((prev) =>
+      prev.includes(course)
+        ? prev.filter((c) => c !== course)
+        : [...prev, course]
+    );
+  }
+
+  function addSpecialTopic() {
+    const trimmed = newTopicTitle.trim();
+    if (!trimmed) return;
+    setSpecialTopics((prev) => {
+      const exists = prev.some(
+        (t) =>
+          t.code === newTopicCode &&
+          t.topic.toLowerCase() === trimmed.toLowerCase()
+      );
+      if (exists) return prev;
+      return [...prev, { code: newTopicCode, topic: trimmed }];
+    });
+    setNewTopicTitle("");
+  }
+
+  function removeSpecialTopic(index: number) {
+    setSpecialTopics((prev) => prev.filter((_, idx) => idx !== index));
+  }
+
+  function toggleTopic(key: string) {
+    setContactTopics((prev) =>
+      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
+    );
+  }
+
+  function toggleMethod(key: string) {
+    setContactMethods((prev) =>
+      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
+    );
+  }
 
   function handleAvatarChange(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -60,6 +247,7 @@ export function ProfileEditorForm({
       setBanner({ ok: res.ok, message: res.message });
       if (res.ok && res.avatarUrl) {
         setAvatarUrl(res.avatarUrl);
+        router.refresh();
       }
     });
   }
@@ -67,14 +255,28 @@ export function ProfileEditorForm({
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
+    formData.set("eecs_courses_taken", JSON.stringify(selectedCourses));
+    formData.set("eecs_special_topics", JSON.stringify(specialTopics));
+    formData.delete("contact_topics");
+    for (const topic of contactTopics) {
+      formData.append("contact_topics", topic);
+    }
+    formData.delete("contact_methods");
+    for (const method of contactMethods) {
+      formData.append("contact_methods", method);
+    }
     if (mode === "onboarding") {
       formData.set("complete_onboarding", "true");
     }
     startTransition(async () => {
       const res = await updateOwnProfileAction(formData);
       setBanner({ ok: res.ok, message: res.message });
-      if (res.ok && mode === "onboarding") {
-        router.push(nextPath || "/progress");
+      if (res.ok) {
+        if (mode === "onboarding") {
+          router.push(nextPath || "/progress");
+        } else {
+          router.refresh();
+        }
       }
     });
   }
@@ -82,6 +284,10 @@ export function ProfileEditorForm({
   const initials = (profile.full_name || profile.uniqname || profile.email)
     .slice(0, 2)
     .toUpperCase();
+
+  const selectedVisibilityMeta = CONTACT_VISIBILITY_OPTIONS.find(
+    (v) => v.value === contactVisibility
+  );
 
   return (
     <div className="space-y-6">
@@ -137,19 +343,20 @@ export function ProfileEditorForm({
             <span>{initials}</span>
           )}
         </div>
-
         <div className="space-y-2">
-          <div className="font-tech text-xs font-bold uppercase tracking-wider">
-            Profile Photo
-          </div>
-          <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-            JPEG, PNG, or WebP up to 4 MB. Visible only to signed-in HKN members.
+          <div className="font-ui text-sm font-bold">Profile Photo</div>
+          <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
+            JPEG, PNG, or WebP up to 4 MB. Shown in the Member Directory (and on
+            the Tutoring or Leadership pages if you tutor or serve as an officer).
           </p>
           <label
-            className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 border px-4 font-ui text-xs font-bold uppercase tracking-wider hover:opacity-80"
-            style={{ borderColor: "var(--border-rule)" }}
+            className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 border px-4 font-ui text-xs font-semibold transition-colors hover:bg-[var(--bg-surface)]"
+            style={{
+              borderColor: "var(--border-rule)",
+              color: "var(--text-primary)",
+            }}
           >
-            <Upload className="h-4 w-4" aria-hidden="true" />
+            <Upload className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{isPending ? "Uploading..." : "Upload Photo"}</span>
             <input
               type="file"
@@ -162,14 +369,14 @@ export function ProfileEditorForm({
         </div>
       </div>
 
-      {/* Main Profile Fields */}
+      {/* Main Profile Form */}
       <form onSubmit={handleSubmit} className="space-y-6">
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="space-y-1.5">
             <label
               htmlFor="profile-full-name"
-              className="block font-tech text-xs font-bold uppercase tracking-wider"
-              style={{ color: "var(--text-muted)" }}
+              className="block font-ui text-xs font-semibold"
+              style={{ color: "var(--text-secondary)" }}
             >
               Full Name *
             </label>
@@ -179,7 +386,7 @@ export function ProfileEditorForm({
               type="text"
               required
               defaultValue={profile.full_name}
-              placeholder="e.g., Jordan Patel"
+              placeholder="e.g., Jane Doe"
               className="min-h-[44px] w-full border px-3 text-sm"
               style={{
                 backgroundColor: "var(--bg-canvas)",
@@ -191,41 +398,97 @@ export function ProfileEditorForm({
 
           <div className="space-y-1.5">
             <label
-              htmlFor="profile-major"
-              className="block font-tech text-xs font-bold uppercase tracking-wider"
-              style={{ color: "var(--text-muted)" }}
+              htmlFor="profile-stage"
+              className="block font-ui text-xs font-semibold"
+              style={{ color: "var(--text-secondary)" }}
             >
-              Major / Program
+              Member Stage / Degree *
             </label>
-            <input
-              id="profile-major"
-              name="major"
-              type="text"
-              defaultValue={profile.major ?? ""}
-              placeholder="e.g., Electrical Engineering, CE, CS"
+            <select
+              id="profile-stage"
+              name="academic_stage"
+              required
+              value={academicStage}
+              onChange={(e) => setAcademicStage(e.target.value as AcademicStage)}
               className="min-h-[44px] w-full border px-3 text-sm"
               style={{
                 backgroundColor: "var(--bg-canvas)",
                 borderColor: "var(--border-rule)",
                 color: "var(--text-primary)",
               }}
-            />
+            >
+              {ACADEMIC_STAGE_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+            <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+              Used for your directory profile and to set Undergraduate vs.
+              Graduate electing requirements while electing.
+            </p>
+          </div>
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor="profile-field-of-study"
+              className="block font-ui text-xs font-semibold"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              Field of Study
+            </label>
+            <select
+              id="profile-field-of-study"
+              name="field_of_study"
+              value={fieldOfStudy}
+              onChange={(e) => setFieldOfStudy(e.target.value)}
+              className="min-h-[44px] w-full border px-3 text-sm"
+              style={{
+                backgroundColor: "var(--bg-canvas)",
+                borderColor: "var(--border-rule)",
+                color: "var(--text-primary)",
+              }}
+            >
+              <option value="">Select field of study...</option>
+              {FIELD_OF_STUDY_OPTIONS.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
+              <option value="Other">Other</option>
+            </select>
+            {fieldOfStudy === "Other" && (
+              <input
+                id="profile-major-other"
+                name="major_other"
+                type="text"
+                value={majorOther}
+                onChange={(e) => setMajorOther(e.target.value)}
+                placeholder="Specify your field of study (e.g., Applied Physics)"
+                className="mt-2 min-h-[44px] w-full border px-3 text-sm"
+                style={{
+                  backgroundColor: "var(--bg-canvas)",
+                  borderColor: "var(--border-rule)",
+                  color: "var(--text-primary)",
+                }}
+              />
+            )}
           </div>
 
           <div className="space-y-1.5">
             <label
               htmlFor="profile-grad-term"
-              className="block font-tech text-xs font-bold uppercase tracking-wider"
-              style={{ color: "var(--text-muted)" }}
+              className="block font-ui text-xs font-semibold"
+              style={{ color: "var(--text-secondary)" }}
             >
-              Expected Graduation
+              Graduation Term
             </label>
             <input
               id="profile-grad-term"
               name="grad_term"
               type="text"
               defaultValue={profile.grad_term ?? ""}
-              placeholder="e.g., Spring 2027"
+              placeholder="e.g., Winter 2027"
               className="min-h-[44px] w-full border px-3 text-sm"
               style={{
                 backgroundColor: "var(--bg-canvas)",
@@ -237,14 +500,14 @@ export function ProfileEditorForm({
 
           <div className="space-y-1.5">
             <label
-              htmlFor="profile-initiation-term"
-              className="block font-tech text-xs font-bold uppercase tracking-wider"
-              style={{ color: "var(--text-muted)" }}
+              htmlFor="profile-init-term"
+              className="block font-ui text-xs font-semibold"
+              style={{ color: "var(--text-secondary)" }}
             >
-              Initiation Semester
+              Initiation / Electing Semester
             </label>
             <input
-              id="profile-initiation-term"
+              id="profile-init-term"
               name="initiation_term"
               type="text"
               defaultValue={profile.initiation_term ?? ""}
@@ -258,20 +521,20 @@ export function ProfileEditorForm({
             />
           </div>
 
-          <div className="space-y-1.5 sm:col-span-2">
+          <div className="space-y-1.5">
             <label
-              htmlFor="profile-ieee-member-number"
-              className="block font-tech text-xs font-bold uppercase tracking-wider"
-              style={{ color: "var(--text-muted)" }}
+              htmlFor="profile-ieee-number"
+              className="block font-ui text-xs font-semibold"
+              style={{ color: "var(--text-secondary)" }}
             >
               IEEE Member Number (Optional)
             </label>
             <input
-              id="profile-ieee-member-number"
+              id="profile-ieee-number"
               name="ieee_member_number"
               type="text"
               defaultValue={profile.ieee_member_number ?? ""}
-              placeholder="e.g., 98765432 (used for IEEE-HKN Induction Portal reporting)"
+              placeholder="e.g., 98765432"
               className="min-h-[44px] w-full border px-3 font-tech text-sm"
               style={{
                 backgroundColor: "var(--bg-canvas)",
@@ -279,265 +542,490 @@ export function ProfileEditorForm({
                 color: "var(--text-primary)",
               }}
             />
-            <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-              If you already have an IEEE account, adding your IEEE Member
-              Number prevents duplicate profiles during IEEE-HKN Nationals
-              induction reporting.
-            </p>
-          </div>
-
-          <div className="space-y-1.5 sm:col-span-2">
-            <label
-              htmlFor="profile-electee-level"
-              className="block font-tech text-xs font-bold uppercase tracking-wider"
-              style={{ color: "var(--text-muted)" }}
-            >
-              Academic Level (Undergrad / Grad) *
-            </label>
-            <select
-              id="profile-electee-level"
-              name="electee_level"
-              required
-              defaultValue={
-                profile.electee_level === "grad"
-                  ? "grad"
-                  : profile.electee_level === "undergrad"
-                    ? "undergrad"
-                    : ""
-              }
-              className="min-h-[44px] w-full border px-3 text-sm"
-              style={{
-                backgroundColor: "var(--bg-canvas)",
-                borderColor: "var(--border-input)",
-                color: "var(--text-primary)",
-              }}
-            >
-              <option value="" disabled>
-                Select Undergraduate or Graduate...
-              </option>
-              <option value="undergrad">Undergraduate</option>
-              <option value="grad">Graduate</option>
-            </select>
-            <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-              Sets your electee requirement track while electing (Undergraduate vs. Graduate). Active members follow the Active track regardless of level.
-            </p>
           </div>
         </div>
 
         <details
           open={mode === "profile"}
-          className="border-t border-b py-4 space-y-5"
+          className="border-t border-b py-5 space-y-6"
           style={{ borderColor: "var(--border-rule)" }}
         >
           <summary className="cursor-pointer font-ui text-sm font-semibold select-none">
             {mode === "onboarding"
-              ? "Optional: Add bio, interests, tutoring courses & links (you can also do this later)"
-              : "Bio, Interests, Tutoring Courses & Links"}
+              ? "Optional: Add EECS classes taken, bio, interests & links (you can also update these later)"
+              : "EECS Classes Taken, Bio, Interests & Links"}
           </summary>
 
-          <div className="space-y-5 pt-4">
-        <div className="space-y-1.5">
-          <label
-            htmlFor="profile-bio"
-            className="block font-ui text-xs font-semibold"
-            style={{ color: "var(--text-secondary)" }}
-          >
-            Short Bio
-          </label>
-          <textarea
-            id="profile-bio"
-            name="bio"
-            rows={3}
-            defaultValue={profile.bio ?? ""}
-            placeholder="Share your research, projects, internships, or EECS interests..."
-            className="w-full border p-3 text-sm"
-            style={{
-              backgroundColor: "var(--bg-canvas)",
-              borderColor: "var(--border-rule)",
-              color: "var(--text-primary)",
-            }}
-          />
-        </div>
+          <div className="space-y-6 pt-4">
+            {/* EECS Classes Taken Compact Dropdown + Color-Coded Legend */}
+            <div className="space-y-3" ref={courseMenuRef}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="block font-ui text-xs font-semibold" style={{ color: "var(--text-secondary)" }}>
+                  EECS Classes Taken
+                </label>
+                <div className="flex flex-wrap items-center gap-3 font-tech text-[11px]">
+                  <span className="inline-flex items-center gap-1" style={{ color: "var(--brand-ieee-blue)" }}>
+                    <span className="h-2 w-2 rounded-full bg-[var(--brand-ieee-blue)]" />
+                    Core / Upper
+                  </span>
+                  <span className="inline-flex items-center gap-1" style={{ color: "var(--brand-gold-ink)" }}>
+                    <span className="h-2 w-2 rounded-full bg-[var(--brand-gold)]" />
+                    MDE
+                  </span>
+                  <span className="inline-flex items-center gap-1" style={{ color: "var(--brand-scarlet)" }}>
+                    <span className="h-2 w-2 rounded-full bg-[var(--brand-scarlet)]" />
+                    500+
+                  </span>
+                </div>
+              </div>
 
-        <div className="space-y-1.5">
-          <label
-            htmlFor="profile-interests"
-            className="block font-tech text-xs font-bold uppercase tracking-wider"
-            style={{ color: "var(--text-muted)" }}
-          >
-            Technical & Personal Interests (comma-separated)
-          </label>
-          <input
-            id="profile-interests"
-            name="interests"
-            type="text"
-            defaultValue={(profile.interests ?? []).join(", ")}
-            placeholder="e.g., VLSI, Embedded Systems, Machine Learning, Robotics"
-            className="min-h-[44px] w-full border px-3 text-sm"
-            style={{
-              backgroundColor: "var(--bg-canvas)",
-              borderColor: "var(--border-rule)",
-              color: "var(--text-primary)",
-            }}
-          />
-        </div>
+              <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
+                Select the UMich EECS courses you have taken. When you sign up
+                for a tutoring shift, your{" "}
+                <strong>EECS 183, 200-level, and 300-level</strong> courses (
+                {tutoringPreviewCount} selected) automatically display on the
+                public Tutoring schedule.
+              </p>
 
-        <div className="space-y-2">
-          <label
-            htmlFor="profile-tutoring-courses"
-            className="block font-tech text-xs font-bold uppercase tracking-wider"
-            style={{ color: "var(--text-muted)" }}
-          >
-            Classes Comfortable Tutoring
-          </label>
-          <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
-            Select or type EECS courses you&apos;re comfortable tutoring. When
-            you sign up for a tutoring shift, students on the Tutoring page will
-            see your courses listed for that shift.
-          </p>
-          <div className="flex flex-wrap gap-1.5">
-            {COMMON_TUTORING_COURSES.map((course) => {
-              const active = selectedTutoringCourses.has(course);
-              return (
+              {/* Compact Trigger Button */}
+              <div className="relative">
                 <button
-                  key={course}
                   type="button"
-                  onClick={() => toggleTutoringCourse(course)}
-                  className="min-h-[40px] border px-3 font-tech text-xs font-semibold transition-colors"
+                  onClick={() => setCourseMenuOpen((prev) => !prev)}
+                  aria-expanded={courseMenuOpen}
+                  className="flex min-h-[44px] w-full items-center justify-between border px-3 text-left text-sm"
                   style={{
-                    borderColor: active
-                      ? "var(--brand-gold)"
-                      : "var(--border-rule)",
-                    backgroundColor: active ? "#002855" : "var(--bg-canvas)",
-                    color: active ? "#FFFFFF" : "var(--text-primary)",
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-rule)",
+                    color: "var(--text-primary)",
                   }}
                 >
-                  {course}
+                  <span>
+                    {selectedCourses.length === 0
+                      ? "Select EECS classes taken..."
+                      : `${selectedCourses.length} EECS ${selectedCourses.length === 1 ? "class" : "classes"} selected`}
+                  </span>
+                  <ChevronDown
+                    className={`h-4 w-4 transition-transform ${
+                      courseMenuOpen ? "rotate-180" : ""
+                    }`}
+                    style={{ color: "var(--text-muted)" }}
+                    aria-hidden="true"
+                  />
                 </button>
-              );
-            })}
-          </div>
-          <input
-            id="profile-tutoring-courses"
-            name="tutoring_courses"
-            type="text"
-            value={tutoringCoursesText}
-            onChange={(e) => setTutoringCoursesText(e.target.value)}
-            placeholder="e.g., EECS 203, EECS 280, EECS 281, EECS 370"
-            className="min-h-[44px] w-full border px-3 text-sm"
-            style={{
-              backgroundColor: "var(--bg-canvas)",
-              borderColor: "var(--border-rule)",
-              color: "var(--text-primary)",
-            }}
-          />
-        </div>
 
-        <div className="grid gap-5 sm:grid-cols-3">
-          <div className="space-y-1.5">
-            <label
-              htmlFor="profile-linkedin"
-              className="block font-tech text-xs font-bold uppercase tracking-wider"
-              style={{ color: "var(--text-muted)" }}
-            >
-              LinkedIn URL
-            </label>
-            <input
-              id="profile-linkedin"
-              name="linkedin_url"
-              type="text"
-              defaultValue={profile.linkedin_url ?? ""}
-              placeholder="linkedin.com/in/..."
-              className="min-h-[44px] w-full border px-3 text-sm"
-              style={{
-                backgroundColor: "var(--bg-canvas)",
-                borderColor: "var(--border-rule)",
-                color: "var(--text-primary)",
-              }}
-            />
-          </div>
+                {courseMenuOpen && (
+                  <div
+                    className="absolute left-0 right-0 top-full z-30 mt-1 border shadow-lg"
+                    style={{
+                      backgroundColor: "var(--bg-canvas)",
+                      borderColor: "var(--border-rule)",
+                    }}
+                  >
+                    <div
+                      className="flex items-center gap-2 border-b px-3 py-2"
+                      style={{ borderColor: "var(--border-rule)" }}
+                    >
+                      <Search
+                        className="h-4 w-4 shrink-0"
+                        style={{ color: "var(--text-muted)" }}
+                        aria-hidden="true"
+                      />
+                      <input
+                        type="text"
+                        value={courseSearch}
+                        onChange={(e) => setCourseSearch(e.target.value)}
+                        placeholder="Filter by course number (e.g., 281, 470, 482)..."
+                        className="w-full border-0 bg-transparent text-sm focus:outline-none"
+                      />
+                    </div>
+                    <div className="grid max-h-64 grid-cols-2 gap-1.5 overflow-y-auto p-3 sm:grid-cols-4 md:grid-cols-6">
+                      {filteredCatalog.map((course) => {
+                        const active = selectedCourseSet.has(course);
+                        const tier = getEecsCourseTier(course);
+                        return (
+                          <button
+                            key={course}
+                            type="button"
+                            onClick={() => toggleCourse(course)}
+                            className="flex min-h-[38px] items-center justify-between gap-1 border px-2.5 font-tech text-xs font-semibold transition-colors"
+                            style={
+                              active
+                                ? tierBadgeStyle(course)
+                                : {
+                                    borderColor: "var(--border-rule)",
+                                    backgroundColor: "var(--bg-surface)",
+                                    color:
+                                      tier === "mde"
+                                        ? "var(--brand-gold-ink)"
+                                        : tier === "grad"
+                                          ? "var(--brand-scarlet)"
+                                          : "var(--text-primary)",
+                                  }
+                            }
+                          >
+                            <span>{course.replace("EECS ", "")}</span>
+                            {active && (
+                              <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
 
-          <div className="space-y-1.5">
-            <label
-              htmlFor="profile-github"
-              className="block font-tech text-xs font-bold uppercase tracking-wider"
-              style={{ color: "var(--text-muted)" }}
-            >
-              GitHub URL
-            </label>
-            <input
-              id="profile-github"
-              name="github_url"
-              type="text"
-              defaultValue={profile.github_url ?? ""}
-              placeholder="github.com/..."
-              className="min-h-[44px] w-full border px-3 text-sm"
-              style={{
-                backgroundColor: "var(--bg-canvas)",
-                borderColor: "var(--border-rule)",
-                color: "var(--text-primary)",
-              }}
-            />
-          </div>
+              {/* Selected EECS Course Chips */}
+              {selectedCourses.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {selectedCourses.map((course) => (
+                    <span
+                      key={course}
+                      className="inline-flex items-center gap-1.5 border px-2.5 py-1 font-tech text-xs font-semibold"
+                      style={tierBadgeStyle(course)}
+                    >
+                      <span>{course}</span>
+                      <button
+                        type="button"
+                        onClick={() => toggleCourse(course)}
+                        aria-label={`Remove ${course}`}
+                        className="hover:opacity-70"
+                      >
+                        <X className="h-3 w-3" aria-hidden="true" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
 
-          <div className="space-y-1.5">
-            <label
-              htmlFor="profile-website"
-              className="block font-tech text-xs font-bold uppercase tracking-wider"
-              style={{ color: "var(--text-muted)" }}
-            >
-              Personal Website
-            </label>
-            <input
-              id="profile-website"
-              name="website_url"
-              type="text"
-              defaultValue={profile.website_url ?? ""}
-              placeholder="https://..."
-              className="min-h-[44px] w-full border px-3 text-sm"
-              style={{
-                backgroundColor: "var(--bg-canvas)",
-                borderColor: "var(--border-rule)",
-                color: "var(--text-primary)",
-              }}
-            />
-          </div>
-        </div>
+            {/* Special Topics (298 / 398 / 498 / 598) */}
+            <div className="space-y-2.5">
+              <label
+                htmlFor="special-topic-title"
+                className="block font-ui text-xs font-semibold"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                EECS Special Topics (298, 398, 498, 598)
+              </label>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <select
+                  aria-label="Special topics course number"
+                  value={newTopicCode}
+                  onChange={(e) =>
+                    setNewTopicCode(e.target.value as SpecialTopicCode)
+                  }
+                  className="min-h-[44px] border px-3 font-tech text-sm sm:w-36"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-rule)",
+                    color: "var(--text-primary)",
+                  }}
+                >
+                  {EECS_SPECIAL_TOPIC_CODES.map((code) => (
+                    <option key={code} value={code}>
+                      {code}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  id="special-topic-title"
+                  type="text"
+                  value={newTopicTitle}
+                  onChange={(e) => setNewTopicTitle(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      addSpecialTopic();
+                    }
+                  }}
+                  placeholder="Specify topic (e.g., Deep Learning for Computer Vision)"
+                  className="min-h-[44px] flex-1 border px-3 text-sm"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-rule)",
+                    color: "var(--text-primary)",
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={addSpecialTopic}
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 border px-4 font-ui text-xs font-semibold transition-colors hover:bg-[var(--bg-surface)]"
+                  style={{ borderColor: "var(--border-rule)" }}
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Add Topic</span>
+                </button>
+              </div>
+              {specialTopics.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {specialTopics.map((entry, idx) => (
+                    <span
+                      key={`${entry.code}-${entry.topic}-${idx}`}
+                      className="inline-flex items-center gap-1.5 border px-2.5 py-1 font-tech text-xs font-semibold"
+                      style={tierBadgeStyle(entry.code)}
+                    >
+                      <span>
+                        {entry.code}: {entry.topic}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => removeSpecialTopic(idx)}
+                        aria-label={`Remove ${entry.code}: ${entry.topic}`}
+                        className="hover:opacity-70"
+                      >
+                        <X className="h-3 w-3" aria-hidden="true" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Non-EECS Courses */}
+            <div className="space-y-1.5">
+              <label
+                htmlFor="profile-non-eecs"
+                className="block font-ui text-xs font-semibold"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                Non-EECS Courses Taken (comma-separated, optional)
+              </label>
+              <input
+                id="profile-non-eecs"
+                name="non_eecs_courses"
+                type="text"
+                value={nonEecsText}
+                onChange={(e) => setNonEecsText(e.target.value)}
+                placeholder="e.g., MATH 214, ROB 101, STATS 412, IOE 265"
+                className="min-h-[44px] w-full border px-3 text-sm"
+                style={{
+                  backgroundColor: "var(--bg-canvas)",
+                  borderColor: "var(--border-rule)",
+                  color: "var(--text-primary)",
+                }}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="profile-bio"
+                className="block font-ui text-xs font-semibold"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                Short Bio
+              </label>
+              <textarea
+                id="profile-bio"
+                name="bio"
+                rows={3}
+                defaultValue={profile.bio ?? ""}
+                placeholder="Share your research, projects, internships, or EECS interests..."
+                className="w-full border p-3 text-sm"
+                style={{
+                  backgroundColor: "var(--bg-canvas)",
+                  borderColor: "var(--border-rule)",
+                  color: "var(--text-primary)",
+                }}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="profile-interests"
+                className="block font-ui text-xs font-semibold"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                Technical &amp; Personal Interests (comma-separated)
+              </label>
+              <input
+                id="profile-interests"
+                name="interests"
+                type="text"
+                defaultValue={(profile.interests ?? []).join(", ")}
+                placeholder="e.g., VLSI, Embedded Systems, Machine Learning, Robotics"
+                className="min-h-[44px] w-full border px-3 text-sm"
+                style={{
+                  backgroundColor: "var(--bg-canvas)",
+                  borderColor: "var(--border-rule)",
+                  color: "var(--text-primary)",
+                }}
+              />
+            </div>
+
+            <div className="grid gap-5 sm:grid-cols-3">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="profile-linkedin"
+                  className="block font-ui text-xs font-semibold"
+                  style={{ color: "var(--text-secondary)" }}
+                >
+                  LinkedIn URL
+                </label>
+                <input
+                  id="profile-linkedin"
+                  name="linkedin_url"
+                  type="text"
+                  defaultValue={profile.linkedin_url ?? ""}
+                  placeholder="linkedin.com/in/..."
+                  className="min-h-[44px] w-full border px-3 text-sm"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-rule)",
+                    color: "var(--text-primary)",
+                  }}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="profile-github"
+                  className="block font-ui text-xs font-semibold"
+                  style={{ color: "var(--text-secondary)" }}
+                >
+                  GitHub URL
+                </label>
+                <input
+                  id="profile-github"
+                  name="github_url"
+                  type="text"
+                  defaultValue={profile.github_url ?? ""}
+                  placeholder="github.com/..."
+                  className="min-h-[44px] w-full border px-3 text-sm"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-rule)",
+                    color: "var(--text-primary)",
+                  }}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="profile-website"
+                  className="block font-ui text-xs font-semibold"
+                  style={{ color: "var(--text-secondary)" }}
+                >
+                  Personal Website
+                </label>
+                <input
+                  id="profile-website"
+                  name="website_url"
+                  type="text"
+                  defaultValue={profile.website_url ?? ""}
+                  placeholder="https://..."
+                  className="min-h-[44px] w-full border px-3 text-sm"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-rule)",
+                    color: "var(--text-primary)",
+                  }}
+                />
+              </div>
+            </div>
           </div>
         </details>
 
-        {/* Explicit Directory Contact Opt-In */}
+        {/* Granular Directory Contact & Privacy Controls */}
         <div
-          className="border-l-4 p-4 space-y-2"
+          className="border-l-4 p-5 space-y-4"
           style={{
             backgroundColor: "var(--bg-surface)",
             borderColor: "var(--brand-gold)",
           }}
         >
-          <label className="flex min-h-[44px] cursor-pointer items-start gap-3">
-            <input
-              type="checkbox"
-              name="open_to_contact"
-              defaultChecked={profile.open_to_contact}
-              className="mt-1 h-4 w-4 shrink-0"
-            />
-            <span className="space-y-1">
-              <span className="block font-ui text-sm font-semibold">
-                Open to Contact in IEEE-HKN Member Directory
-              </span>
-              <span
-                className="block text-xs leading-relaxed"
-                style={{ color: "var(--text-secondary)" }}
-              >
-                When enabled, fellow HKN members (electees, active members, and
-                alumni) can see your email, LinkedIn, GitHub, and website inside
-                the Member Directory. Leave unchecked to keep your contact
-                details marked <strong>PRIVATE</strong>. Non-HKN{" "}
-                <code className="font-tech">@umich.edu</code> users never see
-                contact details.
-              </span>
-            </span>
-          </label>
+          <div className="space-y-1">
+            <label
+              htmlFor="profile-contact-visibility"
+              className="block font-ui text-sm font-bold"
+            >
+              Directory Contact &amp; Privacy Settings
+            </label>
+            <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
+              Control who can reach out to you, what topics you&apos;re open to,
+              and which contact channels are shared.
+            </p>
+          </div>
+
+          <div className="space-y-1.5">
+            <select
+              id="profile-contact-visibility"
+              name="contact_visibility"
+              value={contactVisibility}
+              onChange={(e) =>
+                setContactVisibility(e.target.value as ContactVisibility)
+              }
+              className="min-h-[44px] w-full border px-3 text-sm sm:max-w-md"
+              style={{
+                backgroundColor: "var(--bg-canvas)",
+                borderColor: "var(--border-rule)",
+                color: "var(--text-primary)",
+              }}
+            >
+              {CONTACT_VISIBILITY_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+            {selectedVisibilityMeta && (
+              <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+                {selectedVisibilityMeta.description}
+              </p>
+            )}
+          </div>
+
+          {contactVisibility !== "private" && (
+            <div
+              className="grid gap-5 border-t pt-4 sm:grid-cols-2"
+              style={{ borderColor: "var(--border-rule)" }}
+            >
+              <div className="space-y-2">
+                <div className="font-ui text-xs font-semibold">
+                  Open to being contacted for:
+                </div>
+                <div className="space-y-1.5">
+                  {CONTACT_TOPIC_OPTIONS.map((topic) => (
+                    <label
+                      key={topic.value}
+                      className="flex min-h-[36px] cursor-pointer items-center gap-2.5 text-sm"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={contactTopics.includes(topic.value)}
+                        onChange={() => toggleTopic(topic.value)}
+                        className="h-4 w-4 shrink-0"
+                      />
+                      <span>{topic.label}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <div className="font-ui text-xs font-semibold">
+                  Preferred contact channels to share:
+                </div>
+                <div className="space-y-1.5">
+                  {CONTACT_METHOD_OPTIONS.map((method) => (
+                    <label
+                      key={method.value}
+                      className="flex min-h-[36px] cursor-pointer items-center gap-2.5 text-sm"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={contactMethods.includes(method.value)}
+                        onChange={() => toggleMethod(method.value)}
+                        className="h-4 w-4 shrink-0"
+                      />
+                      <span>{method.label}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="flex items-center justify-end gap-3">

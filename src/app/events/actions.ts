@@ -83,6 +83,7 @@ export async function rsvpShiftAction(
   }
 
   revalidatePath("/events");
+  revalidatePath("/progress");
   if (isTutoringEvent) revalidatePath("/tutoring");
   if (eventId) revalidatePath(`/events/${eventId}`);
 
@@ -172,6 +173,7 @@ export async function cancelShiftRsvpAction(
   }
 
   revalidatePath("/events");
+  revalidatePath("/tutoring");
   if (eventId) revalidatePath(`/events/${eventId}`);
   revalidatePath("/progress");
   return {

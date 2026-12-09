@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import {
   CalendarPlus,
@@ -73,6 +74,7 @@ export function EventDetailClient({
     ok: boolean;
     message: string;
   } | null>(null);
+  const router = useRouter();
   const [isPending, startTransition] = React.useTransition();
 
   const activeShift =
@@ -90,6 +92,7 @@ export function EventDetailClient({
     startTransition(async () => {
       const res = await rsvpShiftAction(shiftId, event.id);
       setBanner(res);
+      if (res.ok) router.refresh();
     });
   }
 
@@ -97,6 +100,7 @@ export function EventDetailClient({
     startTransition(async () => {
       const res = await cancelShiftRsvpAction(shiftId, event.id);
       setBanner(res);
+      if (res.ok) router.refresh();
     });
   }
 
@@ -110,7 +114,10 @@ export function EventDetailClient({
         event.id
       );
       setBanner(res);
-      if (res.ok) setCheckinCode("");
+      if (res.ok) {
+        setCheckinCode("");
+        router.refresh();
+      }
     });
   }
 
@@ -123,6 +130,7 @@ export function EventDetailClient({
         bulkCredits
       );
       setBanner(res);
+      if (res.ok) router.refresh();
     });
   }
 

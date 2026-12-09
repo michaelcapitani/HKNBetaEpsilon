@@ -5,6 +5,7 @@ export interface DirectoryMember {
   full_name: string;
   avatar_url: string | null;
   membership_status: MembershipStatus;
+  academic_stage?: string | null;
   is_officer: boolean;
   officer_title: string | null;
   officer_description: string | null;
@@ -14,10 +15,16 @@ export interface DirectoryMember {
   initiation_term: string | null;
   bio: string | null;
   interests: string[];
+  eecs_courses_taken?: string[];
+  eecs_special_topics?: Array<{ code: string; topic: string }>;
+  non_eecs_courses?: string[];
   tutoring_courses?: string[];
   awards?: Array<{ id: string; title: string; term: string; description: string }>;
   officer_history?: Array<{ id: string; role_title: string; term: string; notes: string }>;
   open_to_contact: boolean;
+  contact_visibility?: string | null;
+  contact_topics?: string[];
+  contact_methods?: string[];
   email: string | null;
   uniqname: string | null;
   linkedin_url: string | null;

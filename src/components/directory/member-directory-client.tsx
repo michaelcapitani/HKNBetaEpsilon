@@ -13,6 +13,11 @@ import {
   X,
 } from "lucide-react";
 import { formatMembershipStatus } from "@/lib/auth/policy";
+import {
+  formatAcademicStage,
+  formatContactTopic,
+  getEecsCourseTier,
+} from "@/lib/profile/options";
 import type { DirectoryMember } from "@/lib/members/types";
 import { StatusLabel } from "@/components/ui/status-label";
 import { useFocusTrap } from "@/lib/a11y/use-focus-trap";
@@ -41,6 +46,7 @@ export function MemberDirectoryClient({
   const [query, setQuery] = React.useState("");
   const [termFilter, setTermFilter] = React.useState("all");
   const [majorFilter, setMajorFilter] = React.useState("all");
+  const [courseFilter, setCourseFilter] = React.useState("all");
   const [contactOnly, setContactOnly] = React.useState(false);
   const [selected, setSelected] = React.useState<DirectoryMember | null>(null);
 
@@ -55,7 +61,19 @@ export function MemberDirectoryClient({
     for (const m of members) {
       if (m.initiation_term) set.add(m.initiation_term);
     }
-    return Array.from(set).sort();
+    const seasonRank = (term: string) => {
+      const lower = term.toLowerCase();
+      if (lower.startsWith("fall")) return 3;
+      if (lower.startsWith("summer") || lower.startsWith("spring")) return 2;
+      if (lower.startsWith("winter")) return 1;
+      return 0;
+    };
+    return Array.from(set).sort((a, b) => {
+      const yearA = Number.parseInt(a.match(/\d{4}/)?.[0] ?? "0", 10);
+      const yearB = Number.parseInt(b.match(/\d{4}/)?.[0] ?? "0", 10);
+      if (yearA !== yearB) return yearB - yearA;
+      return seasonRank(b) - seasonRank(a);
+    });
   }, [members]);
 
   const majors = React.useMemo(() => {
@@ -64,6 +82,18 @@ export function MemberDirectoryClient({
       if (m.major) set.add(m.major);
     }
     return Array.from(set).sort();
+  }, [members]);
+
+  const eecsCourses = React.useMemo(() => {
+    const set = new Set<string>();
+    for (const m of members) {
+      for (const c of m.eecs_courses_taken ?? m.tutoring_courses ?? []) {
+        set.add(c);
+      }
+    }
+    return Array.from(set).sort((a, b) =>
+      a.localeCompare(b, undefined, { numeric: true })
+    );
   }, [members]);
 
   const segmentCounts = React.useMemo(() => {
@@ -91,6 +121,10 @@ export function MemberDirectoryClient({
       if (isFullDirectory) {
         if (termFilter !== "all" && m.initiation_term !== termFilter) return false;
         if (majorFilter !== "all" && m.major !== majorFilter) return false;
+        if (courseFilter !== "all") {
+          const taken = m.eecs_courses_taken ?? m.tutoring_courses ?? [];
+          if (!taken.includes(courseFilter)) return false;
+        }
         if (contactOnly && !m.open_to_contact) return false;
       }
       if (!q) return true;
@@ -100,11 +134,33 @@ export function MemberDirectoryClient({
         formatMembershipStatus(m.membership_status).toLowerCase().includes(q) ||
         (isFullDirectory &&
           ((m.major ?? "").toLowerCase().includes(q) ||
+            (m.bio ?? "").toLowerCase().includes(q) ||
             (m.initiation_term ?? "").toLowerCase().includes(q) ||
-            (m.interests ?? []).some((i) => i.toLowerCase().includes(q))))
+            formatAcademicStage(m.academic_stage).toLowerCase().includes(q) ||
+            (m.interests ?? []).some((i) => i.toLowerCase().includes(q)) ||
+            (m.eecs_courses_taken ?? m.tutoring_courses ?? []).some((c) =>
+              c.toLowerCase().includes(q)
+            ) ||
+            (m.eecs_special_topics ?? []).some(
+              (t) =>
+                t.code.toLowerCase().includes(q) ||
+                t.topic.toLowerCase().includes(q)
+            ) ||
+            (m.non_eecs_courses ?? []).some((c) =>
+              c.toLowerCase().includes(q)
+            )))
       );
     });
-  }, [members, segment, query, termFilter, majorFilter, contactOnly, isFullDirectory]);
+  }, [
+    members,
+    segment,
+    query,
+    termFilter,
+    majorFilter,
+    courseFilter,
+    contactOnly,
+    isFullDirectory,
+  ]);
 
   const closeDrawer = React.useCallback(() => {
     setSelected(null);
@@ -196,7 +252,7 @@ export function MemberDirectoryClient({
             onChange={(e) => setQuery(e.target.value)}
             placeholder={
               isFullDirectory
-                ? "Search by name, major, officer role, or interest..."
+                ? "Search by name, field of study, EECS class (e.g. 281), or interest..."
                 : "Search member name or status..."
             }
             aria-label="Search member directory"
@@ -234,7 +290,7 @@ export function MemberDirectoryClient({
 
             {majors.length > 0 && (
               <select
-                aria-label="Filter by major"
+                aria-label="Filter by field of study"
                 value={majorFilter}
                 onChange={(e) => setMajorFilter(e.target.value)}
                 className="min-h-[44px] border px-3 text-xs font-medium"
@@ -244,10 +300,31 @@ export function MemberDirectoryClient({
                   color: "var(--text-primary)",
                 }}
               >
-                <option value="all">All Majors</option>
+                <option value="all">All Fields of Study</option>
                 {majors.map((major) => (
                   <option key={major} value={major}>
                     {major}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            {eecsCourses.length > 0 && (
+              <select
+                aria-label="Filter by EECS class taken"
+                value={courseFilter}
+                onChange={(e) => setCourseFilter(e.target.value)}
+                className="min-h-[44px] border px-3 font-tech text-xs font-medium"
+                style={{
+                  backgroundColor: "var(--bg-canvas)",
+                  borderColor: "var(--border-rule)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                <option value="all">All EECS Classes</option>
+                {eecsCourses.map((course) => (
+                  <option key={course} value={course}>
+                    {course}
                   </option>
                 ))}
               </select>
@@ -537,25 +614,93 @@ export function MemberDirectoryClient({
                 </div>
               )}
 
-              {selected.tutoring_courses &&
-                selected.tutoring_courses.length > 0 && (
+              {((selected.eecs_courses_taken &&
+                selected.eecs_courses_taken.length > 0) ||
+                (selected.tutoring_courses &&
+                  selected.tutoring_courses.length > 0)) && (
+                <div className="space-y-2">
+                  <div
+                    className="font-tech text-xs font-bold uppercase tracking-wider"
+                    style={{ color: "var(--text-muted)" }}
+                  >
+                    EECS Classes Taken
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(selected.eecs_courses_taken &&
+                    selected.eecs_courses_taken.length > 0
+                      ? selected.eecs_courses_taken
+                      : (selected.tutoring_courses ?? [])
+                    ).map((course) => {
+                      const tier = getEecsCourseTier(course);
+                      return (
+                        <span
+                          key={course}
+                          className="border px-2 py-1 font-tech text-[11px] font-semibold"
+                          style={{
+                            borderColor:
+                              tier === "mde"
+                                ? "var(--brand-gold)"
+                                : tier === "grad"
+                                  ? "var(--brand-scarlet)"
+                                  : "var(--brand-ieee-blue)",
+                            backgroundColor: "var(--bg-surface)",
+                            color:
+                              tier === "mde"
+                                ? "var(--brand-gold-ink)"
+                                : tier === "grad"
+                                  ? "var(--brand-scarlet)"
+                                  : "var(--brand-ieee-blue)",
+                          }}
+                        >
+                          {course}
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {selected.eecs_special_topics &&
+                selected.eecs_special_topics.length > 0 && (
                   <div className="space-y-2">
                     <div
                       className="font-tech text-xs font-bold uppercase tracking-wider"
                       style={{ color: "var(--text-muted)" }}
                     >
-                      Classes Comfortable Tutoring
+                      EECS Special Topics
                     </div>
                     <div className="flex flex-wrap gap-1.5">
-                      {selected.tutoring_courses.map((course) => (
+                      {selected.eecs_special_topics.map((st, idx) => (
                         <span
-                          key={course}
+                          key={`${st.code}-${idx}`}
                           className="border px-2 py-1 font-tech text-[11px] font-semibold"
                           style={{
                             borderColor: "var(--border-rule)",
                             backgroundColor: "var(--bg-surface)",
-                            color: "var(--brand-ieee-blue)",
                           }}
+                        >
+                          {st.code}: {st.topic}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+              {selected.non_eecs_courses &&
+                selected.non_eecs_courses.length > 0 && (
+                  <div className="space-y-2">
+                    <div
+                      className="font-tech text-xs font-bold uppercase tracking-wider"
+                      style={{ color: "var(--text-muted)" }}
+                    >
+                      Non-EECS Courses
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {selected.non_eecs_courses.map((course) => (
+                        <span
+                          key={course}
+                          className="border px-2 py-1 font-tech text-[11px]"
+                          style={{ borderColor: "var(--border-rule)" }}
                         >
                           {course}
                         </span>
@@ -563,6 +708,43 @@ export function MemberDirectoryClient({
                     </div>
                   </div>
                 )}
+
+              {selected.contact_topics && selected.contact_topics.length > 0 && (
+                <div className="space-y-2">
+                  <div
+                    className="font-tech text-xs font-bold uppercase tracking-wider"
+                    style={{ color: "var(--text-muted)" }}
+                  >
+                    Open to Contact For
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {selected.contact_topics.map((topic) => (
+                      <span
+                        key={topic}
+                        className="border px-2 py-1 font-ui text-xs font-medium"
+                        style={{
+                          borderColor: "var(--brand-gold)",
+                          backgroundColor: "var(--bg-surface)",
+                        }}
+                      >
+                        {formatContactTopic(topic)}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {selected.is_self && (
+                <div className="pt-1">
+                  <Link
+                    href="/profile"
+                    className="inline-flex min-h-[44px] items-center font-ui text-sm font-semibold hover:underline"
+                    style={{ color: "var(--brand-ieee-blue)" }}
+                  >
+                    Edit My Profile →
+                  </Link>
+                </div>
+              )}
 
               {selected.awards && selected.awards.length > 0 && (
                 <div className="space-y-2">

@@ -30,7 +30,7 @@ export default async function AdminPhotocompPage({
       ? supabase
           .from("semesters")
           .select("id, name, is_active")
-          .order("start_date", { ascending: false })
+          .order("starts_on", { ascending: false })
       : Promise.resolve({ data: [] }),
   ]);
 

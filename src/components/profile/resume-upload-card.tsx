@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { CheckCircle2, FileText, Trash2, Upload, XCircle } from "lucide-react";
 import {
   SEEKING_LABELS,
@@ -19,6 +20,7 @@ interface ResumeUploadCardProps {
 }
 
 export function ResumeUploadCard({ profileId, resume }: ResumeUploadCardProps) {
+  const router = useRouter();
   const [banner, setBanner] = React.useState<{
     ok: boolean;
     message: string;
@@ -31,6 +33,7 @@ export function ResumeUploadCard({ profileId, resume }: ResumeUploadCardProps) {
     startTransition(async () => {
       const res = await saveOwnResumeAction(formData);
       setBanner(res);
+      if (res.ok) router.refresh();
     });
   }
 
@@ -39,6 +42,7 @@ export function ResumeUploadCard({ profileId, resume }: ResumeUploadCardProps) {
     startTransition(async () => {
       const res = await deleteOwnResumeAction();
       setBanner(res);
+      if (res.ok) router.refresh();
     });
   }
 

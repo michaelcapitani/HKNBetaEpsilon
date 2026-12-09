@@ -6,7 +6,7 @@ import { getSupabaseConfig } from "./config";
 import type { UserProfile } from "@/lib/auth/policy";
 
 const USER_PROFILE_COLUMNS =
-  "id, auth_user_id, email, uniqname, full_name, avatar_url, membership_status, electee_level, is_officer, officer_title, officer_description, is_advisor, is_admin, can_create_events, can_approve_any_attendance, can_edit_content, can_manage_members, can_manage_elections, can_manage_resumes, can_manage_db_cafe, open_to_contact, profile_completed, major, grad_term, initiation_term, bio, interests, tutoring_courses, ieee_member_number, gcal_auto_sync, linkedin_url, github_url, website_url";
+  "id, auth_user_id, email, uniqname, full_name, avatar_url, membership_status, academic_stage, electee_level, is_officer, officer_title, officer_description, is_advisor, is_admin, can_create_events, can_approve_any_attendance, can_edit_content, can_manage_members, can_manage_elections, can_manage_resumes, can_manage_db_cafe, open_to_contact, contact_visibility, contact_topics, contact_methods, profile_completed, major, grad_term, initiation_term, bio, interests, eecs_courses_taken, eecs_special_topics, non_eecs_courses, tutoring_courses, ieee_member_number, gcal_auto_sync, linkedin_url, github_url, website_url";
 
 /**
  * Cookie-free public Supabase client for cacheable/ISR read-only queries

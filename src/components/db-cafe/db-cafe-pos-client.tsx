@@ -55,6 +55,8 @@ interface StockStageLine {
   quantity: number;
 }
 
+let sharedAudioCtx: AudioContext | null = null;
+
 function playBeep(enabled: boolean) {
   if (!enabled || typeof window === "undefined") return;
   try {
@@ -63,7 +65,13 @@ function playBeep(enabled: boolean) {
       (window as unknown as { webkitAudioContext?: typeof AudioContext })
         .webkitAudioContext;
     if (!AudioCtx) return;
-    const ctx = new AudioCtx();
+    if (!sharedAudioCtx || sharedAudioCtx.state === "closed") {
+      sharedAudioCtx = new AudioCtx();
+    }
+    if (sharedAudioCtx.state === "suspended") {
+      void sharedAudioCtx.resume();
+    }
+    const ctx = sharedAudioCtx;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = "sine";

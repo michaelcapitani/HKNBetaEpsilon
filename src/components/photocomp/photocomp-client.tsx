@@ -84,12 +84,17 @@ export function PhotocompClient({
   const activeRound =
     rounds.find((r) => r.id === activeRoundId) ?? rounds[0] ?? null;
 
-  // Clean up object URLs on unmount
+  const queueRef = React.useRef<QueuedPhoto[]>(queue);
+  React.useEffect(() => {
+    queueRef.current = queue;
+  }, [queue]);
+
+  // Clean up object URLs only on unmount (not on every caption keystroke!)
   React.useEffect(() => {
     return () => {
-      for (const q of queue) URL.revokeObjectURL(q.previewUrl);
+      for (const q of queueRef.current) URL.revokeObjectURL(q.previewUrl);
     };
-  }, [queue]);
+  }, []);
 
   // Close lightbox on Escape
   React.useEffect(() => {
