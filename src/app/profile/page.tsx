@@ -10,6 +10,14 @@ import {
 import type { ElecteeRequestRow } from "@/lib/members/types";
 import type { MemberResumeRow } from "@/lib/resumes/types";
 import { loadRecognitionForProfiles } from "@/lib/members/recognition";
+import {
+  loadMemberSemesterProgress,
+  loadSemesters,
+} from "@/lib/progress/queries";
+import {
+  formatRequirementTrack,
+  resolveMemberProgressTrack,
+} from "@/lib/progress/types";
 import { StatusLabel } from "@/components/ui/status-label";
 import { HairlineSection } from "@/components/ui/hairline-section";
 import { ProfileEditorForm } from "@/components/profile/profile-editor-form";
@@ -54,13 +62,36 @@ export default async function ProfilePage() {
     }
   }
 
-  const recognitionMap = await loadRecognitionForProfiles([
-    { id: profile.id, full_name: profile.full_name, email: profile.email },
+  const [recognitionMap, semesters] = await Promise.all([
+    loadRecognitionForProfiles([
+      { id: profile.id, full_name: profile.full_name, email: profile.email },
+    ]),
+    isHknMember(profile) ? loadSemesters() : Promise.resolve([]),
   ]);
   const recognition = recognitionMap.get(profile.id) ?? {
     awards: [],
     officerHistory: [],
   };
+
+  const activeSemester =
+    semesters.find((s) => s.is_active) ?? semesters[0] ?? null;
+  const memberTrack = resolveMemberProgressTrack(profile);
+  const progressData =
+    isHknMember(profile) && activeSemester
+      ? await loadMemberSemesterProgress({
+          semesterId: activeSemester.id,
+          baseTrack: memberTrack,
+          profile: {
+            id: profile.id,
+            full_name: profile.full_name,
+            email: profile.email,
+            uniqname: profile.uniqname,
+            membership_status: profile.membership_status,
+            electee_level: profile.electee_level ?? null,
+          },
+        })
+      : null;
+  const semesterProgress = progressData?.progress ?? null;
 
   const activeFlags = [
     profile.can_create_events && "Create Events",
@@ -75,34 +106,45 @@ export default async function ProfilePage() {
   return (
     <div>
       <section className="bg-[#002855] text-white">
-        <div className="mx-auto w-full px-4 py-10 sm:px-6 lg:px-10 xl:px-14 space-y-3">
-          <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
-            Member Account & Directory Profile
+        <div className="mx-auto w-full px-4 py-10 sm:px-6 lg:px-10 xl:px-14 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="space-y-3">
+            <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
+              Member Account &amp; Directory Profile
+            </div>
+            <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
+              {profile.full_name || profile.uniqname || profile.email}
+            </h1>
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="border border-white/25 px-2.5 py-1 font-tech uppercase tracking-wider">
+                {formatMembershipStatus(profile.membership_status)}
+              </span>
+              {profile.is_officer && (
+                <span className="bg-[#FFC72C] px-2.5 py-1 font-tech font-bold uppercase tracking-wider text-[#002855]">
+                  {profile.officer_title || "Officer"}
+                </span>
+              )}
+              {profile.is_admin && (
+                <span className="border border-[#FFC72C] px-2.5 py-1 font-tech uppercase tracking-wider text-[#FFC72C]">
+                  Admin
+                </span>
+              )}
+              {profile.is_advisor && (
+                <span className="border border-white/40 px-2.5 py-1 font-tech uppercase tracking-wider">
+                  Advisor
+                </span>
+              )}
+              <span className="font-tech text-slate-300">{profile.email}</span>
+            </div>
           </div>
-          <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
-            {profile.full_name || profile.uniqname || profile.email}
-          </h1>
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="border border-white/25 px-2.5 py-1 font-tech uppercase tracking-wider">
-              {formatMembershipStatus(profile.membership_status)}
-            </span>
-            {profile.is_officer && (
-              <span className="bg-[#FFC72C] px-2.5 py-1 font-tech font-bold uppercase tracking-wider text-[#002855]">
-                {profile.officer_title || "Officer"}
-              </span>
-            )}
-            {profile.is_admin && (
-              <span className="border border-[#FFC72C] px-2.5 py-1 font-tech uppercase tracking-wider text-[#FFC72C]">
-                Admin
-              </span>
-            )}
-            {profile.is_advisor && (
-              <span className="border border-white/40 px-2.5 py-1 font-tech uppercase tracking-wider">
-                Advisor
-              </span>
-            )}
-            <span className="font-tech text-slate-300">{profile.email}</span>
-          </div>
+
+          {isHknMember(profile) && (
+            <Link
+              href="/progress"
+              className="inline-flex min-h-[44px] shrink-0 items-center bg-[#FFC72C] px-4 font-ui text-xs font-bold uppercase tracking-wider text-[#002855] hover:opacity-90"
+            >
+              View My Progress →
+            </Link>
+          )}
         </div>
       </section>
 
@@ -146,93 +188,156 @@ export default async function ProfilePage() {
       )}
 
       <div>
-        <HairlineSection
-          eyebrow="Chapter Recognition"
-          eyebrowTone="gold"
-          title="Awards & Officer History"
+        {/* Compact Recognition & Leadership Strip */}
+        <section
+          className="border-b"
+          style={{
+            borderColor: "var(--border-rule)",
+            backgroundColor: "var(--bg-surface)",
+          }}
         >
-          <div className="grid gap-6 sm:grid-cols-2">
-            <div
-              className="border p-5 space-y-3"
-              style={{
-                borderColor: "var(--border-rule)",
-                backgroundColor: "var(--bg-surface)",
-              }}
-            >
-              <div className="font-tech text-xs font-bold uppercase tracking-wider">
-                Awards Received ({recognition.awards.length})
-              </div>
-              {recognition.awards.length === 0 ? (
-                <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-                  No chapter awards recorded on your profile yet.
-                </p>
-              ) : (
-                <ul className="divide-y" style={{ borderColor: "var(--border-rule)" }}>
-                  {recognition.awards.map((award) => (
-                    <li key={award.id} className="py-2.5 first:pt-0 last:pb-0 space-y-0.5">
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="font-ui text-sm font-bold">{award.title}</span>
-                        {award.term && (
-                          <span
-                            className="font-tech text-[11px] uppercase"
-                            style={{ color: "var(--brand-ieee-blue)" }}
-                          >
-                            {award.term}
-                          </span>
-                        )}
-                      </div>
-                      {award.description && (
-                        <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
-                          {award.description}
-                        </p>
-                      )}
-                    </li>
+          <div className="mx-auto w-full px-4 py-4 sm:px-6 lg:px-10 xl:px-14 space-y-3">
+            {semesterProgress && activeSemester && (
+              <div
+                className="flex flex-wrap items-center justify-between gap-3 border-b pb-3"
+                style={{ borderColor: "var(--border-rule)" }}
+              >
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span
+                    className="font-tech text-[11px] font-bold uppercase tracking-wider"
+                    style={{ color: "var(--brand-ieee-blue)" }}
+                  >
+                    {activeSemester.name} · {formatRequirementTrack(memberTrack)}:
+                  </span>
+                  <StatusLabel
+                    tone={
+                      semesterProgress.allComplete
+                        ? "approved"
+                        : semesterProgress.allProjectedComplete
+                          ? "pending"
+                          : "info"
+                    }
+                    label={
+                      semesterProgress.allComplete
+                        ? "All Requirements Complete"
+                        : semesterProgress.allProjectedComplete
+                          ? "On Track (Signed Up)"
+                          : `${semesterProgress.completedCount}/${semesterProgress.totalCategories} Complete`
+                    }
+                  />
+                  {semesterProgress.categories.slice(0, 4).map((c) => (
+                    <span
+                      key={c.category.id}
+                      className="hidden sm:inline-flex items-center gap-1 border px-2 py-0.5 font-tech text-[11px]"
+                      style={{
+                        borderColor: c.isComplete
+                          ? "var(--status-approved)"
+                          : "var(--border-rule)",
+                        backgroundColor: "var(--bg-canvas)",
+                      }}
+                    >
+                      <span>{c.category.name}:</span>
+                      <strong>
+                        {c.approved}/{c.target}
+                      </strong>
+                    </span>
                   ))}
-                </ul>
-              )}
-            </div>
+                </div>
+                <Link
+                  href="/progress"
+                  className="font-ui text-xs font-bold uppercase tracking-wider hover:underline"
+                  style={{ color: "var(--brand-ieee-blue)" }}
+                >
+                  Open Full Tracker &amp; PDFs →
+                </Link>
+              </div>
+            )}
 
-            <div
-              className="border p-5 space-y-3"
-              style={{
-                borderColor: "var(--border-rule)",
-                backgroundColor: "var(--bg-surface)",
-              }}
-            >
-              <div className="font-tech text-xs font-bold uppercase tracking-wider">
-                Officer &amp; Leadership History ({recognition.officerHistory.length})
-              </div>
-              {recognition.officerHistory.length === 0 ? (
-                <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-                  No officer or advisor positions recorded yet.
-                </p>
-              ) : (
-                <ul className="divide-y" style={{ borderColor: "var(--border-rule)" }}>
-                  {recognition.officerHistory.map((pos) => (
-                    <li key={pos.id} className="py-2.5 first:pt-0 last:pb-0 space-y-0.5">
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="font-ui text-sm font-bold">{pos.role_title}</span>
-                        {pos.term && (
-                          <span
-                            className="font-tech text-[11px] uppercase"
-                            style={{ color: "var(--brand-ieee-blue)" }}
-                          >
-                            {pos.term}
-                          </span>
-                        )}
-                      </div>
-                      {pos.notes && (
-                        <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
-                          {pos.notes}
-                        </p>
+            <div className="grid gap-3 md:grid-cols-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className="font-tech text-[11px] font-bold uppercase tracking-wider shrink-0"
+                  style={{ color: "var(--brand-gold-ink)" }}
+                >
+                  Awards ({recognition.awards.length}):
+                </span>
+                {recognition.awards.length === 0 ? (
+                  <span
+                    className="text-xs"
+                    style={{ color: "var(--text-muted)" }}
+                  >
+                    None recorded yet
+                  </span>
+                ) : (
+                  recognition.awards.map((award) => (
+                    <span
+                      key={award.id}
+                      title={award.description || undefined}
+                      className="inline-flex items-center gap-1.5 border px-2 py-0.5 text-xs"
+                      style={{
+                        borderColor: "var(--border-rule)",
+                        backgroundColor: "var(--bg-canvas)",
+                      }}
+                    >
+                      <span className="font-ui font-semibold">
+                        {award.title}
+                      </span>
+                      {award.term && (
+                        <span
+                          className="font-tech text-[10px] uppercase"
+                          style={{ color: "var(--brand-ieee-blue)" }}
+                        >
+                          {award.term}
+                        </span>
                       )}
-                    </li>
-                  ))}
-                </ul>
-              )}
+                    </span>
+                  ))
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className="font-tech text-[11px] font-bold uppercase tracking-wider shrink-0"
+                  style={{ color: "var(--brand-ieee-blue)" }}
+                >
+                  Leadership ({recognition.officerHistory.length}):
+                </span>
+                {recognition.officerHistory.length === 0 ? (
+                  <span
+                    className="text-xs"
+                    style={{ color: "var(--text-muted)" }}
+                  >
+                    None recorded yet
+                  </span>
+                ) : (
+                  recognition.officerHistory.map((pos) => (
+                    <span
+                      key={pos.id}
+                      title={pos.notes || undefined}
+                      className="inline-flex items-center gap-1.5 border px-2 py-0.5 text-xs"
+                      style={{
+                        borderColor: "var(--border-rule)",
+                        backgroundColor: "var(--bg-canvas)",
+                      }}
+                    >
+                      <span className="font-ui font-semibold">
+                        {pos.role_title}
+                      </span>
+                      {pos.term && (
+                        <span
+                          className="font-tech text-[10px] uppercase"
+                          style={{ color: "var(--brand-ieee-blue)" }}
+                        >
+                          {pos.term}
+                        </span>
+                      )}
+                    </span>
+                  ))
+                )}
+              </div>
             </div>
           </div>
-        </HairlineSection>
+        </section>
 
         <HairlineSection
           eyebrow="Directory Profile"

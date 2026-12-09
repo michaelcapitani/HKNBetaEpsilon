@@ -15,16 +15,73 @@ export type NominationStatus =
 export const STANDARD_OFFICER_SLATE: ReadonlyArray<{
   title: string;
   description: string;
+  defaultEmail?: string | null;
 }> = [
-  { title: "President", description: "Leads executive board and chapter strategy." },
-  { title: "Vice President", description: "Oversees electee process and internal operations." },
-  { title: "Treasurer", description: "Manages chapter budget, dues, and reimbursements." },
-  { title: "Recording Secretary", description: "Maintains meeting minutes, roster, and activity tracking." },
-  { title: "Corresponding Secretary", description: "Handles national IEEE-HKN reporting and chapter communications." },
-  { title: "Corporate Relations Officer", description: "Coordinates sponsors, tech talks, and the corporate résumé book." },
-  { title: "Service Chair", description: "Organizes peer tutoring, outreach workshops, and community service." },
-  { title: "Activities Chair", description: "Plans social, brotherhood/sisterhood, and electee bonding events." },
-  { title: "Webmaster", description: "Maintains the chapter portal, infrastructure, and officer transitions." },
+  {
+    title: "President",
+    description: "Leads executive board and chapter strategy.",
+    defaultEmail: "hkn-president@umich.edu",
+  },
+  {
+    title: "Vice President",
+    description: "Oversees electee process and internal operations.",
+    defaultEmail: "hkn-vp@umich.edu",
+  },
+  {
+    title: "Secretary",
+    description: "Maintains meeting minutes, roster, national reporting, and communications.",
+    defaultEmail: "hkn-secretary@umich.edu",
+  },
+  {
+    title: "Treasurer",
+    description: "Manages chapter budget, dues, dB Cafe finances, and reimbursements.",
+    defaultEmail: "hkn-treasurer@umich.edu",
+  },
+  {
+    title: "Events",
+    description: "Coordinates chapter-wide events, general meetings, and logistics.",
+    defaultEmail: "hkn-events@umich.edu",
+  },
+  {
+    title: "Corporate Relations Officer",
+    description: "Coordinates sponsors, tech talks, and the corporate résumé book.",
+    defaultEmail: "hkn-corporate@umich.edu",
+  },
+  {
+    title: "Activities",
+    description: "Plans social, brotherhood/sisterhood, and electee bonding events.",
+    defaultEmail: "hkn-activities@umich.edu",
+  },
+  {
+    title: "Projects (Service)",
+    description: "Organizes peer tutoring, outreach workshops, and community service projects.",
+    defaultEmail: "hkn-projects@umich.edu",
+  },
+  {
+    title: "Webmaster (Committee)",
+    description: "Maintains the chapter portal, infrastructure, and officer transitions.",
+    defaultEmail: "hkn.website@umich.edu",
+  },
+  {
+    title: "dB Cafe (Committee)",
+    description: "Directs dB Cafe daily operations, inventory, POS, and staffing.",
+    defaultEmail: "hkn-dbcafe@umich.edu",
+  },
+  {
+    title: "Electee Team Leads (Committee)",
+    description: "Mentors electee project teams and supports electees through semester requirements.",
+    defaultEmail: "hkn-officers@umich.edu",
+  },
+  {
+    title: "Faculty Advisor",
+    description: "Provides institutional continuity, faculty mentorship, and EECS oversight.",
+    defaultEmail: null,
+  },
+  {
+    title: "Advisor",
+    description: "Advises the Executive Board on chapter governance and transitions.",
+    defaultEmail: "hkn-advisors@umich.edu",
+  },
 ];
 
 export interface ElectionRow {

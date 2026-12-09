@@ -302,3 +302,43 @@ export function formatContactVisibility(vis?: string | null): string {
   const found = CONTACT_VISIBILITY_OPTIONS.find((opt) => opt.value === vis);
   return found ? found.label : "Private";
 }
+
+export const TERM_SEASONS = ["Fall", "Winter", "Summer"] as const;
+export type TermSeason = (typeof TERM_SEASONS)[number];
+
+export const TERM_YEAR_OPTIONS: readonly string[] = Array.from(
+  { length: 2036 - 1960 + 1 },
+  (_, idx) => String(2036 - idx)
+);
+
+export function parseTermString(term?: string | null): {
+  season: string;
+  year: string;
+} {
+  const raw = (term ?? "").trim();
+  if (!raw) return { season: "", year: "" };
+
+  const seasonMatch = raw.match(/\b(fall|winter|summer)\b/i);
+  const yearMatch = raw.match(/\b(19\d{2}|20\d{2})\b/);
+
+  const rawSeason = seasonMatch?.[1]?.toLowerCase() ?? "";
+  const season =
+    rawSeason === "fall"
+      ? "Fall"
+      : rawSeason === "winter"
+        ? "Winter"
+        : rawSeason === "summer"
+          ? "Summer"
+          : "";
+  const year = yearMatch?.[1] ?? "";
+
+  return { season, year };
+}
+
+export function formatTermString(season: string, year: string): string {
+  const cleanSeason = season.trim();
+  const cleanYear = year.trim();
+  if (cleanSeason && cleanYear) return `${cleanSeason} ${cleanYear}`;
+  if (cleanYear) return cleanYear;
+  return "";
+}

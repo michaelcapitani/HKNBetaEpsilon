@@ -3,12 +3,13 @@
 import * as React from "react";
 import Link from "next/link";
 import { ArrowDownRight, CheckCircle2, Trash2, Vote, XCircle } from "lucide-react";
-import type {
-  ElectionNominationRow,
-  ElectionPositionRow,
-  ElectionRow,
-  ElectionStatus,
-  TallySummary,
+import {
+  STANDARD_OFFICER_SLATE,
+  type ElectionNominationRow,
+  type ElectionPositionRow,
+  type ElectionRow,
+  type ElectionStatus,
+  type TallySummary,
 } from "@/lib/elections/types";
 import { StatusLabel } from "@/components/ui/status-label";
 import {
@@ -194,7 +195,10 @@ export function ElectionsAdminConsole({
               defaultChecked
               className="h-4 w-4"
             />
-            <span>Seed Standard 9-Position Beta Epsilon Officer Slate</span>
+            <span>
+              Seed Standard {STANDARD_OFFICER_SLATE.length}-Position Beta Epsilon
+              Leadership Slate
+            </span>
           </label>
           <button
             type="submit"

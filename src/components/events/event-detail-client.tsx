@@ -76,6 +76,7 @@ export function EventDetailClient({
   } | null>(null);
   const router = useRouter();
   const [isPending, startTransition] = React.useTransition();
+  const [nowMs] = React.useState(() => Date.now());
 
   const activeShift =
     event.shifts.find((s) => s.id === selectedShiftId) ?? event.shifts[0];
@@ -196,6 +197,34 @@ export function EventDetailClient({
           </Link>
         </div>
       )}
+      {isSignedIn && event.qr_checkin_enabled && activeShift && (
+        <div
+          className="flex flex-wrap items-center justify-between gap-4 border-l-4 p-4"
+          style={{
+            backgroundColor: "var(--bg-surface)",
+            borderColor: "var(--brand-ieee-blue)",
+          }}
+        >
+          <div className="flex items-center gap-2.5 text-sm">
+            <QrCode
+              className="h-4 w-4 shrink-0"
+              style={{ color: "var(--brand-ieee-blue)" }}
+              aria-hidden="true"
+            />
+            <span>
+              <strong>QR Check-In Active</strong> for {activeShift.label} — enter
+              the officer check-in code below to log your attendance.
+            </span>
+          </div>
+          <a
+            href="#qr-checkin-box"
+            className="inline-flex min-h-[38px] items-center bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white"
+          >
+            Check In Now ↓
+          </a>
+        </div>
+      )}
+
       {banner && (
         <div
           role="status"
@@ -244,6 +273,7 @@ export function EventDetailClient({
           {event.shifts.map((shift) => {
             const isRegistered = shift.my_rsvp_status === "registered";
             const isWaitlisted = shift.my_rsvp_status === "waitlisted";
+            const isEnded = new Date(shift.end_time).getTime() < nowMs;
             const isFull =
               shift.capacity !== null &&
               shift.registered_count >= shift.capacity;
@@ -324,7 +354,9 @@ export function EventDetailClient({
                     <Download className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>.ics</span>
                   </a>
-                  {isSignedIn ? (
+                  {isEnded ? (
+                    <StatusLabel tone="neutral" label="Shift Ended" />
+                  ) : isSignedIn ? (
                     isRegistered || isWaitlisted ? (
                       <button
                         type="button"
@@ -374,7 +406,8 @@ export function EventDetailClient({
       {/* Member QR / Code Check-In Box */}
       {isSignedIn && event.qr_checkin_enabled && activeShift && (
         <section
-          className="border p-5 space-y-4"
+          id="qr-checkin-box"
+          className="border p-5 space-y-4 scroll-mt-24"
           style={{
             borderColor: "var(--border-rule)",
             backgroundColor: "var(--bg-surface)",

@@ -5,6 +5,11 @@ import { Award } from "lucide-react";
 import { getCurrentProfile } from "@/lib/supabase/server";
 import { formatMembershipStatus, isHknMember } from "@/lib/auth/policy";
 import {
+  formatAcademicStage,
+  isTutoringEligibleCourse,
+  resolveAcademicStage,
+} from "@/lib/profile/options";
+import {
   loadMemberSemesterProgress,
   loadSemesters,
 } from "@/lib/progress/queries";
@@ -110,23 +115,83 @@ export default async function MyProgressPage({
               </p>
             </div>
 
-            {progress && (
-              <div className="flex items-center gap-3 border border-white/25 bg-[#071629]/70 px-4 py-3">
-                <div>
-                  <div className="font-tech text-[11px] uppercase tracking-wider text-slate-300">
-                    Standing ({formatRequirementTrack(track)})
-                  </div>
-                  <div className="font-tech text-sm font-bold text-[#FFC72C]">
-                    {progress.allComplete
-                      ? "REQUIREMENTS COMPLETE"
-                      : progress.allProjectedComplete
-                        ? "ON TRACK (SIGNED UP)"
-                        : `${progress.completedCount} / ${progress.totalCategories} COMPLETE`}
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                href="/profile"
+                className="inline-flex min-h-[44px] items-center border border-white/35 px-4 font-ui text-xs font-bold uppercase tracking-wider text-white hover:bg-white/10"
+              >
+                Edit Profile &amp; Courses →
+              </Link>
+              {progress && (
+                <div className="flex items-center gap-3 border border-white/25 bg-[#071629]/70 px-4 py-3">
+                  <div>
+                    <div className="font-tech text-[11px] uppercase tracking-wider text-slate-300">
+                      Standing ({formatRequirementTrack(track)})
+                    </div>
+                    <div className="font-tech text-sm font-bold text-[#FFC72C]">
+                      {progress.allComplete
+                        ? "REQUIREMENTS COMPLETE"
+                        : progress.allProjectedComplete
+                          ? "ON TRACK (SIGNED UP)"
+                          : `${progress.completedCount} / ${progress.totalCategories} COMPLETE`}
+                    </div>
                   </div>
                 </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
+        </div>
+      </section>
+
+      {/* Connected Profile Context Strip */}
+      <section
+        className="border-b"
+        style={{
+          borderColor: "var(--border-rule)",
+          backgroundColor: "var(--bg-surface)",
+        }}
+      >
+        <div className="mx-auto flex w-full max-w-[1680px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-10 text-xs">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span>
+              <strong style={{ color: "var(--text-primary)" }}>Stage:</strong>{" "}
+              <span style={{ color: "var(--text-secondary)" }}>
+                {formatAcademicStage(
+                  resolveAcademicStage(
+                    profile.academic_stage,
+                    profile.membership_status,
+                    profile.electee_level
+                  )
+                )}
+              </span>
+            </span>
+            {profile.major && (
+              <span>
+                <strong style={{ color: "var(--text-primary)" }}>Field:</strong>{" "}
+                <span style={{ color: "var(--text-secondary)" }}>
+                  {profile.major}
+                </span>
+              </span>
+            )}
+            <span>
+              <strong style={{ color: "var(--text-primary)" }}>
+                Tutoring Courses:
+              </strong>{" "}
+              <span style={{ color: "var(--text-secondary)" }}>
+                {(profile.eecs_courses_taken ?? profile.tutoring_courses ?? []).filter(
+                  isTutoringEligibleCourse
+                ).length}{" "}
+                eligible EECS courses on profile
+              </span>
+            </span>
+          </div>
+          <Link
+            href="/profile"
+            className="font-ui text-xs font-bold uppercase tracking-wider hover:underline"
+            style={{ color: "var(--brand-ieee-blue)" }}
+          >
+            Update Track / EECS Courses / Résumé →
+          </Link>
         </div>
       </section>
 
@@ -237,11 +302,31 @@ export default async function MyProgressPage({
                       ? "check"
                       : summary.category.unit
                   }
-                  helperText={summary.category.description || undefined}
+                  helperText={
+                    [
+                      summary.category.description,
+                      summary.category.parent_slug
+                        ? `Also counts toward ${summary.category.parent_slug} requirements.`
+                        : null,
+                      summary.category.feature_hook === "tutoring"
+                        ? "Tutoring shifts appear on /tutoring."
+                        : summary.category.feature_hook === "db_cafe"
+                          ? "dB Cafe shifts unlock the /db-cafe/pos register."
+                          : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" ") || undefined
+                  }
                   action={
                     summary.category.unit !== "checklist" && !summary.isComplete ? (
                       <Link
-                        href="/events"
+                        href={
+                          summary.category.feature_hook === "tutoring"
+                            ? "/events?type=tutoring"
+                            : summary.category.feature_hook === "db_cafe"
+                              ? "/events?type=db_cafe"
+                              : "/events"
+                        }
                         className="font-ui text-xs font-bold uppercase tracking-wider hover:underline"
                         style={{ color: "var(--brand-ieee-blue)" }}
                       >
@@ -268,6 +353,7 @@ export default async function MyProgressPage({
                 {/* Activity Breakdown */}
                 {(summary.approvedEvents.length > 0 ||
                   summary.projectedEvents.length > 0 ||
+                  (summary.waitlistedEvents?.length ?? 0) > 0 ||
                   summary.adhocEntries.length > 0 ||
                   summary.manualChecked) && (
                   <div
@@ -312,6 +398,24 @@ export default async function MyProgressPage({
                         <StatusLabel
                           tone="pending"
                           label={`+${e.effective_credits} signed up`}
+                        />
+                      </div>
+                    ))}
+                    {(summary.waitlistedEvents ?? []).map((e) => (
+                      <div
+                        key={e.registration_id}
+                        className="flex flex-wrap items-center justify-between gap-2"
+                      >
+                        <Link
+                          href={`/events/${e.event_id}`}
+                          className="hover:underline"
+                          style={{ color: "var(--text-muted)" }}
+                        >
+                          {e.event_title} ({e.shift_label})
+                        </Link>
+                        <StatusLabel
+                          tone="neutral"
+                          label="Waitlisted (not projected)"
                         />
                       </div>
                     ))}

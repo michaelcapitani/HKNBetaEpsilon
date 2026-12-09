@@ -21,8 +21,12 @@ import {
   EECS_COURSE_CATALOG,
   EECS_SPECIAL_TOPIC_CODES,
   FIELD_OF_STUDY_OPTIONS,
+  TERM_SEASONS,
+  TERM_YEAR_OPTIONS,
+  formatTermString,
   getEecsCourseTier,
   isTutoringEligibleCourse,
+  parseTermString,
   resolveAcademicStage,
   sanitizeSpecialTopics,
   type AcademicStage,
@@ -96,6 +100,21 @@ export function ProfileEditorForm({
       profile.electee_level
     )
   );
+
+  // Graduation Term & Initiation Semester (Season + Year dropdowns)
+  const initialGrad = React.useMemo(
+    () => parseTermString(profile.grad_term),
+    [profile.grad_term]
+  );
+  const [gradSeason, setGradSeason] = React.useState<string>(initialGrad.season);
+  const [gradYear, setGradYear] = React.useState<string>(initialGrad.year);
+
+  const initialInit = React.useMemo(
+    () => parseTermString(profile.initiation_term),
+    [profile.initiation_term]
+  );
+  const [initSeason, setInitSeason] = React.useState<string>(initialInit.season);
+  const [initYear, setInitYear] = React.useState<string>(initialInit.year);
 
   // EECS Courses Taken (compact searchable dropdown)
   const initialEecs = React.useMemo(() => {
@@ -477,48 +496,112 @@ export function ProfileEditorForm({
 
           <div className="space-y-1.5">
             <label
-              htmlFor="profile-grad-term"
+              htmlFor="profile-grad-season"
               className="block font-ui text-xs font-semibold"
               style={{ color: "var(--text-secondary)" }}
             >
               Graduation Term
             </label>
             <input
-              id="profile-grad-term"
+              type="hidden"
               name="grad_term"
-              type="text"
-              defaultValue={profile.grad_term ?? ""}
-              placeholder="e.g., Winter 2027"
-              className="min-h-[44px] w-full border px-3 text-sm"
-              style={{
-                backgroundColor: "var(--bg-canvas)",
-                borderColor: "var(--border-rule)",
-                color: "var(--text-primary)",
-              }}
+              value={formatTermString(gradSeason, gradYear)}
             />
+            <div className="grid grid-cols-2 gap-2">
+              <select
+                id="profile-grad-season"
+                aria-label="Graduation season"
+                value={gradSeason}
+                onChange={(e) => setGradSeason(e.target.value)}
+                className="min-h-[44px] w-full border px-3 text-sm"
+                style={{
+                  backgroundColor: "var(--bg-canvas)",
+                  borderColor: "var(--border-rule)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                <option value="">Term...</option>
+                {TERM_SEASONS.map((season) => (
+                  <option key={season} value={season}>
+                    {season}
+                  </option>
+                ))}
+              </select>
+              <select
+                id="profile-grad-year"
+                aria-label="Graduation year"
+                value={gradYear}
+                onChange={(e) => setGradYear(e.target.value)}
+                className="min-h-[44px] w-full border px-3 font-tech text-sm"
+                style={{
+                  backgroundColor: "var(--bg-canvas)",
+                  borderColor: "var(--border-rule)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                <option value="">Year...</option>
+                {TERM_YEAR_OPTIONS.map((year) => (
+                  <option key={year} value={year}>
+                    {year}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
           <div className="space-y-1.5">
             <label
-              htmlFor="profile-init-term"
+              htmlFor="profile-init-season"
               className="block font-ui text-xs font-semibold"
               style={{ color: "var(--text-secondary)" }}
             >
               Initiation / Electing Semester
             </label>
             <input
-              id="profile-init-term"
+              type="hidden"
               name="initiation_term"
-              type="text"
-              defaultValue={profile.initiation_term ?? ""}
-              placeholder="e.g., Fall 2026"
-              className="min-h-[44px] w-full border px-3 text-sm"
-              style={{
-                backgroundColor: "var(--bg-canvas)",
-                borderColor: "var(--border-rule)",
-                color: "var(--text-primary)",
-              }}
+              value={formatTermString(initSeason, initYear)}
             />
+            <div className="grid grid-cols-2 gap-2">
+              <select
+                id="profile-init-season"
+                aria-label="Initiation season"
+                value={initSeason}
+                onChange={(e) => setInitSeason(e.target.value)}
+                className="min-h-[44px] w-full border px-3 text-sm"
+                style={{
+                  backgroundColor: "var(--bg-canvas)",
+                  borderColor: "var(--border-rule)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                <option value="">Term...</option>
+                {TERM_SEASONS.map((season) => (
+                  <option key={season} value={season}>
+                    {season}
+                  </option>
+                ))}
+              </select>
+              <select
+                id="profile-init-year"
+                aria-label="Initiation year"
+                value={initYear}
+                onChange={(e) => setInitYear(e.target.value)}
+                className="min-h-[44px] w-full border px-3 font-tech text-sm"
+                style={{
+                  backgroundColor: "var(--bg-canvas)",
+                  borderColor: "var(--border-rule)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                <option value="">Year...</option>
+                {TERM_YEAR_OPTIONS.map((year) => (
+                  <option key={year} value={year}>
+                    {year}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
           <div className="space-y-1.5">

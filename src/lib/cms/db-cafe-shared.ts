@@ -84,3 +84,135 @@ export function parseBarcodes(raw: string): string[] {
   }
   return result;
 }
+
+const DAY_INDEX_MAP: Record<string, number> = {
+  sun: 0,
+  sunday: 0,
+  mon: 1,
+  monday: 1,
+  tue: 2,
+  tues: 2,
+  tuesday: 2,
+  wed: 3,
+  wednesday: 3,
+  thu: 4,
+  thur: 4,
+  thurs: 4,
+  thursday: 4,
+  fri: 5,
+  friday: 5,
+  sat: 6,
+  saturday: 6,
+};
+
+function parseDaySet(label: string): Set<number> {
+  const days = new Set<number>();
+  const normalized = label.toLowerCase();
+  const rangeRe =
+    /\b(sun(?:day)?|mon(?:day)?|tue(?:s|sday)?|wed(?:nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?)\s*(?:-|–|—|to)\s*(sun(?:day)?|mon(?:day)?|tue(?:s|sday)?|wed(?:nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?)\b/g;
+
+  let m: RegExpExecArray | null;
+  while ((m = rangeRe.exec(normalized)) !== null) {
+    const start = DAY_INDEX_MAP[m[1]];
+    const end = DAY_INDEX_MAP[m[2]];
+    if (start !== undefined && end !== undefined) {
+      let cur = start;
+      for (let guard = 0; guard < 7; guard += 1) {
+        days.add(cur);
+        if (cur === end) break;
+        cur = (cur + 1) % 7;
+      }
+    }
+  }
+
+  const singleRe =
+    /\b(sun(?:day)?|mon(?:day)?|tue(?:s|sday)?|wed(?:nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?)\b/g;
+  while ((m = singleRe.exec(normalized)) !== null) {
+    const idx = DAY_INDEX_MAP[m[1]];
+    if (idx !== undefined) days.add(idx);
+  }
+
+  return days;
+}
+
+function parseTimeToMinutes(raw: string): number | null {
+  const m = raw.trim().match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm)$/i);
+  if (!m) return null;
+  let hour = Number.parseInt(m[1], 10);
+  const min = m[2] ? Number.parseInt(m[2], 10) : 0;
+  const mer = m[3].toLowerCase();
+  if (hour === 12) hour = 0;
+  if (mer === "pm") hour += 12;
+  return hour * 60 + min;
+}
+
+export function computeDbCafeLiveStatus(
+  hours: readonly DbCafeHourRow[],
+  now: Date = new Date()
+): { isOpen: boolean; label: string; detail: string } | null {
+  if (hours.length === 0) return null;
+
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Detroit",
+    weekday: "short",
+    hour: "numeric",
+    minute: "numeric",
+    hour12: false,
+  }).formatToParts(now);
+
+  const weekdayStr =
+    parts.find((p) => p.type === "weekday")?.value.toLowerCase() ?? "";
+  const hourNum = Number(parts.find((p) => p.type === "hour")?.value ?? 0);
+  const minNum = Number(parts.find((p) => p.type === "minute")?.value ?? 0);
+  const todayIdx = DAY_INDEX_MAP[weekdayStr];
+  if (todayIdx === undefined) return null;
+
+  const currentMins = (hourNum % 24) * 60 + minNum;
+
+  for (const row of hours) {
+    if (!row.is_active) continue;
+    const days = parseDaySet(row.day_label);
+    if (!days.has(todayIdx)) continue;
+    if (/closed/i.test(row.hours_text)) {
+      return {
+        isOpen: false,
+        label: "Closed Today",
+        detail: `${row.day_label}: ${row.hours_text}`,
+      };
+    }
+
+    const timeMatch = row.hours_text.match(
+      /(\d{1,2}(?::\d{2})?\s*(?:am|pm))\s*(?:-|–|—|to)\s*(\d{1,2}(?::\d{2})?\s*(?:am|pm))/i
+    );
+    if (!timeMatch) continue;
+    const startMins = parseTimeToMinutes(timeMatch[1]);
+    const endMins = parseTimeToMinutes(timeMatch[2]);
+    if (startMins === null || endMins === null) continue;
+
+    if (currentMins >= startMins && currentMins < endMins) {
+      return {
+        isOpen: true,
+        label: "Open Now",
+        detail: `Today: ${row.hours_text} ET`,
+      };
+    }
+    if (currentMins < startMins) {
+      return {
+        isOpen: false,
+        label: `Opens at ${timeMatch[1].trim()}`,
+        detail: `Today: ${row.hours_text} ET`,
+      };
+    }
+    return {
+      isOpen: false,
+      label: "Closed for Today",
+      detail: `Today: ${row.hours_text} ET`,
+    };
+  }
+
+  return {
+    isOpen: false,
+    label: "Currently Closed",
+    detail: "Check posted EECS Building hours below",
+  };
+}

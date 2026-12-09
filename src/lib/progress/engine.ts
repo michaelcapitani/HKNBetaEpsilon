@@ -12,16 +12,52 @@ function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
 
+function collectDescendantSlugs(
+  parentSlug: string,
+  allCategories: readonly RequirementCategoryRow[]
+): Set<string> {
+  const result = new Set<string>([parentSlug]);
+  let added = true;
+  while (added) {
+    added = false;
+    for (const cat of allCategories) {
+      if (cat.parent_slug && result.has(cat.parent_slug) && !result.has(cat.slug)) {
+        result.add(cat.slug);
+        added = true;
+      }
+    }
+  }
+  return result;
+}
+
+function getEntrySlugs(entry: ProgressEventEntry): string[] {
+  const slugs = new Set<string>();
+  if (entry.requirement_category_slug) {
+    slugs.add(entry.requirement_category_slug);
+  }
+  if (Array.isArray(entry.requirement_category_slugs)) {
+    for (const s of entry.requirement_category_slugs) {
+      if (s) slugs.add(s);
+    }
+  }
+  return Array.from(slugs);
+}
+
 export function computeMemberProgress(
   profile: MemberProgressRow["profile"],
   categories: readonly RequirementCategoryRow[],
   eventEntries: readonly ProgressEventEntry[],
   manualChecks: readonly ManualCheckRow[],
   adhocCredits: readonly AdhocCreditRow[],
-  submissions: readonly RequirementSubmissionRow[] = []
+  submissions: readonly RequirementSubmissionRow[] = [],
+  allSemesterCategories: readonly RequirementCategoryRow[] = categories
 ): MemberProgressRow {
   const summaries: CategoryProgressSummary[] = categories.map((category) => {
     const target = Number(category.target_value ?? 0);
+    const matchingSlugs = collectDescendantSlugs(
+      category.slug,
+      allSemesterCategories
+    );
 
     const check = manualChecks.find(
       (c) =>
@@ -36,13 +72,18 @@ export function computeMemberProgress(
         a.requirement_category_id === category.id
     );
 
-    const catEvents = eventEntries.filter(
-      (e) =>
-        e.profile_id === profile.id &&
-        (e.requirement_category_id === category.id ||
-          (Boolean(e.requirement_category_slug) &&
-            e.requirement_category_slug === category.slug))
-    );
+    const seenRegIds = new Set<string>();
+    const catEvents = eventEntries.filter((e) => {
+      if (e.profile_id !== profile.id) return false;
+      const entrySlugs = getEntrySlugs(e);
+      const matches =
+        e.requirement_category_id === category.id ||
+        entrySlugs.some((slug) => matchingSlugs.has(slug));
+      if (!matches) return false;
+      if (seenRegIds.has(e.registration_id)) return false;
+      seenRegIds.add(e.registration_id);
+      return true;
+    });
 
     const approvedEvents = catEvents.filter(
       (e) => e.attendance_status === "approved"
@@ -50,6 +91,9 @@ export function computeMemberProgress(
     const projectedEvents = catEvents.filter(
       (e) =>
         e.rsvp_status === "registered" && e.attendance_status === "pending"
+    );
+    const waitlistedEvents = catEvents.filter(
+      (e) => e.rsvp_status === "waitlisted" && e.attendance_status === "pending"
     );
 
     const adhocSum = catAdhoc.reduce((sum, a) => sum + Number(a.credits), 0);
@@ -92,6 +136,7 @@ export function computeMemberProgress(
       manualChecked: Boolean(check),
       approvedEvents,
       projectedEvents,
+      waitlistedEvents,
       adhocEntries: catAdhoc,
       submission,
     };

@@ -22,6 +22,12 @@ export function TutoringScheduleClient({
 }) {
   const [selectedCourse, setSelectedCourse] = React.useState<string>("all");
 
+  React.useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const course = params.get("course");
+    if (course) setSelectedCourse(course);
+  }, []);
+
   const allCourses = React.useMemo(() => {
     const set = new Set<string>();
     for (const s of shifts) {
@@ -36,6 +42,38 @@ export function TutoringScheduleClient({
     if (selectedCourse === "all") return shifts;
     return shifts.filter((s) => s.covered_courses.includes(selectedCourse));
   }, [shifts, selectedCourse]);
+
+  const groupedShifts = React.useMemo(() => {
+    const now = new Date();
+    const startOfToday = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate()
+    ).getTime();
+    const endOfToday = startOfToday + 24 * 60 * 60 * 1000;
+    const endOfWeek = startOfToday + 7 * 24 * 60 * 60 * 1000;
+
+    const today: PublicTutoringShift[] = [];
+    const thisWeek: PublicTutoringShift[] = [];
+    const later: PublicTutoringShift[] = [];
+
+    for (const s of visibleShifts) {
+      const t = new Date(s.start_time).getTime();
+      if (t >= startOfToday && t < endOfToday) {
+        today.push(s);
+      } else if (t >= endOfToday && t < endOfWeek) {
+        thisWeek.push(s);
+      } else {
+        later.push(s);
+      }
+    }
+
+    return [
+      { key: "today", label: "Happening Today", items: today },
+      { key: "week", label: "This Week", items: thisWeek },
+      { key: "later", label: "Later Upcoming", items: later },
+    ].filter((g) => g.items.length > 0);
+  }, [visibleShifts]);
 
   if (shifts.length === 0) {
     return (
@@ -118,9 +156,47 @@ export function TutoringScheduleClient({
         </div>
       )}
 
-      <div className="grid gap-5">
-        {visibleShifts.map((shift) => (
-          <article
+      {groupedShifts.length === 0 ? (
+        <div
+          className="border p-6 text-center text-sm space-y-2"
+          style={{
+            borderColor: "var(--border-rule)",
+            backgroundColor: "var(--bg-surface)",
+          }}
+        >
+          <p style={{ color: "var(--text-secondary)" }}>
+            No upcoming tutoring shifts currently list{" "}
+            <strong>{selectedCourse}</strong>.
+          </p>
+          <button
+            type="button"
+            onClick={() => setSelectedCourse("all")}
+            className="font-tech text-xs font-bold uppercase underline"
+            style={{ color: "var(--brand-ieee-blue)" }}
+          >
+            Show All Shifts
+          </button>
+        </div>
+      ) : (
+        <div className="space-y-8">
+          {groupedShifts.map((group) => (
+            <div key={group.key} className="space-y-3">
+              <div className="flex items-center justify-between border-b pb-1.5" style={{ borderColor: "var(--border-rule)" }}>
+                <h3
+                  className="font-tech text-xs font-bold uppercase tracking-widest"
+                  style={{
+                    color:
+                      group.key === "today"
+                        ? "var(--brand-gold-ink)"
+                        : "var(--brand-ieee-blue)",
+                  }}
+                >
+                  {group.label} ({group.items.length})
+                </h3>
+              </div>
+              <div className="grid gap-5">
+                {group.items.map((shift) => (
+                  <article
             key={shift.shift_id}
             className="border p-5 space-y-4"
             style={{
@@ -271,9 +347,13 @@ export function TutoringScheduleClient({
                 </div>
               )}
             </div>
-          </article>
-        ))}
-      </div>
+                  </article>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

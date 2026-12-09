@@ -45,6 +45,7 @@ export interface ChapterEventRow {
   id: string;
   semester_id: string | null;
   requirement_category_id: string | null;
+  requirement_category_slugs?: string[];
   title: string;
   description: string;
   location: string;

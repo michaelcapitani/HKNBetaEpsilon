@@ -13,8 +13,15 @@ export const metadata: Metadata = {
   alternates: { canonical: "/events" },
 };
 
-export default async function EventsPage() {
-  const profile = await getCurrentProfile();
+export default async function EventsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ type?: string }>;
+}) {
+  const [{ type: initialType }, profile] = await Promise.all([
+    searchParams,
+    getCurrentProfile(),
+  ]);
   const [events, calendarFeedToken] = await Promise.all([
     getVisibleEventsWithShifts(profile),
     profile ? getMyCalendarFeedToken(profile.id) : Promise.resolve(null),
@@ -44,9 +51,9 @@ export default async function EventsPage() {
             className="max-w-2xl text-sm leading-relaxed"
             style={{ color: "var(--text-secondary)" }}
           >
-            RSVP for multi-shift tutoring, outreach, professional development,
-            and chapter meetings. Sync directly to Google Calendar or your
-            personal iCal feed.
+            RSVP for tutoring, dB Cafe shifts, outreach, professional
+            development, and chapter meetings. Sync directly to Google Calendar
+            or your personal iCal feed.
           </p>
         </div>
       </section>
@@ -59,6 +66,7 @@ export default async function EventsPage() {
           gcalAutoSync={Boolean(profile?.gcal_auto_sync)}
           canCreate={canCreateEvents(profile)}
           serverNowIso={serverNowIso}
+          initialTypeFilter={initialType}
         />
       </div>
     </div>

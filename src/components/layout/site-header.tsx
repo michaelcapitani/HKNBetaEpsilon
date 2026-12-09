@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  BarChart3,
   ChevronDown,
   Keyboard,
   LogOut,
@@ -25,14 +26,54 @@ interface SiteHeaderProps {
   profile?: UserProfile | null;
 }
 
-const DIRECT_LINKS = [
-  { href: "/tutoring", label: "Tutoring" },
-  { href: "/db-cafe", label: "dB Cafe" },
-  { href: "/requirements", label: "Requirements" },
-  { href: "/events", label: "Events" },
+interface NavMenuItem {
+  href: string;
+  label: string;
+  description: string;
+}
+
+const SERVICES_LINKS: NavMenuItem[] = [
+  {
+    href: "/tutoring",
+    label: "Peer Tutoring",
+    description: "Free drop-in EECS tutoring & covered courses",
+  },
+  {
+    href: "/db-cafe",
+    label: "The dB Cafe",
+    description: "Hours, student menu & North Campus lounge",
+  },
+  {
+    href: "/services",
+    label: "All Student Services",
+    description: "Overview of Beta Epsilon academic & campus programs",
+  },
 ];
 
-const CHAPTER_LINKS = [
+const MEMBERSHIP_LINKS: NavMenuItem[] = [
+  {
+    href: "/requirements",
+    label: "Requirements Overview",
+    description: "How invitation, electing & active standing work",
+  },
+  {
+    href: "/requirements/invitation",
+    label: "Invitation Criteria",
+    description: "GPA & class-standing eligibility for EE, CE & CS",
+  },
+  {
+    href: "/requirements/electing",
+    label: "Electing Requirements",
+    description: "Undergrad & graduate electee semester milestones",
+  },
+  {
+    href: "/requirements/active-member",
+    label: "Active Member Standing",
+    description: "Maintaining active voting & officer eligibility",
+  },
+];
+
+const ABOUT_LINKS: NavMenuItem[] = [
   {
     href: "/leadership",
     label: "Leadership",
@@ -41,11 +82,11 @@ const CHAPTER_LINKS = [
   {
     href: "/awards",
     label: "Awards & Traditions",
-    description: "Key & Outstanding Chapter, Professor of the Year & Faculty Mixer",
+    description: "Key & Outstanding Chapter, Professor of the Year & Mixer",
   },
   {
     href: "/companies",
-    label: "Companies & Events",
+    label: "Companies & Sponsors",
     description: "Corporate events, recruiting mixers & partners",
   },
   {
@@ -55,7 +96,7 @@ const CHAPTER_LINKS = [
   },
 ];
 
-type OpenMenu = "chapter" | "portal" | "account" | null;
+type OpenMenu = "services" | "membership" | "about" | "portal" | "account" | null;
 
 function getRoleSummary(profile: UserProfile): string {
   if (profile.is_admin) return "Admin";
@@ -88,13 +129,11 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
   const closeMobile = React.useCallback(() => setMobileOpen(false), []);
   useFocusTrap(mobileOpen, mobileDrawerRef, closeMobile, mobileToggleRef);
 
-  // Close menus on route change
   React.useEffect(() => {
     setMobileOpen(false);
     setOpenMenu(null);
   }, [pathname]);
 
-  // Close desktop dropdowns on outside click or Escape
   React.useEffect(() => {
     if (!openMenu) return;
 
@@ -117,7 +156,6 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
     };
   }, [openMenu]);
 
-  // Subtle shadow when scrolled
   React.useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 4);
     onScroll();
@@ -125,21 +163,152 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const isChapterActive =
+  const isEventsActive = pathname.startsWith("/events");
+  const isServicesActive =
+    pathname.startsWith("/tutoring") ||
+    pathname.startsWith("/db-cafe") ||
+    pathname.startsWith("/services");
+  const isMembershipActive = pathname.startsWith("/requirements");
+  const isAboutActive =
     pathname.startsWith("/leadership") ||
     pathname.startsWith("/awards") ||
     pathname.startsWith("/companies") ||
     pathname.startsWith("/documents");
   const isPortalActive =
-    pathname.startsWith("/members") ||
     pathname.startsWith("/progress") ||
+    pathname.startsWith("/profile") ||
+    pathname.startsWith("/members") ||
     pathname.startsWith("/elections") ||
-    pathname.startsWith("/photocomp") ||
-    pathname.startsWith("/admin");
+    pathname.startsWith("/photocomp");
+  const isAdminActive = pathname.startsWith("/admin");
 
   const toggleMenu = (menu: Exclude<OpenMenu, null>) => {
     setOpenMenu((prev) => (prev === menu ? null : menu));
   };
+
+  function renderDropdown(
+    key: Exclude<OpenMenu, null | "account">,
+    label: string,
+    isActive: boolean,
+    items: NavMenuItem[],
+    alignRight = false,
+    accentBlue = false
+  ) {
+    const isOpen = openMenu === key;
+    return (
+      <div className="relative h-full">
+        <button
+          type="button"
+          onClick={() => toggleMenu(key)}
+          aria-expanded={isOpen}
+          aria-haspopup="menu"
+          className="inline-flex h-full items-center gap-1 border-b-2 uppercase tracking-wider transition-colors hover:opacity-80"
+          style={{
+            borderColor: isActive || isOpen ? "var(--brand-gold)" : "transparent",
+            color:
+              isActive || isOpen
+                ? "var(--text-primary)"
+                : accentBlue
+                  ? "var(--brand-ieee-blue)"
+                  : "var(--text-muted)",
+          }}
+        >
+          <span>{label}</span>
+          <ChevronDown
+            className={`h-3.5 w-3.5 transition-transform ${
+              isOpen ? "rotate-180" : ""
+            }`}
+            aria-hidden={true}
+          />
+        </button>
+
+        {isOpen && (
+          <div
+            role="menu"
+            className={`absolute ${alignRight ? "right-0" : "left-0"} top-full z-40 mt-px w-72 border shadow-lg`}
+            style={{
+              backgroundColor: "var(--bg-canvas)",
+              borderColor: "var(--border-rule)",
+              borderTop: accentBlue ? "2px solid #00629B" : "2px solid #FFC72C",
+            }}
+          >
+            <div className="divide-y" style={{ borderColor: "var(--border-rule)" }}>
+              {items.map((item) => {
+                const active =
+                  item.href === "/requirements"
+                    ? pathname === "/requirements"
+                    : pathname.startsWith(item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    role="menuitem"
+                    onClick={() => setOpenMenu(null)}
+                    className="block px-4 py-3 normal-case tracking-normal transition-colors hover:bg-[var(--bg-surface)]"
+                    style={{
+                      borderColor: "var(--border-rule)",
+                      borderLeft: active
+                        ? "3px solid var(--brand-gold)"
+                        : "3px solid transparent",
+                    }}
+                  >
+                    <div
+                      className="font-ui text-xs font-bold uppercase tracking-wider"
+                      style={{ color: "var(--text-primary)" }}
+                    >
+                      {item.label}
+                    </div>
+                    <div
+                      className="mt-0.5 text-xs font-normal"
+                      style={{ color: "var(--text-muted)" }}
+                    >
+                      {item.description}
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  const portalItems: NavMenuItem[] = [
+    ...(showProgress
+      ? [
+          {
+            href: "/progress",
+            label: "My Progress",
+            description: "Credits, shifts & semester checklist",
+          },
+        ]
+      : []),
+    {
+      href: "/profile",
+      label: "My Profile",
+      description: "Courses taken, privacy, résumé & member details",
+    },
+    {
+      href: "/members",
+      label: "Member Directory",
+      description: "Browse chapter roster, courses & contact info",
+    },
+    ...(showProgress
+      ? [
+          {
+            href: "/elections",
+            label: "Voting & Elections",
+            description: "Chapter polls, bylaws votes & officer elections",
+          },
+          {
+            href: "/photocomp",
+            label: "Photocomp",
+            description: "Chapter photo submissions & member gallery",
+          },
+        ]
+      : []),
+  ];
 
   return (
     <header
@@ -161,285 +330,52 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
           <ChapterLockup />
         </Link>
 
-        {/* Clean, Spacious Desktop Navigation (max 5 top-level items) */}
+        {/* Audience-Grouped Desktop Navigation */}
         <nav
           aria-label="Primary navigation"
           className="hidden lg:flex h-full items-center gap-6 font-ui text-xs font-semibold uppercase tracking-wider"
         >
-          {DIRECT_LINKS.map((item) => {
-            const active = pathname.startsWith(item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                className="inline-flex h-full items-center border-b-2 transition-colors hover:opacity-80"
-                style={{
-                  borderColor: active ? "var(--brand-gold)" : "transparent",
-                  color: active ? "var(--text-primary)" : "var(--text-muted)",
-                }}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
+          <Link
+            href="/events"
+            aria-current={isEventsActive ? "page" : undefined}
+            className="inline-flex h-full items-center border-b-2 transition-colors hover:opacity-80"
+            style={{
+              borderColor: isEventsActive ? "var(--brand-gold)" : "transparent",
+              color: isEventsActive ? "var(--text-primary)" : "var(--text-muted)",
+            }}
+          >
+            Events
+          </Link>
 
-          {/* Chapter Dropdown (Leadership + Companies) */}
-          <div className="relative h-full">
-            <button
-              type="button"
-              onClick={() => toggleMenu("chapter")}
-              aria-expanded={openMenu === "chapter"}
-              aria-haspopup="menu"
-              className="inline-flex h-full items-center gap-1 border-b-2 uppercase tracking-wider transition-colors hover:opacity-80"
+          {renderDropdown("services", "Services", isServicesActive, SERVICES_LINKS)}
+          {renderDropdown("membership", "Membership", isMembershipActive, MEMBERSHIP_LINKS)}
+          {renderDropdown("about", "About", isAboutActive, ABOUT_LINKS)}
+
+          {profile &&
+            renderDropdown(
+              "portal",
+              "Member Portal",
+              isPortalActive,
+              portalItems,
+              true,
+              true
+            )}
+
+          {showAdmin && (
+            <Link
+              href="/admin"
+              aria-current={isAdminActive ? "page" : undefined}
+              className="inline-flex h-full items-center gap-1.5 border-b-2 transition-colors hover:opacity-80"
               style={{
-                borderColor:
-                  isChapterActive || openMenu === "chapter"
-                    ? "var(--brand-gold)"
-                    : "transparent",
-                color:
-                  isChapterActive || openMenu === "chapter"
-                    ? "var(--text-primary)"
-                    : "var(--text-muted)",
+                borderColor: isAdminActive ? "var(--brand-gold)" : "transparent",
+                color: isAdminActive
+                  ? "var(--text-primary)"
+                  : "var(--brand-ieee-blue)",
               }}
             >
-              <span>Chapter</span>
-              <ChevronDown
-                className={`h-3.5 w-3.5 transition-transform ${
-                  openMenu === "chapter" ? "rotate-180" : ""
-                }`}
-                aria-hidden={true}
-              />
-            </button>
-
-            {openMenu === "chapter" && (
-              <div
-                role="menu"
-                className="absolute left-0 top-full z-40 mt-px w-72 border shadow-lg"
-                style={{
-                  backgroundColor: "var(--bg-canvas)",
-                  borderColor: "var(--border-rule)",
-                  borderTop: "2px solid #FFC72C",
-                }}
-              >
-                <div className="divide-y" style={{ borderColor: "var(--border-rule)" }}>
-                  {CHAPTER_LINKS.map((item) => {
-                    const active = pathname.startsWith(item.href);
-                    return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        role="menuitem"
-                        onClick={() => setOpenMenu(null)}
-                        className="block px-4 py-3 normal-case tracking-normal transition-colors hover:bg-[var(--bg-surface)]"
-                        style={{
-                          borderColor: "var(--border-rule)",
-                          borderLeft: active
-                            ? "3px solid var(--brand-gold)"
-                            : "3px solid transparent",
-                        }}
-                      >
-                        <div
-                          className="font-ui text-xs font-bold uppercase tracking-wider"
-                          style={{ color: "var(--text-primary)" }}
-                        >
-                          {item.label}
-                        </div>
-                        <div
-                          className="mt-0.5 text-xs font-normal"
-                          style={{ color: "var(--text-muted)" }}
-                        >
-                          {item.description}
-                        </div>
-                      </Link>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Member Portal Dropdown (Directory, Progress, Elections, Admin) */}
-          {profile && (
-            <div className="relative h-full">
-              <button
-                type="button"
-                onClick={() => toggleMenu("portal")}
-                aria-expanded={openMenu === "portal"}
-                aria-haspopup="menu"
-                className="inline-flex h-full items-center gap-1 border-b-2 uppercase tracking-wider transition-colors hover:opacity-80"
-                style={{
-                  borderColor:
-                    isPortalActive || openMenu === "portal"
-                      ? "var(--brand-gold)"
-                      : "transparent",
-                  color:
-                    isPortalActive || openMenu === "portal"
-                      ? "var(--text-primary)"
-                      : "var(--brand-ieee-blue)",
-                }}
-              >
-                <span>Portal</span>
-                <ChevronDown
-                  className={`h-3.5 w-3.5 transition-transform ${
-                    openMenu === "portal" ? "rotate-180" : ""
-                  }`}
-                  aria-hidden={true}
-                />
-              </button>
-
-              {openMenu === "portal" && (
-                <div
-                  role="menu"
-                  className="absolute right-0 top-full z-40 mt-px w-72 border shadow-lg"
-                  style={{
-                    backgroundColor: "var(--bg-canvas)",
-                    borderColor: "var(--border-rule)",
-                    borderTop: "2px solid #00629B",
-                  }}
-                >
-                  <div className="divide-y" style={{ borderColor: "var(--border-rule)" }}>
-                    <Link
-                      href="/members"
-                      role="menuitem"
-                      onClick={() => setOpenMenu(null)}
-                      className="block px-4 py-3 normal-case tracking-normal transition-colors hover:bg-[var(--bg-surface)]"
-                      style={{
-                        borderColor: "var(--border-rule)",
-                        borderLeft: pathname.startsWith("/members")
-                          ? "3px solid var(--brand-gold)"
-                          : "3px solid transparent",
-                      }}
-                    >
-                      <div
-                        className="font-ui text-xs font-bold uppercase tracking-wider"
-                        style={{ color: "var(--text-primary)" }}
-                      >
-                        Member Directory
-                      </div>
-                      <div
-                        className="mt-0.5 text-xs font-normal"
-                        style={{ color: "var(--text-muted)" }}
-                      >
-                        Browse chapter roster &amp; contact info
-                      </div>
-                    </Link>
-
-                    {showProgress && (
-                      <>
-                        <Link
-                          href="/progress"
-                          role="menuitem"
-                          onClick={() => setOpenMenu(null)}
-                          className="block px-4 py-3 normal-case tracking-normal transition-colors hover:bg-[var(--bg-surface)]"
-                          style={{
-                            borderColor: "var(--border-rule)",
-                            borderLeft: pathname.startsWith("/progress")
-                              ? "3px solid var(--brand-gold)"
-                              : "3px solid transparent",
-                          }}
-                        >
-                          <div
-                            className="font-ui text-xs font-bold uppercase tracking-wider"
-                            style={{ color: "var(--text-primary)" }}
-                          >
-                            My Progress
-                          </div>
-                          <div
-                            className="mt-0.5 text-xs font-normal"
-                            style={{ color: "var(--text-muted)" }}
-                          >
-                            Credits, shifts &amp; semester checklist
-                          </div>
-                        </Link>
-                        <Link
-                          href="/elections"
-                          role="menuitem"
-                          onClick={() => setOpenMenu(null)}
-                          className="block px-4 py-3 normal-case tracking-normal transition-colors hover:bg-[var(--bg-surface)]"
-                          style={{
-                            borderColor: "var(--border-rule)",
-                            borderLeft: pathname.startsWith("/elections")
-                              ? "3px solid var(--brand-gold)"
-                              : "3px solid transparent",
-                          }}
-                        >
-                          <div
-                            className="font-ui text-xs font-bold uppercase tracking-wider"
-                            style={{ color: "var(--text-primary)" }}
-                          >
-                            Voting &amp; Elections
-                          </div>
-                          <div
-                            className="mt-0.5 text-xs font-normal"
-                            style={{ color: "var(--text-muted)" }}
-                          >
-                            Chapter polls, bylaws votes &amp; officer elections
-                          </div>
-                        </Link>
-                        <Link
-                          href="/photocomp"
-                          role="menuitem"
-                          onClick={() => setOpenMenu(null)}
-                          className="block px-4 py-3 normal-case tracking-normal transition-colors hover:bg-[var(--bg-surface)]"
-                          style={{
-                            borderColor: "var(--border-rule)",
-                            borderLeft: pathname.startsWith("/photocomp")
-                              ? "3px solid var(--brand-gold)"
-                              : "3px solid transparent",
-                          }}
-                        >
-                          <div
-                            className="font-ui text-xs font-bold uppercase tracking-wider"
-                            style={{ color: "var(--text-primary)" }}
-                          >
-                            Photocomp
-                          </div>
-                          <div
-                            className="mt-0.5 text-xs font-normal"
-                            style={{ color: "var(--text-muted)" }}
-                          >
-                            Chapter photo submissions &amp; member gallery
-                          </div>
-                        </Link>
-                      </>
-                    )}
-
-                    {showAdmin && (
-                      <Link
-                        href="/admin"
-                        role="menuitem"
-                        onClick={() => setOpenMenu(null)}
-                        className="block px-4 py-3 normal-case tracking-normal transition-colors hover:bg-[var(--bg-surface)]"
-                        style={{
-                          borderColor: "var(--border-rule)",
-                          backgroundColor: pathname.startsWith("/admin")
-                            ? "var(--bg-surface)"
-                            : undefined,
-                          borderLeft: pathname.startsWith("/admin")
-                            ? "3px solid var(--brand-gold)"
-                            : "3px solid var(--brand-ieee-blue)",
-                        }}
-                      >
-                        <div
-                          className="flex items-center gap-1.5 font-ui text-xs font-bold uppercase tracking-wider"
-                          style={{ color: "var(--brand-ieee-blue)" }}
-                        >
-                          <ShieldCheck className="h-3.5 w-3.5" aria-hidden={true} />
-                          <span>Officer &amp; Admin Console</span>
-                        </div>
-                        <div
-                          className="mt-0.5 text-xs font-normal"
-                          style={{ color: "var(--text-muted)" }}
-                        >
-                          Members, events, progress, CMS &amp; broadcasts
-                        </div>
-                      </Link>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden={true} />
+              <span>Officer Console</span>
+            </Link>
           )}
         </nav>
 
@@ -530,16 +466,16 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
                       <span>My Profile</span>
                     </Link>
 
-                    {showAdmin && (
+                    {showProgress && (
                       <Link
-                        href="/admin"
+                        href="/progress"
                         role="menuitem"
                         onClick={() => setOpenMenu(null)}
                         className="flex min-h-[44px] items-center gap-2.5 px-4 font-ui text-xs font-semibold transition-colors hover:bg-[var(--bg-surface)]"
-                        style={{ color: "var(--brand-ieee-blue)" }}
+                        style={{ color: "var(--text-primary)" }}
                       >
-                        <ShieldCheck className="h-3.5 w-3.5" aria-hidden={true} />
-                        <span>Officer Console</span>
+                        <BarChart3 className="h-3.5 w-3.5" aria-hidden={true} />
+                        <span>My Progress</span>
                       </Link>
                     )}
 
@@ -654,28 +590,69 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
             className="flex flex-col divide-y font-ui text-xs font-bold uppercase tracking-wider"
             style={{ borderColor: "var(--border-rule)" }}
           >
-            {[...DIRECT_LINKS, ...CHAPTER_LINKS].map((item) => {
-              const active = pathname.startsWith(item.href);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMobileOpen(false)}
-                  className="flex min-h-[48px] items-center justify-between px-4 sm:px-6"
+            <Link
+              href="/events"
+              onClick={() => setMobileOpen(false)}
+              className="flex min-h-[48px] items-center justify-between px-4 sm:px-6"
+              style={{
+                borderColor: "var(--border-rule)",
+                borderLeft: isEventsActive
+                  ? "3px solid var(--brand-gold)"
+                  : "3px solid transparent",
+              }}
+            >
+              <span>Events</span>
+              <span style={{ color: "var(--brand-ieee-blue)" }} aria-hidden="true">
+                →
+              </span>
+            </Link>
+
+            {[
+              { label: "Services", items: SERVICES_LINKS },
+              { label: "Membership", items: MEMBERSHIP_LINKS },
+              { label: "About", items: ABOUT_LINKS },
+            ].map((section) => (
+              <React.Fragment key={section.label}>
+                <div
+                  className="px-4 py-2 font-tech text-[11px] font-bold uppercase tracking-widest sm:px-6"
                   style={{
+                    backgroundColor: "var(--bg-surface)",
+                    color: "var(--text-muted)",
                     borderColor: "var(--border-rule)",
-                    borderLeft: active
-                      ? "3px solid var(--brand-gold)"
-                      : "3px solid transparent",
                   }}
                 >
-                  <span>{item.label}</span>
-                  <span style={{ color: "var(--brand-ieee-blue)" }} aria-hidden="true">
-                    →
-                  </span>
-                </Link>
-              );
-            })}
+                  {section.label}
+                </div>
+                {section.items.map((item) => {
+                  const active =
+                    item.href === "/requirements"
+                      ? pathname === "/requirements"
+                      : pathname.startsWith(item.href);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setMobileOpen(false)}
+                      className="flex min-h-[48px] items-center justify-between px-4 sm:px-6"
+                      style={{
+                        borderColor: "var(--border-rule)",
+                        borderLeft: active
+                          ? "3px solid var(--brand-gold)"
+                          : "3px solid transparent",
+                      }}
+                    >
+                      <span>{item.label}</span>
+                      <span
+                        style={{ color: "var(--brand-ieee-blue)" }}
+                        aria-hidden="true"
+                      >
+                        →
+                      </span>
+                    </Link>
+                  );
+                })}
+              </React.Fragment>
+            ))}
 
             {profile && (
               <>
@@ -689,65 +666,28 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
                 >
                   Member Portal
                 </div>
-                <Link
-                  href="/members"
-                  onClick={() => setMobileOpen(false)}
-                  className="flex min-h-[48px] items-center justify-between px-4 sm:px-6"
-                  style={{ borderColor: "var(--border-rule)" }}
-                >
-                  <span>Member Directory</span>
-                  <span style={{ color: "var(--brand-ieee-blue)" }} aria-hidden="true">
-                    →
-                  </span>
-                </Link>
-                {showProgress && (
-                  <>
-                    <Link
-                      href="/progress"
-                      onClick={() => setMobileOpen(false)}
-                      className="flex min-h-[48px] items-center justify-between px-4 sm:px-6"
-                      style={{ borderColor: "var(--border-rule)" }}
+                {portalItems.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileOpen(false)}
+                    className="flex min-h-[48px] items-center justify-between px-4 sm:px-6"
+                    style={{
+                      borderColor: "var(--border-rule)",
+                      borderLeft: pathname.startsWith(item.href)
+                        ? "3px solid var(--brand-gold)"
+                        : "3px solid transparent",
+                    }}
+                  >
+                    <span>{item.label}</span>
+                    <span
+                      style={{ color: "var(--brand-ieee-blue)" }}
+                      aria-hidden="true"
                     >
-                      <span>My Progress</span>
-                      <span style={{ color: "var(--brand-ieee-blue)" }} aria-hidden="true">
-                        →
-                      </span>
-                    </Link>
-                    <Link
-                      href="/elections"
-                      onClick={() => setMobileOpen(false)}
-                      className="flex min-h-[48px] items-center justify-between px-4 sm:px-6"
-                      style={{ borderColor: "var(--border-rule)" }}
-                    >
-                      <span>Voting &amp; Elections</span>
-                      <span style={{ color: "var(--brand-ieee-blue)" }} aria-hidden="true">
-                        →
-                      </span>
-                    </Link>
-                    <Link
-                      href="/photocomp"
-                      onClick={() => setMobileOpen(false)}
-                      className="flex min-h-[48px] items-center justify-between px-4 sm:px-6"
-                      style={{ borderColor: "var(--border-rule)" }}
-                    >
-                      <span>Photocomp</span>
-                      <span style={{ color: "var(--brand-ieee-blue)" }} aria-hidden="true">
-                        →
-                      </span>
-                    </Link>
-                  </>
-                )}
-                <Link
-                  href="/profile"
-                  onClick={() => setMobileOpen(false)}
-                  className="flex min-h-[48px] items-center justify-between px-4 sm:px-6"
-                  style={{ borderColor: "var(--border-rule)" }}
-                >
-                  <span>My Profile</span>
-                  <span style={{ color: "var(--brand-ieee-blue)" }} aria-hidden="true">
-                    →
-                  </span>
-                </Link>
+                      →
+                    </span>
+                  </Link>
+                ))}
               </>
             )}
 
@@ -761,7 +701,7 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
                   color: "var(--brand-ieee-blue)",
                 }}
               >
-                <span>Officer &amp; Admin Console</span>
+                <span>Officer Console</span>
                 <span aria-hidden="true">→</span>
               </Link>
             )}

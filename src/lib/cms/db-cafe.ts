@@ -8,6 +8,7 @@ import {
   type UserProfile,
 } from "@/lib/auth/policy";
 import {
+  computeDbCafeLiveStatus,
   DB_CAFE_CATEGORIES,
   DB_CAFE_VENMO_HANDLE,
   formatPriceCents,
@@ -18,6 +19,7 @@ import {
 } from "./db-cafe-shared";
 
 export {
+  computeDbCafeLiveStatus,
   DB_CAFE_CATEGORIES,
   DB_CAFE_VENMO_HANDLE,
   formatPriceCents,

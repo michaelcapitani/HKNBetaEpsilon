@@ -146,7 +146,7 @@ export async function loadTrackProgressMatrix(options: {
     supabase
       .from("event_registrations")
       .select(
-        "id, profile_id, event_id, rsvp_status, attendance_status, credits_awarded, events!inner(id, title, semester_id, requirement_category_id, default_credit_value), event_shifts!inner(id, label, start_time, credit_override)"
+        "id, profile_id, event_id, rsvp_status, attendance_status, credits_awarded, events!inner(id, title, semester_id, requirement_category_id, requirement_category_slugs, default_credit_value), event_shifts!inner(id, label, start_time, credit_override)"
       )
       .in("profile_id", profileIds)
       .eq("events.semester_id", options.semesterId),
@@ -182,6 +182,7 @@ export async function loadTrackProgressMatrix(options: {
             title: string;
             semester_id: string | null;
             requirement_category_id: string | null;
+            requirement_category_slugs?: string[] | null;
             default_credit_value: number;
           }
         | Array<{
@@ -189,6 +190,7 @@ export async function loadTrackProgressMatrix(options: {
             title: string;
             semester_id: string | null;
             requirement_category_id: string | null;
+            requirement_category_slugs?: string[] | null;
             default_credit_value: number;
           }>;
       event_shifts:
@@ -227,6 +229,9 @@ export async function loadTrackProgressMatrix(options: {
       requirement_category_slug: evt?.requirement_category_id
         ? (categorySlugById.get(evt.requirement_category_id) ?? null)
         : null,
+      requirement_category_slugs: Array.isArray(evt?.requirement_category_slugs)
+        ? evt.requirement_category_slugs
+        : [],
       rsvp_status: row.rsvp_status,
       attendance_status: row.attendance_status,
       effective_credits: Number(effective),
@@ -244,7 +249,8 @@ export async function loadTrackProgressMatrix(options: {
       eventEntries,
       checks,
       adhoc,
-      submissions
+      submissions,
+      allSemCategories
     );
 
     if (awardTrackMeta?.requires_base_completion) {
@@ -256,7 +262,8 @@ export async function loadTrackProgressMatrix(options: {
         eventEntries,
         checks,
         adhoc,
-        submissions
+        submissions,
+        allSemCategories
       );
       return {
         ...row,
@@ -306,7 +313,7 @@ export async function loadMemberSemesterProgress(options: {
     supabase
       .from("event_registrations")
       .select(
-        "id, profile_id, event_id, rsvp_status, attendance_status, credits_awarded, events!inner(id, title, semester_id, requirement_category_id, default_credit_value), event_shifts!inner(id, label, start_time, credit_override)"
+        "id, profile_id, event_id, rsvp_status, attendance_status, credits_awarded, events!inner(id, title, semester_id, requirement_category_id, requirement_category_slugs, default_credit_value), event_shifts!inner(id, label, start_time, credit_override)"
       )
       .eq("profile_id", options.profile.id)
       .eq("events.semester_id", options.semesterId),
@@ -347,6 +354,7 @@ export async function loadMemberSemesterProgress(options: {
             title: string;
             semester_id: string | null;
             requirement_category_id: string | null;
+            requirement_category_slugs?: string[] | null;
             default_credit_value: number;
           }
         | Array<{
@@ -354,6 +362,7 @@ export async function loadMemberSemesterProgress(options: {
             title: string;
             semester_id: string | null;
             requirement_category_id: string | null;
+            requirement_category_slugs?: string[] | null;
             default_credit_value: number;
           }>;
       event_shifts:
@@ -392,6 +401,9 @@ export async function loadMemberSemesterProgress(options: {
       requirement_category_slug: evt?.requirement_category_id
         ? (categorySlugById.get(evt.requirement_category_id) ?? null)
         : null,
+      requirement_category_slugs: Array.isArray(evt?.requirement_category_slugs)
+        ? evt.requirement_category_slugs
+        : [],
       rsvp_status: row.rsvp_status,
       attendance_status: row.attendance_status,
       effective_credits: Number(effective),
@@ -411,7 +423,8 @@ export async function loadMemberSemesterProgress(options: {
     eventEntries,
     checks,
     adhoc,
-    submissions
+    submissions,
+    allSemCategories
   );
 
   const allAwards = (allAwardRows ?? []) as AwardTrackRow[];
@@ -430,7 +443,8 @@ export async function loadMemberSemesterProgress(options: {
         eventEntries,
         checks,
         adhoc,
-        submissions
+        submissions,
+        allSemCategories
       );
 
       const baseComplete = baseProgress.allComplete;

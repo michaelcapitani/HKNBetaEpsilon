@@ -78,7 +78,7 @@ export async function createElectionAction(
   revalidatePath("/elections");
   return {
     ok: true,
-    message: `Created "${title}"${seedStandard ? " with 9 standard officer positions" : ""}.`,
+    message: `Created "${title}"${seedStandard ? ` with ${STANDARD_OFFICER_SLATE.length} standard leadership positions` : ""}.`,
   };
 }
 

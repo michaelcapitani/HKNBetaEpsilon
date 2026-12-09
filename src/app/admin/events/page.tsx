@@ -5,10 +5,14 @@ import { getVisibleEventsWithShifts } from "@/lib/events/queries";
 import {
   formatRequirementTrack,
   isRequirementTrack,
+  type RequirementFeatureHook,
 } from "@/lib/progress/types";
 import { HairlineSection } from "@/components/ui/hairline-section";
 import { AdminSubnav } from "@/components/admin/admin-subnav";
-import { EventsAdminConsole } from "@/components/admin/events-admin-console";
+import {
+  EventsAdminConsole,
+  type RequirementGroupOption,
+} from "@/components/admin/events-admin-console";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +43,8 @@ export default async function AdminEventsPage() {
   const events = await getVisibleEventsWithShifts(profile);
 
   let semesters: Array<{ id: string; name: string; is_active: boolean }> = [];
-  let categories: Array<{ id: string; name: string; audience: string }> = [];
+  let requirementGroups: RequirementGroupOption[] = [];
+  let categorySlugById: Record<string, string> = {};
 
   if (supabase) {
     const [{ data: semRows }, { data: catRows }] = await Promise.all([
@@ -49,17 +54,47 @@ export default async function AdminEventsPage() {
         .order("starts_on", { ascending: false }),
       supabase
         .from("requirement_categories")
-        .select("id, name, track")
+        .select("id, semester_id, slug, name, track, parent_slug, feature_hook")
         .order("sort_order", { ascending: true }),
     ]);
+
     semesters = semRows ?? [];
-    categories = (catRows ?? []).map((c) => ({
-      id: c.id,
-      name: c.name,
-      audience: isRequirementTrack(c.track)
+
+    const bySlug = new Map<string, RequirementGroupOption>();
+    const slugMap: Record<string, string> = {};
+
+    for (const c of catRows ?? []) {
+      const slug = String(c.slug ?? "").trim().toLowerCase();
+      if (!slug) continue;
+      slugMap[String(c.id)] = slug;
+      const trackLabel = isRequirementTrack(c.track)
         ? formatRequirementTrack(c.track)
-        : c.track,
-    }));
+        : String(c.track);
+
+      const existing = bySlug.get(slug);
+      if (existing) {
+        if (!existing.tracks.includes(trackLabel)) {
+          existing.tracks.push(trackLabel);
+        }
+        if (!existing.parent_slug && c.parent_slug) {
+          existing.parent_slug = String(c.parent_slug);
+        }
+        if (!existing.feature_hook && c.feature_hook) {
+          existing.feature_hook = c.feature_hook as RequirementFeatureHook;
+        }
+      } else {
+        bySlug.set(slug, {
+          slug,
+          label: String(c.name),
+          tracks: [trackLabel],
+          parent_slug: c.parent_slug ? String(c.parent_slug) : null,
+          feature_hook: (c.feature_hook as RequirementFeatureHook | null) ?? null,
+        });
+      }
+    }
+
+    requirementGroups = Array.from(bySlug.values());
+    categorySlugById = slugMap;
   }
 
   return (
@@ -67,15 +102,15 @@ export default async function AdminEventsPage() {
       <section className="bg-[#002855] text-white">
         <div className="mx-auto w-full max-w-[1680px] px-4 py-10 sm:px-6 lg:px-10 space-y-2">
           <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
-            Admin Console · Events & Shifts
+            Admin Console · Events &amp; Shifts
           </div>
           <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
-            Events, Shifts & Attendance
+            Events, Shifts &amp; Attendance
           </h1>
           <p className="max-w-2xl text-sm text-slate-200">
-            Publish multi-shift chapter events, manage capacity caps and
-            waitlists, and open each event&apos;s QR check-in and Attendance
-            Approval console.
+            Create and edit chapter events, configure cross-track requirement
+            credits, generate recurring shifts, and open each event&apos;s QR
+            check-in and Attendance Approval console.
           </p>
         </div>
       </section>
@@ -86,7 +121,8 @@ export default async function AdminEventsPage() {
         <EventsAdminConsole
           events={events}
           semesters={semesters}
-          categories={categories}
+          requirementGroups={requirementGroups}
+          categorySlugById={categorySlugById}
         />
       </div>
     </div>

@@ -99,3 +99,50 @@ export async function awardAdhocCreditAction(
     message: `Awarded ${credits} ad-hoc credit(s).`,
   };
 }
+
+export async function bulkPromoteCompletedElecteesAction(
+  profileIds: string[],
+  semesterName: string
+): Promise<ProgressActionResult> {
+  const caller = await getCurrentProfile();
+  if (!caller || !canManageProgress(caller)) {
+    return {
+      ok: false,
+      message: "Progress & member management permission required.",
+    };
+  }
+
+  const cleanIds = Array.from(new Set(profileIds.map((id) => id.trim()).filter(Boolean)));
+  if (cleanIds.length === 0) {
+    return { ok: false, message: "No completed electees selected to promote." };
+  }
+
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return { ok: false, message: "Supabase is not configured." };
+
+  const { error } = await supabase
+    .from("profiles")
+    .update({
+      membership_status: "active_member",
+      initiation_term: semesterName || null,
+    })
+    .in("id", cleanIds)
+    .eq("membership_status", "electee");
+
+  if (error) {
+    return {
+      ok: false,
+      message: `Bulk promotion failed: ${error.message}`,
+    };
+  }
+
+  revalidatePath("/admin/progress");
+  revalidatePath("/admin/members");
+  revalidatePath("/members");
+  revalidatePath("/progress");
+  revalidatePath("/profile");
+  return {
+    ok: true,
+    message: `Promoted ${cleanIds.length} completed electee${cleanIds.length === 1 ? "" : "s"} to Active Member.`,
+  };
+}

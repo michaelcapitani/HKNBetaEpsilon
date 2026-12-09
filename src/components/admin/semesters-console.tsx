@@ -23,6 +23,7 @@ import {
 } from "@/lib/progress/types";
 import { StatusLabel } from "@/components/ui/status-label";
 import {
+  cloneSemesterRequirementsAction,
   createAwardTrackAction,
   createRequirementCategoryAction,
   createSemesterAction,
@@ -58,6 +59,7 @@ export function SemestersConsole({
   const [confirmDeleteAwardId, setConfirmDeleteAwardId] = React.useState<
     string | null
   >(null);
+  const [cloneSourceId, setCloneSourceId] = React.useState<string>("");
   const [dragState, setDragState] = React.useState<{
     track: RequirementTrack;
     sourceId: string;
@@ -111,6 +113,26 @@ export function SemestersConsole({
     award: opt.award,
     list: semCategories.filter((c) => c.track === opt.value),
   }));
+
+  const uniqueParentSlugs = React.useMemo(() => {
+    const map = new Map<string, string>();
+    for (const c of semCategories) {
+      if (!map.has(c.slug)) map.set(c.slug, c.name);
+    }
+    return Array.from(map.entries());
+  }, [semCategories]);
+
+  function handleCloneRules() {
+    if (!cloneSourceId || !selectedSemId) return;
+    startTransition(async () => {
+      const res = await cloneSemesterRequirementsAction(
+        cloneSourceId,
+        selectedSemId
+      );
+      setBanner(res);
+      if (res.ok) setCloneSourceId("");
+    });
+  }
 
   function handleCreateSemester(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -497,18 +519,52 @@ export function SemestersConsole({
         className="space-y-6 border-t pt-8"
         style={{ borderColor: "var(--border-rule)" }}
       >
-        <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h2 className="font-editorial text-2xl">
-            Requirement Rules ·{" "}
-            {semesters.find((s) => s.id === selectedSemId)?.name ?? ""}
-          </h2>
-          <p
-            className="font-tech text-xs"
-            style={{ color: "var(--text-muted)" }}
-          >
-            Drag the left grip handle to reorder rules within a track, or click
-            Edit to update.
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-editorial text-2xl">
+              Requirement Rules ·{" "}
+              {semesters.find((s) => s.id === selectedSemId)?.name ?? ""}
+            </h2>
+            <p
+              className="font-tech text-xs"
+              style={{ color: "var(--text-muted)" }}
+            >
+              Drag the left grip handle to reorder rules within a track, or click
+              Edit to configure sub-requirement rollups and page hooks.
+            </p>
+          </div>
+
+          {semesters.length > 1 && selectedSemId && (
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={cloneSourceId}
+                onChange={(e) => setCloneSourceId(e.target.value)}
+                aria-label="Source semester to clone rules from"
+                className="min-h-[40px] border px-3 text-xs"
+                style={{
+                  backgroundColor: "var(--bg-canvas)",
+                  borderColor: "var(--border-rule)",
+                }}
+              >
+                <option value="">Copy rules from another semester...</option>
+                {semesters
+                  .filter((s) => s.id !== selectedSemId)
+                  .map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+              </select>
+              <button
+                type="button"
+                disabled={isPending || !cloneSourceId}
+                onClick={handleCloneRules}
+                className="inline-flex min-h-[40px] items-center bg-[#002855] px-3.5 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-40"
+              >
+                Clone Rules
+              </button>
+            </div>
+          )}
         </div>
 
         <div className="grid gap-6 lg:grid-cols-3">
@@ -766,6 +822,43 @@ export function SemestersConsole({
                             }}
                           />
 
+                          <div className="grid grid-cols-2 gap-2">
+                            <select
+                              name="parent_slug"
+                              defaultValue={cat.parent_slug ?? ""}
+                              aria-label="Parent requirement rollup"
+                              className="min-h-[40px] border px-2 text-xs"
+                              style={{
+                                backgroundColor: "var(--bg-canvas)",
+                                borderColor: "var(--border-rule)",
+                              }}
+                            >
+                              <option value="">No parent rollup</option>
+                              {uniqueParentSlugs
+                                .filter(([slug]) => slug !== cat.slug)
+                                .map(([slug, label]) => (
+                                  <option key={slug} value={slug}>
+                                    Rolls up → {label} ({slug})
+                                  </option>
+                                ))}
+                            </select>
+
+                            <select
+                              name="feature_hook"
+                              defaultValue={cat.feature_hook ?? ""}
+                              aria-label="Page integration hook"
+                              className="min-h-[40px] border px-2 text-xs"
+                              style={{
+                                backgroundColor: "var(--bg-canvas)",
+                                borderColor: "var(--border-rule)",
+                              }}
+                            >
+                              <option value="">No page hook</option>
+                              <option value="tutoring">Unlocks /tutoring</option>
+                              <option value="db_cafe">Unlocks /db-cafe POS</option>
+                            </select>
+                          </div>
+
                           <label className="flex items-center gap-2 text-xs cursor-pointer">
                             <input
                               type="checkbox"
@@ -837,6 +930,8 @@ export function SemestersConsole({
                                 style={{ color: "var(--text-muted)" }}
                               >
                                 Target: {Number(cat.target_value)} {cat.unit}
+                                {cat.parent_slug ? ` · → ${cat.parent_slug}` : ""}
+                                {cat.feature_hook ? ` · /${cat.feature_hook === "db_cafe" ? "db-cafe" : "tutoring"}` : ""}
                               </div>
                             </div>
                           </div>
@@ -973,6 +1068,39 @@ export function SemestersConsole({
                   borderColor: "var(--border-rule)",
                 }}
               />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <select
+                  name="parent_slug"
+                  defaultValue=""
+                  aria-label="Optional parent requirement"
+                  className="min-h-[44px] border px-3 text-xs"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-rule)",
+                  }}
+                >
+                  <option value="">Sub-requirement of: None (standalone)</option>
+                  {uniqueParentSlugs.map(([slug, label]) => (
+                    <option key={slug} value={slug}>
+                      Rolls up into {label} ({slug})
+                    </option>
+                  ))}
+                </select>
+                <select
+                  name="feature_hook"
+                  defaultValue=""
+                  aria-label="Optional page integration hook"
+                  className="min-h-[44px] border px-3 text-xs"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-rule)",
+                  }}
+                >
+                  <option value="">Page Hook: None</option>
+                  <option value="tutoring">Tutoring Page (/tutoring)</option>
+                  <option value="db_cafe">dB Cafe Page &amp; POS (/db-cafe)</option>
+                </select>
+              </div>
               <label className="flex items-center gap-2 text-xs cursor-pointer">
                 <input type="checkbox" name="requires_pdf_upload" />
                 <span>

@@ -76,9 +76,10 @@ export default async function TutoringPage() {
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {CORE_COURSES.map((course) => (
-                <span
+                <a
                   key={course}
-                  className="border px-2.5 py-1 font-tech text-xs font-medium"
+                  href={`?course=${encodeURIComponent(course)}#upcoming-tutoring-shifts`}
+                  className="border px-2.5 py-1 font-tech text-xs font-medium transition-colors hover:border-[var(--brand-ieee-blue)] hover:text-[var(--brand-ieee-blue)]"
                   style={{
                     borderColor: "var(--border-rule)",
                     backgroundColor: "var(--bg-canvas)",
@@ -86,27 +87,29 @@ export default async function TutoringPage() {
                   }}
                 >
                   {course}
-                </span>
+                </a>
               ))}
             </div>
           </div>
         </div>
       </section>
 
-      <HairlineSection
-        title="Upcoming Tutoring Shifts"
-        action={
-          <Link
-            href="/events"
-            className="inline-flex min-h-[44px] items-center font-ui text-sm font-semibold hover:underline"
-            style={{ color: "var(--brand-ieee-blue)" }}
-          >
-            IEEE-HKN Members: Sign Up to Tutor →
-          </Link>
-        }
-      >
-        <TutoringScheduleClient shifts={shifts} />
-      </HairlineSection>
+      <div id="upcoming-tutoring-shifts">
+        <HairlineSection
+          title="Upcoming Tutoring Shifts"
+          action={
+            <Link
+              href="/events?type=tutoring"
+              className="inline-flex min-h-[44px] items-center font-ui text-sm font-semibold hover:underline"
+              style={{ color: "var(--brand-ieee-blue)" }}
+            >
+              IEEE-HKN Members: Sign Up to Tutor →
+            </Link>
+          }
+        >
+          <TutoringScheduleClient shifts={shifts} />
+        </HairlineSection>
+      </div>
 
       {doc?.body_md && (
         <HairlineSection surface="alt" title="How Drop-In Tutoring Works">

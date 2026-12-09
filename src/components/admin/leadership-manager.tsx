@@ -10,6 +10,7 @@ import {
   upsertLeadershipAction,
 } from "@/app/admin/actions";
 import { StatusLabel } from "@/components/ui/status-label";
+import { STANDARD_LEADERSHIP_ROLE_PRESETS } from "@/lib/cms/defaults";
 import { resolveLeadershipPhotoUrl } from "@/lib/cms/leadership-photos";
 import { LEADERSHIP_GROUP_META, sortLeadershipGroup } from "@/lib/cms/sorting";
 import type { LeadershipEntry, LeadershipGroup } from "@/lib/cms/types";
@@ -220,6 +221,44 @@ export function LeadershipManager({
               backgroundColor: "var(--bg-canvas)",
             }}
           />
+        </label>
+
+        <label className="block space-y-1">
+          <span className="font-tech text-xs font-bold uppercase">
+            Quick Role Preset (Optional)
+          </span>
+          <select
+            disabled={!canEdit}
+            value=""
+            onChange={(e) => {
+              const preset = STANDARD_LEADERSHIP_ROLE_PRESETS.find(
+                (p) => p.role_title === e.target.value
+              );
+              if (!preset) return;
+              setForm((prev) => ({
+                ...prev,
+                role_title: preset.role_title,
+                role_group: preset.role_group,
+                email: preset.email ?? "",
+                role_description:
+                  prev.role_description.trim() || preset.role_description,
+              }));
+            }}
+            className="min-h-[44px] w-full border px-3 text-sm"
+            style={{
+              borderColor: "var(--border-input)",
+              backgroundColor: "var(--bg-canvas)",
+            }}
+          >
+            <option value="">Auto-fill role, group &amp; default email...</option>
+            {STANDARD_LEADERSHIP_ROLE_PRESETS.map((preset) => (
+              <option key={preset.role_title} value={preset.role_title}>
+                {preset.role_title}
+                {preset.role_group === "committee_chairs" ? " (Committee)" : ""}
+                {preset.email ? ` — ${preset.email}` : ""}
+              </option>
+            ))}
+          </select>
         </label>
 
         <div className="grid gap-3 sm:grid-cols-2">

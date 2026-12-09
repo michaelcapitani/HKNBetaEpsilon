@@ -6,6 +6,7 @@ import { MarkdownContent } from "@/components/ui/markdown-content";
 import { StatusLabel } from "@/components/ui/status-label";
 import { getSiteContentMap } from "@/lib/cms/queries";
 import {
+  computeDbCafeLiveStatus,
   DB_CAFE_CATEGORIES,
   DB_CAFE_VENMO_HANDLE,
   formatPriceCents,
@@ -43,6 +44,7 @@ export default async function DbCafePage() {
 
   const doc = content.services_db_cafe;
   const canEdit = canEditSiteContent(profile) || canManageDbCafe(profile);
+  const liveStatus = computeDbCafeLiveStatus(hours);
 
   const groupedMenu = new Map<string, DbCafeMenuItemRow[]>();
   for (const item of menuItems) {
@@ -66,8 +68,33 @@ export default async function DbCafePage() {
       <section className="bg-[#002855] text-white">
         <div className="mx-auto w-full px-4 py-12 sm:px-6 lg:px-10 xl:px-14 grid gap-8 lg:grid-cols-12 lg:items-center">
           <div className="space-y-4 lg:col-span-7">
-            <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
-              Student Services · EECS Building North Campus
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
+                Student Services · EECS Building North Campus
+              </div>
+              {liveStatus && (
+                <span
+                  className="inline-flex items-center gap-1.5 px-2.5 py-0.5 font-tech text-[11px] font-bold uppercase tracking-wider"
+                  style={{
+                    backgroundColor: liveStatus.isOpen
+                      ? "rgba(22, 163, 74, 0.2)"
+                      : "rgba(255, 255, 255, 0.12)",
+                    border: liveStatus.isOpen
+                      ? "1px solid #4ADE80"
+                      : "1px solid rgba(255, 255, 255, 0.3)",
+                    color: liveStatus.isOpen ? "#86EFAC" : "#E2E8F0",
+                  }}
+                  title={liveStatus.detail}
+                >
+                  <span
+                    className="h-2 w-2 rounded-full"
+                    style={{
+                      backgroundColor: liveStatus.isOpen ? "#4ADE80" : "#94A3B8",
+                    }}
+                  />
+                  {liveStatus.label}
+                </span>
+              )}
             </div>
             <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
               The dB Cafe

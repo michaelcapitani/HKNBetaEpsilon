@@ -359,125 +359,135 @@ export const DEFAULT_CHAPTER_AWARDS: ChapterAward[] = [
   },
 ];
 
-export const DEFAULT_LEADERSHIP_ENTRIES: LeadershipEntry[] = [
-  {
-    id: "lead-1",
-    full_name: "Chapter President",
-    role_title: "President",
-    role_group: "executive_board",
-    role_description:
-      "Leads chapter vision, coordinates the Executive Board, and represents Beta Epsilon with IEEE-HKN headquarters and EECS.",
-    email: "hkn-officers@umich.edu",
+export interface LeadershipRolePreset {
+  role_title: string;
+  role_group: LeadershipEntry["role_group"];
+  email: string | null;
+  role_description: string;
+  sort_order: number;
+}
+
+export const STANDARD_LEADERSHIP_ROLE_PRESETS: ReadonlyArray<LeadershipRolePreset> =
+  [
+    {
+      role_title: "President",
+      role_group: "executive_board",
+      email: "hkn-president@umich.edu",
+      role_description:
+        "Leads chapter vision, coordinates the Executive Board, and represents Beta Epsilon with IEEE-HKN headquarters and EECS.",
+      sort_order: 1,
+    },
+    {
+      role_title: "Vice President",
+      role_group: "executive_board",
+      email: "hkn-vp@umich.edu",
+      role_description:
+        "Oversees electee onboarding, requirement tracking, and initiation logistics each semester.",
+      sort_order: 2,
+    },
+    {
+      role_title: "Secretary",
+      role_group: "executive_board",
+      email: "hkn-secretary@umich.edu",
+      role_description:
+        "Maintains chapter records, meeting minutes, official membership reporting, and communications.",
+      sort_order: 3,
+    },
+    {
+      role_title: "Treasurer",
+      role_group: "executive_board",
+      email: "hkn-treasurer@umich.edu",
+      role_description:
+        "Manages chapter finances, dB Cafe operations budget, dues, and reimbursements.",
+      sort_order: 4,
+    },
+    {
+      role_title: "Events",
+      role_group: "executive_board",
+      email: "hkn-events@umich.edu",
+      role_description:
+        "Coordinates chapter-wide events, general meetings, room reservations, and logistics.",
+      sort_order: 5,
+    },
+    {
+      role_title: "Corporate Relations Officer",
+      role_group: "executive_board",
+      email: "hkn-corporate@umich.edu",
+      role_description:
+        "Coordinates tech talks, recruiter partnerships, sponsor tiers, and the opt-in Résumé Book.",
+      sort_order: 6,
+    },
+    {
+      role_title: "Activities",
+      role_group: "executive_board",
+      email: "hkn-activities@umich.edu",
+      role_description:
+        "Plans social events, electee-active mixers, and chapter community programming.",
+      sort_order: 7,
+    },
+    {
+      role_title: "Projects (Service)",
+      role_group: "executive_board",
+      email: "hkn-projects@umich.edu",
+      role_description:
+        "Organizes EECS peer tutoring, K-12 STEM outreach workshops, and chapter service projects.",
+      sort_order: 8,
+    },
+    {
+      role_title: "Webmaster",
+      role_group: "committee_chairs",
+      email: "hkn.website@umich.edu",
+      role_description:
+        "Maintains the chapter website, member portal, infrastructure, and officer transition tooling.",
+      sort_order: 1,
+    },
+    {
+      role_title: "dB Cafe",
+      role_group: "committee_chairs",
+      email: "hkn-dbcafe@umich.edu",
+      role_description:
+        "Directs daily operations, inventory, POS, and student staffing for the North Campus dB Cafe.",
+      sort_order: 2,
+    },
+    {
+      role_title: "Electee Team Leads",
+      role_group: "committee_chairs",
+      email: "hkn-officers@umich.edu",
+      role_description:
+        "Mentors electee project teams and supports electees through semester requirements.",
+      sort_order: 3,
+    },
+    {
+      role_title: "Faculty Advisor",
+      role_group: "faculty_advisors",
+      email: null,
+      role_description:
+        "Provides institutional continuity, faculty mentorship, and administrative oversight for Beta Epsilon.",
+      sort_order: 1,
+    },
+    {
+      role_title: "Advisor",
+      role_group: "faculty_advisors",
+      email: "hkn-advisors@umich.edu",
+      role_description:
+        "Advises the Executive Board on chapter governance, continuity, and officer transitions.",
+      sort_order: 2,
+    },
+  ];
+
+export const DEFAULT_LEADERSHIP_ENTRIES: LeadershipEntry[] =
+  STANDARD_LEADERSHIP_ROLE_PRESETS.map((preset, idx) => ({
+    id: `lead-${idx + 1}`,
+    full_name: preset.role_title,
+    role_title: preset.role_title,
+    role_group: preset.role_group,
+    role_description: preset.role_description,
+    email: preset.email,
     photo_url: null,
     semester_id: DEFAULT_ACTIVE_SEMESTER.id,
-    sort_order: 1,
+    sort_order: preset.sort_order,
     is_active: true,
-  },
-  {
-    id: "lead-2",
-    full_name: "Vice President",
-    role_title: "Vice President",
-    role_group: "executive_board",
-    role_description:
-      "Oversees electee onboarding, requirement tracking, and initiation logistics each semester.",
-    email: "hkn-officers@umich.edu",
-    photo_url: null,
-    semester_id: DEFAULT_ACTIVE_SEMESTER.id,
-    sort_order: 2,
-    is_active: true,
-  },
-  {
-    id: "lead-3",
-    full_name: "Treasurer",
-    role_title: "Treasurer",
-    role_group: "executive_board",
-    role_description:
-      "Manages chapter finances, dB Cafe operations budget, dues, and corporate sponsorships.",
-    email: "hkn-officers@umich.edu",
-    photo_url: null,
-    semester_id: DEFAULT_ACTIVE_SEMESTER.id,
-    sort_order: 3,
-    is_active: true,
-  },
-  {
-    id: "lead-4",
-    full_name: "Secretary",
-    role_title: "Secretary",
-    role_group: "executive_board",
-    role_description:
-      "Maintains chapter records, meeting minutes, official membership reporting, and communications.",
-    email: "hkn-officers@umich.edu",
-    photo_url: null,
-    semester_id: DEFAULT_ACTIVE_SEMESTER.id,
-    sort_order: 4,
-    is_active: true,
-  },
-  {
-    id: "lead-5",
-    full_name: "Corporate Relations Chair",
-    role_title: "Corporate Relations Chair",
-    role_group: "committee_chairs",
-    role_description:
-      "Coordinates tech talks, recruiter partnerships, sponsor tiers, and the opt-in Résumé Book.",
-    email: "hkn-officers@umich.edu",
-    photo_url: null,
-    semester_id: DEFAULT_ACTIVE_SEMESTER.id,
-    sort_order: 1,
-    is_active: true,
-  },
-  {
-    id: "lead-6",
-    full_name: "Service & Outreach Chair",
-    role_title: "Service & Outreach Chair",
-    role_group: "committee_chairs",
-    role_description:
-      "Organizes EECS tutoring schedules, K-12 STEM outreach events, and community service shifts.",
-    email: "hkn-officers@umich.edu",
-    photo_url: null,
-    semester_id: DEFAULT_ACTIVE_SEMESTER.id,
-    sort_order: 2,
-    is_active: true,
-  },
-  {
-    id: "lead-7",
-    full_name: "dB Cafe Operations Chair",
-    role_title: "dB Cafe Chair",
-    role_group: "committee_chairs",
-    role_description:
-      "Directs daily operations, inventory, and student staffing for the North Campus dB Cafe.",
-    email: "hkn-officers@umich.edu",
-    photo_url: null,
-    semester_id: DEFAULT_ACTIVE_SEMESTER.id,
-    sort_order: 3,
-    is_active: true,
-  },
-  {
-    id: "lead-8",
-    full_name: "Webmaster & Systems Chair",
-    role_title: "Webmaster",
-    role_group: "committee_chairs",
-    role_description:
-      "Maintains the chapter web portal, authentication systems, and officer transition tooling.",
-    email: "hkn-officers@umich.edu",
-    photo_url: null,
-    semester_id: DEFAULT_ACTIVE_SEMESTER.id,
-    sort_order: 4,
-    is_active: true,
-  },
-  {
-    id: "lead-9",
-    full_name: "EECS Faculty Advisor",
-    role_title: "Faculty Advisor",
-    role_group: "faculty_advisors",
-    role_description:
-      "Provides institutional continuity, faculty mentorship, and administrative oversight for Beta Epsilon.",
-    email: "hkn-officers@umich.edu",
-    photo_url: null,
-    semester_id: DEFAULT_ACTIVE_SEMESTER.id,
-    sort_order: 1,
-    is_active: true,
-  },
-];
+  }));
 
 export const DEFAULT_SPONSORS: SponsorEntry[] = [
   {

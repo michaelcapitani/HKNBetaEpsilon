@@ -1054,6 +1054,32 @@ export function DbCafePosClient({
                         }}
                       />
                     </label>
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCashGiven((cartSubtotalCents / 100).toFixed(2))
+                        }
+                        className="min-h-[30px] border px-2 font-tech text-[11px] font-bold uppercase hover:bg-[var(--bg-surface)]"
+                        style={{
+                          borderColor: "var(--brand-gold)",
+                          color: "var(--brand-gold-ink)",
+                        }}
+                      >
+                        Exact
+                      </button>
+                      {[1, 2, 5, 10, 20].map((amt) => (
+                        <button
+                          key={amt}
+                          type="button"
+                          onClick={() => setCashGiven(String(amt))}
+                          className="min-h-[30px] border px-2 font-tech text-[11px] font-bold hover:bg-[var(--bg-surface)]"
+                          style={{ borderColor: "var(--border-rule)" }}
+                        >
+                          ${amt}
+                        </button>
+                      ))}
+                    </div>
                     {changeCents !== null && (
                       <div className="flex items-center justify-between font-tech text-xs font-bold">
                         <span>{changeCents >= 0 ? "Change Due" : "Short"}</span>
@@ -1372,6 +1398,7 @@ export function DbCafePosClient({
               >
                 {filteredStockItems.map((item) => {
                   const isOut = item.stock_quantity <= 0;
+                  const isLow = item.stock_quantity > 0 && item.stock_quantity <= 5;
                   return (
                     <tr
                       key={item.id}
@@ -1409,17 +1436,24 @@ export function DbCafePosClient({
                       </td>
                       <td className="px-4 py-3 font-tech text-xs font-bold">
                         <span
-                          className="inline-block border px-2 py-0.5"
+                          className="inline-flex items-center gap-1.5 border px-2 py-0.5"
                           style={{
                             borderColor: isOut
                               ? "var(--brand-scarlet)"
-                              : "var(--border-rule)",
+                              : isLow
+                                ? "var(--brand-gold)"
+                                : "var(--border-rule)",
                             color: isOut
                               ? "var(--brand-scarlet)"
-                              : "var(--text-primary)",
+                              : isLow
+                                ? "var(--brand-gold-ink)"
+                                : "var(--text-primary)",
                           }}
                         >
-                          {item.stock_quantity}
+                          <span>{item.stock_quantity}</span>
+                          {isLow && (
+                            <span className="text-[10px] uppercase">Low</span>
+                          )}
                         </span>
                       </td>
                       <td className="px-4 py-3 font-tech text-xs">
@@ -1444,7 +1478,18 @@ export function DbCafePosClient({
                               color: "var(--brand-ieee-blue)",
                             }}
                           >
-                            + Add
+                            +12
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => stageStockItem(item, 24)}
+                            className="border px-2.5 py-1 font-tech text-xs font-bold uppercase hover:bg-[var(--bg-surface)]"
+                            style={{
+                              borderColor: "var(--brand-gold)",
+                              color: "var(--brand-gold-ink)",
+                            }}
+                          >
+                            +24
                           </button>
                           <button
                             type="button"

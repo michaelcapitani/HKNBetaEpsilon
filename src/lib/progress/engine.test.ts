@@ -177,4 +177,80 @@ describe("dual-stage progress engine", () => {
     expect(res.categories[0].approved).toBe(3);
     expect(res.allComplete).toBe(true);
   });
+
+  it("rolls up sub-requirements into parent categories and supports multi-slug events without double counting", () => {
+    const hierarchicalCats: RequirementCategoryRow[] = [
+      {
+        id: "cat-service",
+        semester_id: "sem-1",
+        track: "electee_undergrad",
+        slug: "service",
+        name: "Service Hours",
+        description: "",
+        unit: "hours",
+        target_value: 5,
+        sort_order: 1,
+      },
+      {
+        id: "cat-tutoring",
+        semester_id: "sem-1",
+        track: "electee_undergrad",
+        slug: "tutoring",
+        name: "Tutoring Shifts",
+        description: "",
+        unit: "hours",
+        target_value: 2,
+        sort_order: 2,
+        parent_slug: "service",
+        feature_hook: "tutoring",
+      },
+    ];
+    const events: ProgressEventEntry[] = [
+      {
+        registration_id: "r-tut-1",
+        profile_id: "p-1",
+        event_id: "e-tut",
+        event_title: "EECS Tutoring",
+        shift_label: "Mon 2-4 PM",
+        start_time: "2026-10-16T18:00:00Z",
+        semester_id: "sem-1",
+        requirement_category_id: null,
+        requirement_category_slugs: ["tutoring", "service"],
+        rsvp_status: "registered",
+        attendance_status: "approved",
+        effective_credits: 2,
+      },
+      {
+        registration_id: "r-tut-wait",
+        profile_id: "p-1",
+        event_id: "e-tut-2",
+        event_title: "EECS Tutoring",
+        shift_label: "Wed 2-4 PM",
+        start_time: "2026-10-18T18:00:00Z",
+        semester_id: "sem-1",
+        requirement_category_id: null,
+        requirement_category_slugs: ["tutoring"],
+        rsvp_status: "waitlisted",
+        attendance_status: "pending",
+        effective_credits: 2,
+      },
+    ];
+
+    const res = computeMemberProgress(
+      profile,
+      hierarchicalCats,
+      events,
+      [],
+      [],
+      [],
+      hierarchicalCats
+    );
+    // Credited once (2 hrs) to tutoring AND once (2 hrs) rolled up to service
+    expect(res.categories[0].approved).toBe(2);
+    expect(res.categories[1].approved).toBe(2);
+    expect(res.categories[1].isComplete).toBe(true);
+    // Waitlisted shift is tracked separately, not counted as confirmed projected
+    expect(res.categories[1].projected).toBe(0);
+    expect(res.categories[1].waitlistedEvents?.length).toBe(1);
+  });
 });

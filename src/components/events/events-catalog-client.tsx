@@ -38,6 +38,7 @@ interface EventsCatalogClientProps {
   gcalAutoSync?: boolean;
   canCreate: boolean;
   serverNowIso?: string;
+  initialTypeFilter?: string;
 }
 
 type TimeTab = "upcoming" | "my_rsvps" | "past";
@@ -49,9 +50,14 @@ export function EventsCatalogClient({
   gcalAutoSync = false,
   canCreate,
   serverNowIso,
+  initialTypeFilter,
 }: EventsCatalogClientProps) {
   const [tab, setTab] = React.useState<TimeTab>("upcoming");
-  const [typeFilter, setTypeFilter] = React.useState<string>("all");
+  const [typeFilter, setTypeFilter] = React.useState<string>(() =>
+    initialTypeFilter && initialTypeFilter in EVENT_TYPE_LABELS
+      ? initialTypeFilter
+      : "all"
+  );
   const [autoSync, setAutoSync] = React.useState<boolean>(gcalAutoSync);
   const [showAdvancedFeed, setShowAdvancedFeed] = React.useState(false);
   const [banner, setBanner] = React.useState<{
@@ -522,6 +528,7 @@ export function EventsCatalogClient({
               {evt.shifts.map((shift) => {
                 const isRegistered = shift.my_rsvp_status === "registered";
                 const isWaitlisted = shift.my_rsvp_status === "waitlisted";
+                const isEnded = new Date(shift.end_time).getTime() < nowMs;
                 const isFull =
                   shift.capacity !== null &&
                   shift.registered_count >= shift.capacity;
@@ -615,7 +622,9 @@ export function EventsCatalogClient({
                         <span>.ics</span>
                       </a>
 
-                      {isSignedIn ? (
+                      {isEnded ? (
+                        <StatusLabel tone="neutral" label="Shift Ended" />
+                      ) : isSignedIn ? (
                         (optimisticStatus[shift.id] ?? shift.my_rsvp_status) ===
                           "registered" ||
                         (optimisticStatus[shift.id] ?? shift.my_rsvp_status) ===

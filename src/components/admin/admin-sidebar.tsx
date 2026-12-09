@@ -203,10 +203,10 @@ export function AdminSidebar({
     .filter((g) => g.items.length > 0);
 
   const navContent = (
-    <div className="flex h-full flex-col justify-between gap-6">
-      <div className="space-y-5">
+    <div className="flex flex-col gap-4">
+      <div className="space-y-4">
         <div
-          className="border-b pb-4 space-y-1"
+          className="border-b pb-3 space-y-0.5"
           style={{ borderColor: "var(--border-rule)" }}
         >
           <div
@@ -232,7 +232,7 @@ export function AdminSidebar({
           )}
         </div>
 
-        <nav aria-label="Officer Console sections" className="space-y-5">
+        <nav aria-label="Officer Console sections" className="space-y-3.5">
           {visibleGroups.map((group) => (
             <div key={group.label} className="space-y-1">
               <div
@@ -256,7 +256,7 @@ export function AdminSidebar({
                       <Link
                         href={item.href}
                         aria-current={active ? "page" : undefined}
-                        className="flex min-h-[40px] flex-1 items-center justify-between gap-2 px-2.5 font-ui text-sm font-medium transition-colors hover:bg-[var(--bg-canvas)]"
+                        className="flex min-h-[40px] lg:min-h-[34px] flex-1 items-center justify-between gap-2 px-2.5 font-ui text-sm font-medium transition-colors hover:bg-[var(--bg-canvas)]"
                         style={{
                           backgroundColor: active
                             ? "var(--bg-canvas)"
@@ -369,7 +369,7 @@ export function AdminSidebar({
           borderColor: "var(--border-rule)",
         }}
       >
-        <div className="sticky top-[68px] max-h-[calc(100dvh-68px)] overflow-y-auto p-5">
+        <div className="sticky top-[68px] px-4 pt-4 pb-8">
           {navContent}
         </div>
       </aside>

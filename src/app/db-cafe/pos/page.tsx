@@ -66,7 +66,7 @@ export default async function DbCafePosPage() {
             </p>
             <div className="flex flex-wrap gap-3 pt-1">
               <Link
-                href="/events"
+                href="/events?type=db_cafe"
                 className="inline-flex min-h-[44px] items-center bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white"
                 style={{ borderBottom: "3px solid #FFC72C" }}
               >
@@ -88,7 +88,7 @@ export default async function DbCafePosPage() {
 
   const [items, transactions] = await Promise.all([
     getDbCafeMenuItems(access.canManage),
-    getDbCafeTransactions(300),
+    getDbCafeTransactions(2000),
   ]);
 
   const accessLabel = access.canManage

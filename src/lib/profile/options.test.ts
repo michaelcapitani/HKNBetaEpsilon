@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   EECS_COURSE_CATALOG,
+  formatTermString,
   getEecsCourseTier,
   isTutoringEligibleCourse,
   parseNonEecsCourses,
+  parseTermString,
   sanitizeSpecialTopics,
+  TERM_SEASONS,
 } from "./options";
 
 describe("profile EECS course catalog & helpers", () => {
@@ -52,5 +55,17 @@ describe("profile EECS course catalog & helpers", () => {
       "rob 101",
       "STATS 412",
     ]);
+  });
+
+  it("parses and formats Fall/Winter/Summer term strings cleanly", () => {
+    expect(TERM_SEASONS).toEqual(["Fall", "Winter", "Summer"]);
+    expect(parseTermString("Fall 2026")).toEqual({ season: "Fall", year: "2026" });
+    expect(parseTermString("winter 2027")).toEqual({ season: "Winter", year: "2027" });
+    expect(parseTermString("Summer 2025")).toEqual({ season: "Summer", year: "2025" });
+    expect(parseTermString("2028")).toEqual({ season: "", year: "2028" });
+    expect(parseTermString(null)).toEqual({ season: "", year: "" });
+    expect(formatTermString("Winter", "2027")).toBe("Winter 2027");
+    expect(formatTermString("", "2027")).toBe("2027");
+    expect(formatTermString("Fall", "")).toBe("");
   });
 });

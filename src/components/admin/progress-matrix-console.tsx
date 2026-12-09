@@ -23,6 +23,7 @@ import { buildProgressMatrixCsv } from "@/lib/progress/engine";
 import { StatusLabel } from "@/components/ui/status-label";
 import {
   awardAdhocCreditAction,
+  bulkPromoteCompletedElecteesAction,
   toggleManualCheckAction,
 } from "@/app/admin/progress/actions";
 
@@ -46,22 +47,73 @@ export function ProgressMatrixConsole({
   canEdit,
 }: ProgressMatrixConsoleProps) {
   const [query, setQuery] = React.useState("");
+  const [statusFilter, setStatusFilter] = React.useState<
+    "all" | "complete" | "behind" | "pending_pdfs"
+  >("all");
   const [banner, setBanner] = React.useState<{
     ok: boolean;
     message: string;
   } | null>(null);
   const [isPending, startTransition] = React.useTransition();
 
+  const completedElecteeIds = React.useMemo(
+    () =>
+      rows
+        .filter(
+          (r) =>
+            r.allComplete && r.profile.membership_status === "electee"
+        )
+        .map((r) => r.profile.id),
+    [rows]
+  );
+
+  const pendingPdfCount = React.useMemo(
+    () =>
+      rows.filter((r) =>
+        r.categories.some((c) => Boolean(c.submission) && !c.manualChecked)
+      ).length,
+    [rows]
+  );
+
   const filteredRows = React.useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return rows;
-    return rows.filter(
-      (r) =>
-        r.profile.full_name.toLowerCase().includes(q) ||
-        r.profile.email.toLowerCase().includes(q) ||
-        (r.profile.uniqname ?? "").toLowerCase().includes(q)
-    );
-  }, [rows, query]);
+    return rows.filter((r) => {
+      if (
+        q &&
+        !r.profile.full_name.toLowerCase().includes(q) &&
+        !r.profile.email.toLowerCase().includes(q) &&
+        !(r.profile.uniqname ?? "").toLowerCase().includes(q)
+      ) {
+        return false;
+      }
+      if (statusFilter === "complete") return r.allComplete;
+      if (statusFilter === "behind") return !r.allProjectedComplete;
+      if (statusFilter === "pending_pdfs") {
+        return r.categories.some(
+          (c) => Boolean(c.submission) && !c.manualChecked
+        );
+      }
+      return true;
+    });
+  }, [rows, query, statusFilter]);
+
+  function handleBulkPromote() {
+    if (completedElecteeIds.length === 0) return;
+    if (
+      !window.confirm(
+        `Promote ${completedElecteeIds.length} completed electee(s) to Active Member for ${activeSemester.name}?`
+      )
+    ) {
+      return;
+    }
+    startTransition(async () => {
+      const res = await bulkPromoteCompletedElecteesAction(
+        completedElecteeIds,
+        activeSemester.name
+      );
+      setBanner(res);
+    });
+  }
 
   const completeCount = rows.filter((r) => r.allComplete).length;
   const onTrackCount = rows.filter(
@@ -232,18 +284,54 @@ export function ProgressMatrixConsole({
         </button>
       </div>
 
-      {/* Summary Strip + Search */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-4 font-tech text-xs uppercase tracking-wider">
-          <span>
-            Total: <strong>{rows.length}</strong>
-          </span>
-          <span style={{ color: "var(--status-approved)" }}>
-            Complete: <strong>{completeCount}</strong>
-          </span>
-          <span style={{ color: "var(--status-pending)" }}>
-            On Track: <strong>{onTrackCount}</strong>
-          </span>
+      {/* Summary Strip, Quick Filter Pills, Bulk Promote & Search */}
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-wrap items-center gap-2">
+          {(
+            [
+              { key: "all", label: `All (${rows.length})` },
+              { key: "complete", label: `Complete (${completeCount})` },
+              {
+                key: "behind",
+                label: `Behind (${rows.length - completeCount - onTrackCount})`,
+              },
+              { key: "pending_pdfs", label: `Pending PDFs (${pendingPdfCount})` },
+            ] as const
+          ).map((pill) => (
+            <button
+              key={pill.key}
+              type="button"
+              onClick={() => setStatusFilter(pill.key)}
+              className="min-h-[38px] border px-3 font-tech text-xs font-bold uppercase tracking-wider"
+              style={{
+                borderColor:
+                  statusFilter === pill.key
+                    ? "var(--brand-gold)"
+                    : "var(--border-rule)",
+                backgroundColor:
+                  statusFilter === pill.key ? "#002855" : "var(--bg-canvas)",
+                color:
+                  statusFilter === pill.key ? "#FFFFFF" : "var(--text-primary)",
+              }}
+            >
+              {pill.label}
+            </button>
+          ))}
+
+          {canEdit && completedElecteeIds.length > 0 && (
+            <button
+              type="button"
+              disabled={isPending}
+              onClick={handleBulkPromote}
+              className="inline-flex min-h-[38px] items-center gap-1.5 bg-[#FFC72C] px-3.5 font-ui text-xs font-bold uppercase tracking-wider text-[#002855] disabled:opacity-50"
+            >
+              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>
+                Promote {completedElecteeIds.length} Completed Electee
+                {completedElecteeIds.length === 1 ? "" : "s"}
+              </span>
+            </button>
+          )}
         </div>
 
         <div className="relative w-full sm:max-w-xs">
@@ -282,7 +370,16 @@ export function ProgressMatrixConsole({
             }}
           >
             <tr>
-              <th scope="col" className="px-4 py-3">Member</th>
+              <th
+                scope="col"
+                className="sticky left-0 z-10 px-4 py-3 border-r"
+                style={{
+                  backgroundColor: "var(--bg-surface)",
+                  borderColor: "var(--border-rule)",
+                }}
+              >
+                Member
+              </th>
               <th scope="col" className="px-4 py-3">Standing</th>
               {categories.map((cat) => (
                 <th key={cat.id} scope="col" className="px-4 py-3 whitespace-nowrap">
@@ -297,7 +394,13 @@ export function ProgressMatrixConsole({
           <tbody className="divide-y" style={{ borderColor: "var(--border-rule)" }}>
             {filteredRows.map((row) => (
               <tr key={row.profile.id}>
-                <td className="px-4 py-3 whitespace-nowrap">
+                <td
+                  className="sticky left-0 z-10 px-4 py-3 whitespace-nowrap border-r"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-rule)",
+                  }}
+                >
                   <div className="font-semibold text-sm">
                     {row.profile.full_name ||
                       row.profile.uniqname ||

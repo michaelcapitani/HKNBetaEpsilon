@@ -100,6 +100,8 @@ export interface AwardTrackRow {
   sort_order: number;
 }
 
+export type RequirementFeatureHook = "tutoring" | "db_cafe";
+
 export interface RequirementCategoryRow {
   id: string;
   semester_id: string;
@@ -111,6 +113,8 @@ export interface RequirementCategoryRow {
   target_value: number;
   sort_order: number;
   requires_pdf_upload?: boolean;
+  parent_slug?: string | null;
+  feature_hook?: RequirementFeatureHook | null;
 }
 
 export interface RequirementSubmissionRow {
@@ -155,6 +159,7 @@ export interface ProgressEventEntry {
   semester_id: string | null;
   requirement_category_id: string | null;
   requirement_category_slug?: string | null;
+  requirement_category_slugs?: string[];
   rsvp_status: "registered" | "waitlisted" | "cancelled";
   attendance_status: "pending" | "approved" | "rejected" | "no_show";
   effective_credits: number;
@@ -170,6 +175,7 @@ export interface CategoryProgressSummary {
   manualChecked: boolean;
   approvedEvents: ProgressEventEntry[];
   projectedEvents: ProgressEventEntry[];
+  waitlistedEvents?: ProgressEventEntry[];
   adhocEntries: AdhocCreditRow[];
   submission?: RequirementSubmissionRow | null;
 }

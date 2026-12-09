@@ -262,6 +262,10 @@ export async function createRequirementCategoryAction(
   const requiresPdfUpload =
     formData.get("requires_pdf_upload") === "on" ||
     formData.get("requires_pdf_upload") === "true";
+  const parentSlug = String(formData.get("parent_slug") ?? "").trim() || null;
+  const rawHook = String(formData.get("feature_hook") ?? "").trim();
+  const featureHook =
+    rawHook === "tutoring" || rawHook === "db_cafe" ? rawHook : null;
 
   if (!semesterId || !name) {
     return { ok: false, message: "Semester and category name are required." };
@@ -286,6 +290,8 @@ export async function createRequirementCategoryAction(
     target_value: Number.isNaN(targetVal) ? 1 : Math.max(0, targetVal),
     sort_order: nextSortOrder,
     requires_pdf_upload: requiresPdfUpload,
+    parent_slug: parentSlug,
+    feature_hook: featureHook,
   });
 
   if (error) {
@@ -316,6 +322,10 @@ export async function updateRequirementCategoryAction(
   const requiresPdfUpload =
     formData.get("requires_pdf_upload") === "on" ||
     formData.get("requires_pdf_upload") === "true";
+  const parentSlug = String(formData.get("parent_slug") ?? "").trim() || null;
+  const rawHook = String(formData.get("feature_hook") ?? "").trim();
+  const featureHook =
+    rawHook === "tutoring" || rawHook === "db_cafe" ? rawHook : null;
 
   if (!categoryId || !name) {
     return { ok: false, message: "Requirement ID and name are required." };
@@ -330,6 +340,8 @@ export async function updateRequirementCategoryAction(
       unit,
       target_value: Number.isNaN(targetVal) ? 1 : Math.max(0, targetVal),
       requires_pdf_upload: requiresPdfUpload,
+      parent_slug: parentSlug,
+      feature_hook: featureHook,
     })
     .eq("id", categoryId);
 
@@ -391,4 +403,101 @@ export async function deleteRequirementCategoryAction(
 
   revalidateRequirementRoutes();
   return { ok: true, message: "Requirement category removed." };
+}
+
+export async function cloneSemesterRequirementsAction(
+  sourceSemesterId: string,
+  targetSemesterId: string
+): Promise<SemesterActionResult> {
+  const check = await assertCanManageSemesters();
+  if (check.error || !check.supabase) {
+    return { ok: false, message: check.error ?? "Unauthorized." };
+  }
+
+  if (!sourceSemesterId || !targetSemesterId || sourceSemesterId === targetSemesterId) {
+    return {
+      ok: false,
+      message: "Choose a different source semester to copy rules from.",
+    };
+  }
+
+  const [{ data: sourceCats }, { data: targetCats }, { data: sourceAwards }, { data: targetAwards }] =
+    await Promise.all([
+      check.supabase
+        .from("requirement_categories")
+        .select("*")
+        .eq("semester_id", sourceSemesterId)
+        .order("sort_order", { ascending: true }),
+      check.supabase
+        .from("requirement_categories")
+        .select("track, slug")
+        .eq("semester_id", targetSemesterId),
+      check.supabase
+        .from("award_tracks")
+        .select("*")
+        .eq("semester_id", sourceSemesterId)
+        .order("sort_order", { ascending: true }),
+      check.supabase
+        .from("award_tracks")
+        .select("slug")
+        .eq("semester_id", targetSemesterId),
+    ]);
+
+  const existingAwardSlugs = new Set((targetAwards ?? []).map((a) => String(a.slug)));
+  const newAwards = (sourceAwards ?? [])
+    .filter((a) => !existingAwardSlugs.has(String(a.slug)))
+    .map((a) => ({
+      semester_id: targetSemesterId,
+      slug: a.slug,
+      name: a.name,
+      description: a.description,
+      applies_to_tracks: a.applies_to_tracks,
+      requires_base_completion: a.requires_base_completion,
+      sort_order: a.sort_order,
+    }));
+
+  if (newAwards.length > 0) {
+    await check.supabase.from("award_tracks").insert(newAwards);
+  }
+
+  const existingCatKeys = new Set(
+    (targetCats ?? []).map((c) => `${c.track}::${c.slug}`)
+  );
+  const newCats = (sourceCats ?? [])
+    .filter((c) => !existingCatKeys.has(`${c.track}::${c.slug}`))
+    .map((c) => ({
+      semester_id: targetSemesterId,
+      track: c.track,
+      slug: c.slug,
+      name: c.name,
+      description: c.description,
+      unit: c.unit,
+      target_value: c.target_value,
+      sort_order: c.sort_order,
+      requires_pdf_upload: c.requires_pdf_upload,
+      parent_slug: c.parent_slug ?? null,
+      feature_hook: c.feature_hook ?? null,
+    }));
+
+  if (newCats.length === 0 && newAwards.length === 0) {
+    return {
+      ok: true,
+      message: "Target semester already contains all rules from that source semester.",
+    };
+  }
+
+  if (newCats.length > 0) {
+    const { error } = await check.supabase
+      .from("requirement_categories")
+      .insert(newCats);
+    if (error) {
+      return { ok: false, message: `Clone failed: ${error.message}` };
+    }
+  }
+
+  revalidateRequirementRoutes();
+  return {
+    ok: true,
+    message: `Copied ${newCats.length} requirement rule(s) and ${newAwards.length} award track(s).`,
+  };
 }
