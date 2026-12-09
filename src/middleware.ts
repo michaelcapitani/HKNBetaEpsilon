@@ -37,17 +37,21 @@ export async function middleware(request: NextRequest) {
     },
   });
 
-  // Always verify session on the server with getUser() (never trust getSession() alone)
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  if (isAdminRoute) {
+    // Always verify admin sessions with GoTrue on /admin routes
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
 
-  // Protect /admin routes at the edge before page render
-  if (isAdminRoute && !user) {
-    const loginUrl = request.nextUrl.clone();
-    loginUrl.pathname = "/login";
-    loginUrl.searchParams.set("next", request.nextUrl.pathname);
-    return NextResponse.redirect(loginUrl);
+    if (!user) {
+      const loginUrl = request.nextUrl.clone();
+      loginUrl.pathname = "/login";
+      loginUrl.searchParams.set("next", request.nextUrl.pathname);
+      return NextResponse.redirect(loginUrl);
+    }
+  } else {
+    // Fast local JWT claim verification on non-admin routes (avoids double GoTrue RTT)
+    await supabase.auth.getClaims();
   }
 
   return response;
@@ -55,6 +59,6 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|opengraph-image|twitter-image|icon|apple-icon|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|auth/callback|favicon.ico|robots.txt|sitemap.xml|opengraph-image|twitter-image|icon|apple-icon|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

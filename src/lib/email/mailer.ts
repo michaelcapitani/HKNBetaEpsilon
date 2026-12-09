@@ -42,6 +42,7 @@ export async function sendEmail(payload: EmailPayload): Promise<SendEmailResult>
     const res = await fetch(webhookUrl, {
       method: "POST",
       redirect: "follow",
+      signal: AbortSignal.timeout(8000),
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         secret: webhookSecret,

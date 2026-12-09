@@ -1,5 +1,12 @@
-import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { canManageDbCafe, type UserProfile } from "@/lib/auth/policy";
+import {
+  createPublicSupabaseClient,
+  createServerSupabaseClient,
+} from "@/lib/supabase/server";
+import {
+  canManageDbCafe,
+  isHknMember,
+  type UserProfile,
+} from "@/lib/auth/policy";
 import {
   DB_CAFE_CATEGORIES,
   DB_CAFE_VENMO_HANDLE,
@@ -40,11 +47,20 @@ export async function getDbCafePosAccess(
   }
 
   const canManage = canManageDbCafe(profile);
-  const supabase = await createServerSupabaseClient();
-  if (!supabase) {
+  if (canManage || !isHknMember(profile)) {
     return {
       canUseRegister: canManage,
       canManage,
+      hasActiveShift: false,
+      activeShiftSummary: null,
+    };
+  }
+
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) {
+    return {
+      canUseRegister: false,
+      canManage: false,
       hasActiveShift: false,
       activeShiftSummary: null,
     };
@@ -95,12 +111,14 @@ export async function getDbCafeHours(
   includeInactive = false
 ): Promise<DbCafeHourRow[]> {
   try {
-    const supabase = await createServerSupabaseClient();
+    const supabase = includeInactive
+      ? await createServerSupabaseClient()
+      : createPublicSupabaseClient();
     if (!supabase) return [];
 
     let query = supabase
       .from("db_cafe_hours")
-      .select("*")
+      .select("id, day_label, hours_text, notes, sort_order, is_active")
       .order("sort_order", { ascending: true });
     if (!includeInactive) {
       query = query.eq("is_active", true);
@@ -115,15 +133,25 @@ export async function getDbCafeHours(
 }
 
 export async function getDbCafeMenuItems(
-  includeInactive = false
+  includeInactive = false,
+  includeMemberPricing = false
 ): Promise<DbCafeMenuItemRow[]> {
   try {
-    const supabase = await createServerSupabaseClient();
+    const supabase =
+      includeInactive || includeMemberPricing
+        ? await createServerSupabaseClient()
+        : createPublicSupabaseClient();
     if (!supabase) return [];
+
+    const columns = includeInactive
+      ? "id, name, category, price_cents, hkn_price_cents, unit_cost_cents, stock_quantity, total_sold, barcodes, description, in_stock, is_active, sort_order"
+      : includeMemberPricing
+        ? "id, name, category, price_cents, hkn_price_cents, description, in_stock, is_active, sort_order"
+        : "id, name, category, price_cents, description, in_stock, is_active, sort_order";
 
     let query = supabase
       .from("db_cafe_menu_items")
-      .select("*")
+      .select(columns)
       .order("sort_order", { ascending: true })
       .order("name", { ascending: true });
     if (!includeInactive) {
@@ -132,7 +160,7 @@ export async function getDbCafeMenuItems(
 
     const { data, error } = await query;
     if (error || !data) return [];
-    return (data as Record<string, unknown>[]).map((row) => ({
+    return (data as unknown as Record<string, unknown>[]).map((row) => ({
       id: String(row.id),
       name: String(row.name ?? ""),
       category: String(row.category ?? "Snacks"),

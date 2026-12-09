@@ -3,7 +3,7 @@ import { HairlineSection } from "@/components/ui/hairline-section";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { getSiteContentMap } from "@/lib/cms/queries";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 export const metadata = {
   title: "Student Services",

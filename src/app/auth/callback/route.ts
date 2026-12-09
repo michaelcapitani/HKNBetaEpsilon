@@ -36,12 +36,17 @@ export async function GET(request: Request) {
     return NextResponse.redirect(`${origin}/login?error=${reason}`);
   }
 
-  // Route newly approved electees with incomplete profiles to Guided Onboarding
+  // Route newly approved electees with incomplete profiles to Guided Onboarding,
+  // preserving ?next= so QR check-in deep links survive first-time onboarding
   if (
     claimedProfile &&
     needsElecteeOnboarding(claimedProfile as Partial<UserProfile> as UserProfile)
   ) {
-    return NextResponse.redirect(`${origin}/onboarding`);
+    const onboardingUrl =
+      nextPath && nextPath !== "/"
+        ? `${origin}/onboarding?next=${encodeURIComponent(nextPath)}`
+        : `${origin}/onboarding`;
+    return NextResponse.redirect(onboardingUrl);
   }
 
   return NextResponse.redirect(`${origin}${nextPath}`);

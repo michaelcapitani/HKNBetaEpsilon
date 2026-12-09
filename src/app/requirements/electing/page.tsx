@@ -5,7 +5,7 @@ import { StatusLabel } from "@/components/ui/status-label";
 import { RequirementsSubnav } from "@/components/requirements/requirements-subnav";
 import { getRequirementCategories, getSiteContentMap } from "@/lib/cms/queries";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 export const metadata = {
   title: "Electing Requirements",
@@ -13,6 +13,14 @@ export const metadata = {
     "Service, tutoring, social, and chapter meeting requirements for IEEE-HKN Beta Epsilon electees at the University of Michigan.",
   alternates: { canonical: "/requirements/electing" },
 };
+
+function formatTargetUnit(value: number, unit: string): string {
+  const trimmed = unit.trim();
+  if (value === 1 && trimmed.endsWith("s") && trimmed.length > 1) {
+    return `${value} ${trimmed.slice(0, -1)}`;
+  }
+  return `${value} ${trimmed}`;
+}
 
 export default async function ElectingRequirementsPage() {
   const [content, undergradResult, gradResult] = await Promise.all([
@@ -27,10 +35,19 @@ export default async function ElectingRequirementsPage() {
 
   return (
     <div>
-      <section className="bg-[#002855] text-white">
-        <div className="mx-auto w-full max-w-[1680px] px-4 py-12 sm:px-6 lg:px-10 space-y-2">
-          <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
-            {doc?.eyebrow || "Step 02 · Electing"} · {semester.name}
+      <section
+        className="border-b"
+        style={{
+          backgroundColor: "var(--bg-surface)",
+          borderColor: "var(--border-rule)",
+        }}
+      >
+        <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 space-y-2">
+          <div
+            className="font-tech text-xs font-semibold uppercase tracking-wider"
+            style={{ color: "var(--brand-ieee-blue)" }}
+          >
+            {doc?.eyebrow || "Stage 02 · Electing"} · {semester.name}
           </div>
           <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
             {doc?.title || "Electing Requirements"}
@@ -41,7 +58,7 @@ export default async function ElectingRequirementsPage() {
       <RequirementsSubnav activePath="/requirements/electing" />
 
       {doc?.body_md?.trim() && (
-        <div className="mx-auto w-full max-w-[1680px] px-4 pt-8 sm:px-6 lg:px-10">
+        <div className="mx-auto w-full max-w-6xl px-4 pt-8 sm:px-6 lg:px-8">
           <div
             className="border-l-4 p-4 sm:p-5 space-y-2"
             style={{
@@ -69,7 +86,7 @@ export default async function ElectingRequirementsPage() {
             id: cat.id,
             primary: cat.name,
             secondary: cat.description,
-            meta: `${cat.target_value} ${cat.unit}`,
+            meta: formatTargetUnit(cat.target_value, cat.unit),
             status: <StatusLabel tone="pending" label="Undergrad" />,
             accentTone: "gold",
           }))}
@@ -95,7 +112,7 @@ export default async function ElectingRequirementsPage() {
             id: cat.id,
             primary: cat.name,
             secondary: cat.description,
-            meta: `${cat.target_value} ${cat.unit}`,
+            meta: formatTargetUnit(cat.target_value, cat.unit),
             status: <StatusLabel tone="pending" label="Grad" />,
             accentTone: "blue",
           }))}

@@ -4,7 +4,7 @@ import { MarkdownContent } from "@/components/ui/markdown-content";
 import { RequirementsSubnav } from "@/components/requirements/requirements-subnav";
 import { getSiteContentMap } from "@/lib/cms/queries";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 export const metadata = {
   title: "Invitation Requirements",

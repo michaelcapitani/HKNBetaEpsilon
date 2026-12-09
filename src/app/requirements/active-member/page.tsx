@@ -5,7 +5,7 @@ import { StatusLabel } from "@/components/ui/status-label";
 import { RequirementsSubnav } from "@/components/requirements/requirements-subnav";
 import { getRequirementCategories, getSiteContentMap } from "@/lib/cms/queries";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 export const metadata = {
   title: "Active Member Requirements",

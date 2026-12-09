@@ -1,5 +1,8 @@
 import { cache } from "react";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import {
+  createPublicSupabaseClient,
+  createServerSupabaseClient,
+} from "@/lib/supabase/server";
 import type { UserProfile } from "@/lib/auth/policy";
 import type {
   AttendanceStatus,
@@ -194,7 +197,7 @@ export const getVisibleEventById = cache(
 export async function getUpcomingPublicEvents(
   limit = 4
 ): Promise<EventWithShifts[]> {
-  const supabase = await createServerSupabaseClient();
+  const supabase = createPublicSupabaseClient();
   if (!supabase) return [];
 
   const nowIso = new Date().toISOString();

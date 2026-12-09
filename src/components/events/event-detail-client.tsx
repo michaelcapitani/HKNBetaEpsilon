@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import {
   CalendarPlus,
   CheckCircle2,
@@ -10,7 +11,14 @@ import {
   UserPlus,
   XCircle,
 } from "lucide-react";
-import { QrProjectorCard } from "@/components/events/qr-projector-card";
+
+const QrProjectorCard = dynamic(
+  () =>
+    import("@/components/events/qr-projector-card").then(
+      (mod) => mod.QrProjectorCard
+    ),
+  { ssr: false }
+);
 import type {
   EventRegistrationWithProfile,
   EventWithShifts,

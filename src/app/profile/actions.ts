@@ -107,16 +107,23 @@ export async function updateOwnProfileAction(
     return { ok: false, message: `Could not save profile: ${error.message}` };
   }
 
+  const prevCourses = JSON.stringify([...(profile.tutoring_courses ?? [])].sort());
+  const nextCourses = JSON.stringify([...tutoringCourses].sort());
+  const coursesChanged = prevCourses !== nextCourses;
+  const levelChanged = profile.electee_level !== rawElecteeLevel;
+
   revalidatePath("/profile");
   revalidatePath("/onboarding");
-  revalidatePath("/admin/nationals");
-  revalidatePath("/progress");
   revalidatePath("/members");
-  revalidatePath("/tutoring");
-  revalidatePath("/leadership");
-  revalidatePath("/admin/members");
-  revalidatePath("/admin/progress");
-  revalidatePath("/admin/leadership");
+  if (levelChanged || formData.get("complete_onboarding") === "true") {
+    revalidatePath("/progress");
+  }
+  if (coursesChanged) {
+    revalidatePath("/tutoring");
+  }
+  if (profile.is_officer || profile.is_advisor) {
+    revalidatePath("/leadership");
+  }
 
   return {
     ok: true,
@@ -190,11 +197,13 @@ export async function uploadOwnAvatarAction(
 
   revalidatePath("/profile");
   revalidatePath("/onboarding");
-  revalidatePath("/admin/nationals");
   revalidatePath("/members");
-  revalidatePath("/tutoring");
-  revalidatePath("/leadership");
-  revalidatePath("/admin/leadership");
+  if (profile.is_officer || profile.is_advisor) {
+    revalidatePath("/leadership");
+  }
+  if ((profile.tutoring_courses ?? []).length > 0) {
+    revalidatePath("/tutoring");
+  }
   return { ok: true, message: "Profile photo updated.", avatarUrl: publicUrl };
 }
 

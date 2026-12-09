@@ -1,5 +1,9 @@
+import { cache } from "react";
 import { createServiceRoleClient } from "@/lib/supabase/admin";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import {
+  createPublicSupabaseClient,
+  createServerSupabaseClient,
+} from "@/lib/supabase/server";
 import {
   attachProfileAvatars,
   type ProfileAvatarLookupRow,
@@ -36,7 +40,7 @@ export async function getSiteContentMap(
   }
 
   try {
-    const supabase = await createServerSupabaseClient();
+    const supabase = createPublicSupabaseClient();
     if (!supabase) return result;
 
     let query = supabase.from("site_content").select("*");
@@ -69,14 +73,14 @@ export async function getAllSiteContent(): Promise<SiteContentEntry[]> {
   });
 }
 
-export async function getActiveSemester(): Promise<SemesterEntry> {
+export const getActiveSemester = cache(async (): Promise<SemesterEntry> => {
   try {
-    const supabase = await createServerSupabaseClient();
+    const supabase = createPublicSupabaseClient();
     if (!supabase) return DEFAULT_ACTIVE_SEMESTER;
 
     const { data, error } = await supabase
       .from("semesters")
-      .select("*")
+      .select("id, slug, name, starts_on, ends_on, is_active")
       .eq("is_active", true)
       .maybeSingle<SemesterEntry>();
 
@@ -85,7 +89,7 @@ export async function getActiveSemester(): Promise<SemesterEntry> {
   } catch {
     return DEFAULT_ACTIVE_SEMESTER;
   }
-}
+});
 
 export async function getRequirementCategories(
   track?: RequirementTrack
@@ -96,7 +100,7 @@ export async function getRequirementCategories(
   );
 
   try {
-    const supabase = await createServerSupabaseClient();
+    const supabase = createPublicSupabaseClient();
     if (!supabase || semester.id.startsWith("default-")) {
       return { semester, categories: fallback };
     }
@@ -132,7 +136,9 @@ export async function getLeadershipEntries(
   includeInactive = false
 ): Promise<LeadershipEntry[]> {
   try {
-    const supabase = await createServerSupabaseClient();
+    const supabase = includeInactive
+      ? await createServerSupabaseClient()
+      : createPublicSupabaseClient();
     if (!supabase) return DEFAULT_LEADERSHIP_ENTRIES;
 
     let query = supabase
@@ -153,15 +159,40 @@ export async function getLeadershipEntries(
     const entries = data as LeadershipEntry[];
 
     try {
-      const profileClient = createServiceRoleClient() ?? supabase;
-      const { data: profiles } = await profileClient
-        .from("profiles")
-        .select("full_name, email, avatar_url");
-      if (profiles && profiles.length > 0) {
-        return attachProfileAvatars(
-          entries,
-          profiles as ProfileAvatarLookupRow[]
+      const profileClient = createServiceRoleClient();
+      if (profileClient) {
+        const officerEmails = Array.from(
+          new Set(
+            entries
+              .map((e) => e.email?.trim().toLowerCase())
+              .filter(
+                (email): email is string =>
+                  Boolean(email) && email !== "hkn-officers@umich.edu"
+              )
+          )
         );
+        const officerNames = Array.from(
+          new Set(entries.map((e) => e.full_name?.trim()).filter(Boolean))
+        );
+
+        if (officerEmails.length > 0 || officerNames.length > 0) {
+          let profQuery = profileClient
+            .from("profiles")
+            .select("full_name, email, avatar_url")
+            .not("avatar_url", "is", null);
+
+          if (officerEmails.length > 0 && officerNames.length === 0) {
+            profQuery = profQuery.in("email", officerEmails);
+          }
+
+          const { data: profiles } = await profQuery;
+          if (profiles && profiles.length > 0) {
+            return attachProfileAvatars(
+              entries,
+              profiles as ProfileAvatarLookupRow[]
+            );
+          }
+        }
       }
     } catch {
       // Fall back to leadership entries without profile avatars if lookup fails
@@ -177,7 +208,9 @@ export async function getSponsors(
   includeInactive = false
 ): Promise<SponsorEntry[]> {
   try {
-    const supabase = await createServerSupabaseClient();
+    const supabase = includeInactive
+      ? await createServerSupabaseClient()
+      : createPublicSupabaseClient();
     if (!supabase) return DEFAULT_SPONSORS;
 
     let query = supabase
@@ -204,7 +237,9 @@ export async function getImpactMetrics(
   includeInactive = false
 ): Promise<ImpactMetric[]> {
   try {
-    const supabase = await createServerSupabaseClient();
+    const supabase = includeInactive
+      ? await createServerSupabaseClient()
+      : createPublicSupabaseClient();
     if (!supabase) return DEFAULT_IMPACT_METRICS;
 
     let query = supabase
@@ -227,7 +262,9 @@ export async function getChapterAwards(
   includeInactive = false
 ): Promise<ChapterAward[]> {
   try {
-    const supabase = await createServerSupabaseClient();
+    const supabase = includeInactive
+      ? await createServerSupabaseClient()
+      : createPublicSupabaseClient();
     if (!supabase) return DEFAULT_CHAPTER_AWARDS;
 
     let query = supabase

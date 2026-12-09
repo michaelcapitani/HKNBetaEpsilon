@@ -39,7 +39,7 @@ export function HairlineSection({
           surface === "alt" ? "var(--bg-surface)" : "var(--bg-canvas)",
       }}
     >
-      <div className="mx-auto w-full max-w-[1680px] px-4 sm:px-6 lg:px-10 py-10 sm:py-12 space-y-6">
+      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8 py-10 sm:py-12 space-y-6">
         {(eyebrow || title || action) && (
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="space-y-1">

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getCurrentProfile } from "@/lib/supabase/server";
+import { sanitizeRedirectPath } from "@/lib/auth/policy";
 import { ProfileEditorForm } from "@/components/profile/profile-editor-form";
 
 export const dynamic = "force-dynamic";
@@ -10,33 +11,59 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function ElecteeOnboardingPage() {
+export default async function ElecteeOnboardingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string }>;
+}) {
   const profile = await getCurrentProfile();
+  const { next } = await searchParams;
+  const nextPath = sanitizeRedirectPath(next);
 
   if (!profile) {
-    redirect("/login?next=/onboarding");
+    const target =
+      nextPath && nextPath !== "/"
+        ? `/onboarding?next=${encodeURIComponent(nextPath)}`
+        : "/onboarding";
+    redirect(`/login?next=${encodeURIComponent(target)}`);
   }
 
   return (
     <div>
-      <section className="bg-[#002855] text-white">
-        <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8 space-y-2">
-          <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
-            IEEE-HKN Beta Epsilon · Electee Onboarding
+      <section
+        className="border-b"
+        style={{
+          backgroundColor: "var(--bg-surface)",
+          borderColor: "var(--border-rule)",
+        }}
+      >
+        <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 space-y-2">
+          <div
+            className="font-tech text-xs font-semibold uppercase tracking-wider"
+            style={{ color: "var(--brand-ieee-blue)" }}
+          >
+            Electee Onboarding
           </div>
           <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
             Welcome to Your Electee Class
           </h1>
-          <p className="max-w-2xl text-sm text-slate-200">
-            Complete your chapter profile so fellow electees, active members,
-            and officers can get to know you. Your contact information stays{" "}
-            <strong>private</strong> unless you explicitly opt in below.
+          <p
+            className="max-w-2xl text-sm leading-relaxed"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            Confirm a few essentials so we can set up your credit tracker. Your
+            contact details stay <strong>private</strong> unless you explicitly
+            opt in below.
           </p>
         </div>
       </section>
 
-      <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
-        <ProfileEditorForm profile={profile} mode="onboarding" />
+      <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+        <ProfileEditorForm
+          profile={profile}
+          mode="onboarding"
+          nextPath={nextPath !== "/" ? nextPath : undefined}
+        />
       </div>
     </div>
   );

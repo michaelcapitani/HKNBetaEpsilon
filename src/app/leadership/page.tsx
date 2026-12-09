@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Mail } from "lucide-react";
 import { HairlineSection } from "@/components/ui/hairline-section";
-import { getActiveSemester, getLeadershipEntries } from "@/lib/cms/queries";
+import { getLeadershipEntries } from "@/lib/cms/queries";
+import { DEFAULT_ACTIVE_SEMESTER } from "@/lib/cms/defaults";
 import { loadSemesters } from "@/lib/progress/queries";
 import {
   findSharedGroupEmail,
@@ -14,7 +15,7 @@ import {
 import { resolveLeadershipPhotoUrl } from "@/lib/cms/leadership-photos";
 import type { LeadershipEntry } from "@/lib/cms/types";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 export const metadata = {
   title: "Leadership",
@@ -25,8 +26,9 @@ export const metadata = {
 
 function getInitials(name: string): string {
   return name
+    .replace(/&/g, " ")
     .split(/\s+/)
-    .filter(Boolean)
+    .filter((part) => /^[A-Za-z0-9]/.test(part))
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase() ?? "")
     .join("");
@@ -36,7 +38,7 @@ function SharedEmailBadge({ email }: { email: string }) {
   return (
     <a
       href={`mailto:${email}`}
-      className="inline-flex min-h-[36px] items-center gap-2 border px-3 py-1 font-tech text-xs font-semibold transition-colors hover:opacity-80"
+      className="inline-flex min-h-[44px] items-center gap-2 border px-3.5 font-tech text-xs font-semibold transition-colors hover:opacity-80"
       style={{
         borderColor: "var(--border-rule)",
         backgroundColor: "var(--bg-surface)",
@@ -63,16 +65,18 @@ function LeadershipCard({
     (!suppressEmail ||
       entryEmail!.toLowerCase() !== suppressEmail.trim().toLowerCase());
 
+  const showRoleEyebrow =
+    entry.role_title.trim().toLowerCase() !==
+    entry.full_name.trim().toLowerCase();
+
   return (
     <article
-      className="flex flex-col justify-between border p-5 space-y-4"
+      className="flex flex-col justify-between border-t-2 pt-5 space-y-3"
       style={{
-        borderColor: "var(--border-rule)",
-        backgroundColor: "var(--bg-canvas)",
-        borderTop: "3px solid #002855",
+        borderColor: "var(--brand-ieee-blue)",
       }}
     >
-      <div className="space-y-4">
+      <div className="space-y-3">
         <div className="flex items-center gap-4">
           {photoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -93,12 +97,14 @@ function LeadershipCard({
           )}
 
           <div className="min-w-0">
-            <div
-              className="font-tech text-xs font-bold uppercase tracking-wider"
-              style={{ color: "var(--brand-ieee-blue)" }}
-            >
-              {entry.role_title}
-            </div>
+            {showRoleEyebrow && (
+              <div
+                className="font-tech text-xs font-semibold uppercase tracking-wider"
+                style={{ color: "var(--brand-ieee-blue)" }}
+              >
+                {entry.role_title}
+              </div>
+            )}
             <h3 className="font-editorial text-lg leading-snug truncate">
               {entry.full_name}
             </h3>
@@ -185,18 +191,17 @@ export default async function LeadershipPage({
 }: {
   searchParams: Promise<{ semester?: string }>;
 }) {
-  const [{ semester: semesterSlug }, activeSemester, semesters, allEntries] =
-    await Promise.all([
-      searchParams,
-      getActiveSemester(),
-      loadSemesters(),
-      getLeadershipEntries(),
-    ]);
+  const [{ semester: semesterSlug }, semesters, allEntries] = await Promise.all([
+    searchParams,
+    loadSemesters(),
+    getLeadershipEntries(),
+  ]);
+
+  const activeSemester =
+    semesters.find((s) => s.is_active) ?? semesters[0] ?? DEFAULT_ACTIVE_SEMESTER;
 
   const selectedSemester =
-    semesters.find((s) => s.slug === semesterSlug) ??
-    semesters.find((s) => s.id === activeSemester.id) ??
-    activeSemester;
+    semesters.find((s) => s.slug === semesterSlug) ?? activeSemester;
 
   const semestersWithOfficers = semesters.filter((s) =>
     allEntries.some((e) => e.semester_id === s.id)
@@ -216,15 +221,27 @@ export default async function LeadershipPage({
 
   return (
     <div>
-      <section className="bg-[#002855] text-white">
-        <div className="mx-auto w-full max-w-[1680px] px-4 py-12 sm:px-6 lg:px-10 space-y-4">
-          <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
+      <section
+        className="border-b"
+        style={{
+          backgroundColor: "var(--bg-surface)",
+          borderColor: "var(--border-rule)",
+        }}
+      >
+        <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 space-y-4">
+          <div
+            className="font-tech text-xs font-semibold uppercase tracking-wider"
+            style={{ color: "var(--brand-ieee-blue)" }}
+          >
             Chapter Leadership · {selectedSemester.name}
           </div>
           <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
             Officers &amp; Advisors
           </h1>
-          <p className="max-w-2xl text-sm sm:text-base text-slate-200 leading-relaxed">
+          <p
+            className="max-w-2xl text-sm sm:text-base leading-relaxed"
+            style={{ color: "var(--text-secondary)" }}
+          >
             Meet the student officers, faculty advisor, and chapter advisors
             guiding the IEEE-Eta Kappa Nu Beta Epsilon Chapter.
           </p>
@@ -237,15 +254,15 @@ export default async function LeadershipPage({
                   <Link
                     key={sem.id}
                     href={`/leadership?semester=${sem.slug}`}
-                    className="inline-flex min-h-[38px] items-center border px-3 font-tech text-xs font-bold uppercase tracking-wider transition-colors"
+                    className="inline-flex min-h-[44px] items-center border px-3.5 font-ui text-xs font-semibold transition-colors"
                     style={{
                       borderColor: isSelected
-                        ? "#FFC72C"
-                        : "rgba(255,255,255,0.3)",
+                        ? "var(--brand-ieee-blue)"
+                        : "var(--border-rule)",
                       backgroundColor: isSelected
-                        ? "rgba(255,199,44,0.15)"
-                        : "transparent",
-                      color: isSelected ? "#FFC72C" : "#E2E8F0",
+                        ? "#002855"
+                        : "var(--bg-canvas)",
+                      color: isSelected ? "#FFFFFF" : "var(--text-primary)",
                     }}
                   >
                     {sem.name}
@@ -263,11 +280,34 @@ export default async function LeadershipPage({
           const committees = groupCommitteeChairs(entries);
           if (committees.length === 0) return null;
 
+          const allSingleMember = committees.every((c) => c.members.length === 1);
+          if (allSingleMember) {
+            const flatChairs = committees.flatMap((c) => c.members);
+            const sharedEmail = findSharedGroupEmail(flatChairs);
+            return (
+              <HairlineSection
+                key={group.key}
+                title={group.title}
+                action={
+                  sharedEmail ? <SharedEmailBadge email={sharedEmail} /> : undefined
+                }
+              >
+                <div className="grid gap-8 sm:grid-cols-2">
+                  {flatChairs.map((entry) => (
+                    <LeadershipCard
+                      key={entry.id}
+                      entry={entry}
+                      suppressEmail={sharedEmail}
+                    />
+                  ))}
+                </div>
+              </HairlineSection>
+            );
+          }
+
           return (
             <HairlineSection
               key={group.key}
-              eyebrow={group.eyebrow}
-              eyebrowTone={group.tone}
               title={group.title}
             >
               <div className="space-y-10">

@@ -5,9 +5,8 @@ import { Award } from "lucide-react";
 import { getCurrentProfile } from "@/lib/supabase/server";
 import { formatMembershipStatus, isHknMember } from "@/lib/auth/policy";
 import {
-  loadMemberAwardTracksProgress,
+  loadMemberSemesterProgress,
   loadSemesters,
-  loadTrackProgressMatrix,
 } from "@/lib/progress/queries";
 import {
   formatRequirementTrack,
@@ -84,24 +83,13 @@ export default async function MyProgressPage({
     electee_level: profile.electee_level ?? null,
   };
 
-  const { rows } = activeSemester
-    ? await loadTrackProgressMatrix({
-        semesterId: activeSemester.id,
-        track,
-        singleProfile,
-      })
-    : { rows: [] };
-
-  const progress = rows[0] ?? null;
-
-  const awardTracksProgress = activeSemester
-    ? await loadMemberAwardTracksProgress({
+  const { progress, awardTracksProgress } = activeSemester
+    ? await loadMemberSemesterProgress({
         semesterId: activeSemester.id,
         baseTrack: track,
-        baseProgress: progress,
         profile: singleProfile,
       })
-    : [];
+    : { progress: null, awardTracksProgress: [] };
 
   return (
     <div>

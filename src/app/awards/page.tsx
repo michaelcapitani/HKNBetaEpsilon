@@ -1,10 +1,11 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Award, ExternalLink, GraduationCap, Users } from "lucide-react";
 import { HairlineSection } from "@/components/ui/hairline-section";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { getChapterAwards, getSiteContentMap } from "@/lib/cms/queries";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 export const metadata = {
   title: "Awards & Traditions",
@@ -158,8 +159,8 @@ export default async function AwardsAndTraditionsPage() {
     <div>
       {/* Hero */}
       <section className="bg-[#002855] text-white">
-        <div className="mx-auto w-full max-w-[1680px] px-4 py-12 sm:px-6 lg:px-10 space-y-3">
-          <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
+        <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 lg:px-8 space-y-3">
+          <div className="font-tech text-xs font-semibold uppercase tracking-wider text-[#FFC72C]">
             Beta Epsilon Chapter · Recognition &amp; Community
           </div>
           <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
@@ -167,9 +168,9 @@ export default async function AwardsAndTraditionsPage() {
           </h1>
           <p className="max-w-3xl text-sm sm:text-base text-slate-200 leading-relaxed">
             Celebrating Beta Epsilon&apos;s national IEEE-HKN Key &amp;
-            Outstanding Chapter honors, our annual student-voted HKN Professor
-            of the Year Awards in ECE and CSE, and the IEEE-HKN Student-Faculty
-            Mixer.
+            Outstanding Chapter honors, our annual student-voted IEEE-HKN
+            Professor of the Year Awards in ECE and CSE, and the IEEE-HKN
+            Student-Faculty Mixer.
           </p>
         </div>
       </section>
@@ -195,14 +196,17 @@ export default async function AwardsAndTraditionsPage() {
       >
         <div className="space-y-8">
           <div
-            className="border bg-white p-4 sm:p-6"
+            className="border bg-white/95 p-4 sm:p-6"
             style={{ borderColor: "var(--border-rule)" }}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <Image
               src="/images/hkn-chapter-awards.jpg"
               alt="IEEE-HKN Beta Epsilon Key Chapter Awards (2014–2025) and Outstanding Chapter Awards (2019–2024)"
-              className="mx-auto w-full max-w-5xl object-contain"
+              width={1024}
+              height={384}
+              priority
+              sizes="(max-width: 1024px) 100vw, 1024px"
+              className="mx-auto h-auto w-full max-w-5xl object-contain"
             />
           </div>
 
@@ -334,15 +338,66 @@ export default async function AwardsAndTraditionsPage() {
         id="professor-of-the-year"
         eyebrow={profIntro?.eyebrow || "Student-Voted Teaching Honor"}
         eyebrowTone="blue"
-        title={profIntro?.title || "HKN Professor of the Year Awards"}
+        title={profIntro?.title || "IEEE-HKN Professor of the Year Awards"}
       >
         <div className="space-y-6">
           <div className="max-w-3xl">
             <MarkdownContent source={profIntro?.body_md || ""} />
           </div>
 
+          {/* Mobile Stacked Archive (zero horizontal overflow below md) */}
           <div
-            className="overflow-x-auto border"
+            className="divide-y border-t border-b md:hidden"
+            style={{ borderColor: "var(--border-rule)" }}
+          >
+            {PROFESSOR_OF_THE_YEAR_ARCHIVE.map((row) => (
+              <div
+                key={row.year}
+                className="py-4 space-y-2"
+                style={{ borderColor: "var(--border-rule)" }}
+              >
+                <div className="font-tech text-xs font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
+                  {row.year}
+                </div>
+                <div className="space-y-1">
+                  <div className="text-xs" style={{ color: "var(--text-muted)" }}>
+                    ECE Professor of the Year
+                  </div>
+                  <a
+                    href={row.eceUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 font-ui text-sm font-semibold hover:underline"
+                    style={{ color: "var(--brand-ieee-blue)" }}
+                  >
+                    <GraduationCap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>{row.eceName}</span>
+                    <ExternalLink className="h-3 w-3 opacity-70" aria-hidden="true" />
+                  </a>
+                </div>
+                <div className="space-y-1">
+                  <div className="text-xs" style={{ color: "var(--text-muted)" }}>
+                    CSE Professor of the Year
+                  </div>
+                  <a
+                    href={row.cseUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 font-ui text-sm font-semibold hover:underline"
+                    style={{ color: "var(--brand-ieee-blue)" }}
+                  >
+                    <GraduationCap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>{row.cseName}</span>
+                    <ExternalLink className="h-3 w-3 opacity-70" aria-hidden="true" />
+                  </a>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop Tabular Archive */}
+          <div
+            className="hidden md:block border"
             style={{ borderColor: "var(--border-rule)" }}
           >
             <table className="w-full text-left text-sm">
@@ -374,7 +429,7 @@ export default async function AwardsAndTraditionsPage() {
                         href={row.eceUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 font-ui font-semibold hover:underline"
+                        className="inline-flex min-h-[44px] items-center gap-1.5 font-ui font-semibold hover:underline"
                         style={{ color: "var(--brand-ieee-blue)" }}
                       >
                         <GraduationCap
@@ -393,7 +448,7 @@ export default async function AwardsAndTraditionsPage() {
                         href={row.cseUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 font-ui font-semibold hover:underline"
+                        className="inline-flex min-h-[44px] items-center gap-1.5 font-ui font-semibold hover:underline"
                         style={{ color: "var(--brand-ieee-blue)" }}
                       >
                         <GraduationCap

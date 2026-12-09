@@ -1,8 +1,7 @@
+import Image from "next/image";
 import Link from "next/link";
-import { Award, BookOpen, Building2, Coffee, GraduationCap } from "lucide-react";
-import { TripleDiamondBackdrop } from "@/components/ui/triple-diamond";
+import { Award } from "lucide-react";
 import { HairlineSection, ResponsiveLedger } from "@/components/ui/hairline-section";
-import { StatusLabel } from "@/components/ui/status-label";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import {
   getActiveSemester,
@@ -15,7 +14,7 @@ import { getUpcomingPublicEvents } from "@/lib/events/queries";
 import { EVENT_TYPE_LABELS } from "@/lib/events/types";
 import { formatShiftTimeRange } from "@/lib/events/calendar";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 120;
 
 export default async function HomePage() {
   const [content, metrics, awards, sponsors, activeSemester, upcomingEvents] =
@@ -48,54 +47,70 @@ export default async function HomePage() {
 
   return (
     <div>
-      {/* Full-Bleed IEEE-HKN Navy Architectural Hero */}
-      <section className="relative overflow-hidden bg-[#002855] text-white">
-        <div className="pointer-events-none absolute -right-16 top-1/2 -translate-y-1/2 hidden sm:block">
-          <TripleDiamondBackdrop
-            onNavy={true}
-            className="h-[340px] w-[340px]"
-          />
-        </div>
+      {/* Editorial Split Hero — IEEE-HKN Navy Band with Real North Campus Photography */}
+      <section className="bg-[#002855] text-white">
+        <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+          <div className="grid items-center gap-10 lg:grid-cols-12">
+            <div className="space-y-5 lg:col-span-7">
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-l-4 border-[#FFC72C] pl-3 font-tech text-xs font-semibold uppercase tracking-wider text-[#FFC72C]">
+                <span>{hero?.eyebrow || "University of Michigan · Est. 1941"}</span>
+                <span aria-hidden="true" className="text-white/40">
+                  /
+                </span>
+                <span className="text-slate-200">{activeSemester.name}</span>
+              </div>
 
-        <div className="relative mx-auto w-full max-w-[1680px] px-4 py-14 sm:px-6 sm:py-20 lg:px-10">
-          <div className="max-w-2xl space-y-6">
-            <div className="inline-flex items-center gap-2 border-l-4 border-[#FFC72C] pl-3 font-tech text-xs font-semibold uppercase tracking-widest text-[#FFC72C]">
-              {hero?.eyebrow || "University of Michigan · Est. 1941"} · {activeSemester.name}
+              <h1 className="font-editorial text-3xl font-normal leading-[1.12] tracking-tight text-white sm:text-5xl">
+                {hero?.title || "Michigan EECS Honor Society"}
+              </h1>
+
+              <div className="max-w-xl text-sm sm:text-base leading-relaxed text-slate-200">
+                <MarkdownContent
+                  source={
+                    hero?.body_md ||
+                    "The Beta Epsilon Chapter of **IEEE-Eta Kappa Nu (IEEE-HKN)** recognizes scholarship, character, and attitude among Electrical Engineering, Computer Engineering, and Computer Science students at the University of Michigan."
+                  }
+                  className="[&_p]:text-slate-200 [&_strong]:text-white"
+                />
+              </div>
+
+              <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap">
+                <Link
+                  href="/requirements"
+                  className="inline-flex min-h-[48px] items-center justify-center bg-[#FFC72C] px-6 font-ui text-sm font-bold text-[#002855] transition-opacity hover:opacity-90"
+                >
+                  Explore Requirements →
+                </Link>
+                <Link
+                  href="/events"
+                  className="inline-flex min-h-[48px] items-center justify-center border border-white/35 px-6 font-ui text-sm font-semibold text-white transition-colors hover:bg-white/10"
+                >
+                  Upcoming Events
+                </Link>
+              </div>
             </div>
 
-            <h1 className="font-editorial text-3xl font-normal leading-tight tracking-tight text-white sm:text-5xl">
-              {hero?.title || "IEEE-Eta Kappa Nu · Beta Epsilon Chapter"}
-            </h1>
-
-            <div className="text-sm sm:text-base leading-relaxed text-slate-200">
-              <MarkdownContent
-                source={
-                  hero?.body_md ||
-                  "The Beta Epsilon Chapter of **IEEE-Eta Kappa Nu (IEEE-HKN)** recognizes scholarship, character, and attitude among Electrical Engineering, Computer Engineering, and Computer Science students at the University of Michigan."
-                }
-                className="[&_p]:text-slate-200 [&_strong]:text-white"
-              />
-            </div>
-
-            <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:flex-wrap">
-              <Link
-                href="/requirements"
-                className="inline-flex min-h-[48px] items-center justify-center bg-[#FFC72C] px-6 font-ui text-xs font-bold uppercase tracking-wider text-[#002855] transition-opacity hover:opacity-90"
-              >
-                Explore Requirements →
-              </Link>
-              <Link
-                href="/services"
-                className="inline-flex min-h-[48px] items-center justify-center border border-white/40 px-6 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-white/10"
-              >
-                Student Services
-              </Link>
-              <Link
-                href="/companies"
-                className="inline-flex min-h-[48px] items-center justify-center border border-[#44C8F5]/60 px-6 font-ui text-xs font-bold uppercase tracking-wider text-[#44C8F5] transition-colors hover:bg-[#44C8F5]/10"
-              >
-                Partner With Us
-              </Link>
+            <div className="lg:col-span-5">
+              <figure className="overflow-hidden border border-white/15 bg-[#001B3A]">
+                <Image
+                  src="/images/db-cafe.jpg"
+                  alt="Students at the IEEE-HKN Beta Epsilon dB Cafe counter in the EECS Building on North Campus"
+                  width={960}
+                  height={640}
+                  priority
+                  sizes="(max-width: 1024px) 100vw, 42vw"
+                  className="aspect-[16/10] w-full object-cover"
+                />
+                <figcaption className="flex items-center justify-between gap-2 border-t border-white/10 px-3.5 py-2.5 font-tech text-[11px] text-slate-300">
+                  <span>EECS Building · North Campus</span>
+                  <Link
+                    href="/db-cafe"
+                    className="font-semibold text-[#FFC72C] hover:underline"
+                  >
+                    Visit dB Cafe →
+                  </Link>
+                </figcaption>
+              </figure>
             </div>
           </div>
         </div>
@@ -110,11 +125,14 @@ export default async function HomePage() {
           borderColor: "var(--border-rule)",
         }}
       >
-        <div className="mx-auto grid w-full max-w-[1680px] grid-cols-2 divide-x divide-y md:grid-cols-4 md:divide-y-0" style={{ borderColor: "var(--border-rule)" }}>
+        <div
+          className="mx-auto grid w-full max-w-6xl grid-cols-2 divide-x divide-y md:grid-cols-4 md:divide-y-0"
+          style={{ borderColor: "var(--border-rule)" }}
+        >
           {metrics.slice(0, 4).map((metric) => (
             <div
               key={metric.id}
-              className="px-4 py-6 sm:px-6"
+              className="px-4 py-5 sm:px-6"
               style={{ borderColor: "var(--border-rule)" }}
             >
               <div
@@ -123,7 +141,7 @@ export default async function HomePage() {
               >
                 {metric.value}
               </div>
-              <div className="mt-1 font-ui text-xs font-bold uppercase tracking-wider">
+              <div className="mt-1 font-ui text-xs font-semibold">
                 {metric.label}
               </div>
               {metric.detail && (
@@ -141,35 +159,38 @@ export default async function HomePage() {
 
       {/* Who We Are + Three Pillars + IEEE-HKN Awards */}
       <HairlineSection
-        eyebrow={about?.eyebrow || "Who We Are"}
         title={about?.title || "Scholarship, Character, and Attitude in Michigan EECS"}
         action={
           <Link
             href="/leadership"
-            className="inline-flex min-h-[44px] items-center font-tech text-xs font-semibold uppercase tracking-wider hover:underline"
+            className="inline-flex min-h-[44px] items-center font-ui text-sm font-semibold hover:underline"
             style={{ color: "var(--brand-ieee-blue)" }}
           >
             Meet Chapter Leadership →
           </Link>
         }
       >
-        <div className="grid gap-8 lg:grid-cols-12">
+        <div className="grid gap-10 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-7">
             <MarkdownContent source={about?.body_md || ""} />
             <div
               className="border-t pt-6 flex flex-col gap-6 sm:flex-row sm:items-start"
               style={{ borderColor: "var(--border-rule)" }}
             >
-              <div className="shrink-0 py-2 px-3">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+              <div className="shrink-0 py-1 px-2">
+                <Image
                   src="/brand/ieee-hkn-crest.png"
                   alt="Official IEEE-Eta Kappa Nu Crest"
+                  width={112}
+                  height={112}
                   className="h-28 w-auto select-none"
                 />
               </div>
               <div className="min-w-0 flex-1">
-                <h3 className="mb-3 font-ui text-xs font-bold uppercase tracking-widest" style={{ color: "var(--brand-ieee-blue)" }}>
+                <h3
+                  className="mb-2.5 font-ui text-sm font-bold"
+                  style={{ color: "var(--brand-ieee-blue)" }}
+                >
                   {pillars?.title || "Three Pillars of IEEE-HKN"}
                 </h3>
                 <MarkdownContent source={pillars?.body_md || ""} />
@@ -179,26 +200,36 @@ export default async function HomePage() {
 
           <div className="space-y-4 lg:col-span-5">
             <div
-              className="border p-5 space-y-4"
+              className="border-t-2 pt-5 space-y-4"
               style={{
-                borderColor: "var(--border-rule)",
-                borderTop: "3px solid #002855",
-                backgroundColor: "var(--bg-surface)",
+                borderColor: "var(--brand-ieee-blue)",
               }}
             >
               <div className="flex items-center justify-between">
-                <span className="font-tech text-xs font-bold uppercase tracking-widest" style={{ color: "var(--status-pending)" }}>
-                  IEEE-HKN Honors
+                <span
+                  className="font-tech text-xs font-bold uppercase tracking-wider"
+                  style={{ color: "var(--brand-gold-ink)" }}
+                >
+                  IEEE-HKN National Honors
                 </span>
-                <Award className="h-4 w-4" style={{ color: "var(--status-pending)" }} aria-hidden={true} />
+                <Award
+                  className="h-4 w-4"
+                  style={{ color: "var(--brand-gold-ink)" }}
+                  aria-hidden={true}
+                />
               </div>
 
-              <div className="border bg-white p-2.5" style={{ borderColor: "var(--border-rule)" }}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+              <div
+                className="border bg-white/95 p-3"
+                style={{ borderColor: "var(--border-rule)" }}
+              >
+                <Image
                   src="/images/hkn-chapter-awards.jpg"
                   alt="IEEE-HKN Beta Epsilon Key Chapter (2014–2025) and Outstanding Chapter (2019–2024) Award Badges"
-                  className="w-full object-contain"
+                  width={640}
+                  height={240}
+                  sizes="(max-width: 1024px) 100vw, 40vw"
+                  className="h-auto w-full object-contain"
                 />
               </div>
 
@@ -218,7 +249,10 @@ export default async function HomePage() {
                         {award.award_year}
                       </span>
                     </div>
-                    <p className="text-xs leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                    <p
+                      className="text-xs leading-relaxed"
+                      style={{ color: "var(--text-secondary)" }}
+                    >
                       {award.description}
                     </p>
                   </div>
@@ -228,7 +262,7 @@ export default async function HomePage() {
               <div className="pt-2 border-t" style={{ borderColor: "var(--border-rule)" }}>
                 <Link
                   href="/awards"
-                  className="inline-flex min-h-[40px] items-center font-tech text-xs font-bold uppercase tracking-wider hover:underline"
+                  className="inline-flex min-h-[44px] items-center font-ui text-sm font-semibold hover:underline"
                   style={{ color: "var(--brand-ieee-blue)" }}
                 >
                   Awards, Professor of the Year &amp; Faculty Mixer →
@@ -239,15 +273,14 @@ export default async function HomePage() {
         </div>
       </HairlineSection>
 
-      {/* Serving Michigan EECS — Student Services */}
+      {/* Serving Michigan EECS — Unboxed Hairline Columns */}
       <HairlineSection
-        eyebrow="Student Services"
-        eyebrowTone="blue"
+        surface="alt"
         title="Academic Support & North Campus Community"
         action={
           <Link
             href="/services"
-            className="inline-flex min-h-[44px] items-center font-tech text-xs font-semibold uppercase tracking-wider hover:underline"
+            className="inline-flex min-h-[44px] items-center font-ui text-sm font-semibold hover:underline"
             style={{ color: "var(--brand-ieee-blue)" }}
           >
             All Student Services →
@@ -255,57 +288,81 @@ export default async function HomePage() {
         }
       >
         <div
-          className="grid divide-y border md:grid-cols-3 md:divide-x md:divide-y-0"
+          className="grid gap-8 border-t pt-6 md:grid-cols-3"
           style={{ borderColor: "var(--border-rule)" }}
         >
-          <div className="p-6 space-y-3" style={{ borderColor: "var(--border-rule)" }}>
-            <BookOpen className="h-5 w-5" style={{ color: "var(--brand-ieee-blue)" }} aria-hidden={true} />
+          <div className="space-y-2.5">
+            <div
+              className="font-tech text-xs font-semibold"
+              style={{ color: "var(--brand-ieee-blue)" }}
+            >
+              01 · Tutoring
+            </div>
             <h3 className="font-editorial text-xl">
               {cardTutoring?.title || "EECS Peer Tutoring & Exam Reviews"}
             </h3>
-            <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+            <p
+              className="text-sm leading-relaxed"
+              style={{ color: "var(--text-secondary)" }}
+            >
               {cardTutoring?.body_md ||
                 "Free drop-in tutoring and pre-exam review sessions in the EECS Atrium across core EE, CE, and CS courses staffed by Beta Epsilon scholars."}
             </p>
             <Link
               href="/tutoring"
-              className="inline-flex min-h-[44px] items-center font-tech text-xs font-semibold uppercase tracking-wider"
+              className="inline-flex min-h-[44px] items-center font-ui text-sm font-semibold hover:underline"
               style={{ color: "var(--brand-ieee-blue)" }}
             >
               Tutoring Schedule →
             </Link>
           </div>
 
-          <div className="p-6 space-y-3" style={{ borderColor: "var(--border-rule)" }}>
-            <Coffee className="h-5 w-5" style={{ color: "var(--status-pending)" }} aria-hidden={true} />
+          <div className="space-y-2.5">
+            <div
+              className="font-tech text-xs font-semibold"
+              style={{ color: "var(--brand-gold-ink)" }}
+            >
+              02 · EECS Building
+            </div>
             <h3 className="font-editorial text-xl">
               {cardDbCafe?.title || "The dB Cafe"}
             </h3>
-            <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+            <p
+              className="text-sm leading-relaxed"
+              style={{ color: "var(--text-secondary)" }}
+            >
               {cardDbCafe?.body_md ||
                 "Student-run snacks, drinks, and hot ramen in the EECS Building funding chapter outreach and academic services."}
             </p>
             <Link
               href="/db-cafe"
-              className="inline-flex min-h-[44px] items-center font-tech text-xs font-semibold uppercase tracking-wider"
+              className="inline-flex min-h-[44px] items-center font-ui text-sm font-semibold hover:underline"
               style={{ color: "var(--brand-ieee-blue)" }}
             >
-              Hours &amp; Menu Info →
+              Hours &amp; Menu →
             </Link>
           </div>
 
-          <div className="p-6 space-y-3" style={{ borderColor: "var(--border-rule)" }}>
-            <GraduationCap className="h-5 w-5" style={{ color: "var(--brand-scarlet)" }} aria-hidden={true} />
+          <div className="space-y-2.5">
+            <div
+              className="font-tech text-xs font-semibold"
+              style={{ color: "var(--brand-scarlet)" }}
+            >
+              03 · Industry &amp; Community
+            </div>
             <h3 className="font-editorial text-xl">
               {cardEvents?.title || "Corporate Tech Talks & Events"}
             </h3>
-            <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+            <p
+              className="text-sm leading-relaxed"
+              style={{ color: "var(--text-secondary)" }}
+            >
               {cardEvents?.body_md ||
                 "Engineering deep dives, recruiting mixers, and community outreach workshops hosted with industry partners on North Campus."}
             </p>
             <Link
               href="/events"
-              className="inline-flex min-h-[44px] items-center font-tech text-xs font-semibold uppercase tracking-wider"
+              className="inline-flex min-h-[44px] items-center font-ui text-sm font-semibold hover:underline"
               style={{ color: "var(--brand-ieee-blue)" }}
             >
               Explore Chapter Events →
@@ -314,155 +371,145 @@ export default async function HomePage() {
         </div>
       </HairlineSection>
 
-      {/* Upcoming Schedule Preview (Live Upcoming Public Events with Graceful Fallback) */}
+      {/* Live Upcoming Schedule (Honest Empty State When No Events Posted Yet) */}
       <HairlineSection
         id="events"
         eyebrow={`${activeSemester.name} Schedule`}
         eyebrowTone="gold"
-        title="Chapter Events & Electee Milestones"
+        title="Upcoming Chapter Events"
         action={
           <Link
             href="/events"
-            className="inline-flex min-h-[44px] items-center font-tech text-xs font-semibold uppercase tracking-wider hover:underline"
+            className="inline-flex min-h-[44px] items-center font-ui text-sm font-semibold hover:underline"
             style={{ color: "var(--brand-ieee-blue)" }}
           >
             View All Events →
           </Link>
         }
       >
-        <ResponsiveLedger
-          rows={
-            upcomingEvents.length > 0
-              ? upcomingEvents.map((evt) => {
-                  const firstShift = evt.shifts[0];
-                  const timeStr = firstShift
-                    ? formatShiftTimeRange(firstShift.start_time, firstShift.end_time)
-                    : activeSemester.name;
-                  return {
-                    id: evt.id,
-                    primary: evt.title,
-                    secondary:
-                      evt.description ||
-                      `${EVENT_TYPE_LABELS[evt.event_type]} · ${evt.location}`,
-                    meta: `${evt.location} · ${timeStr}`,
-                    status: (
-                      <Link
-                        href={`/events/${evt.id}`}
-                        className="inline-flex min-h-[44px] items-center font-ui text-xs font-bold uppercase tracking-wider hover:underline"
-                        style={{ color: "var(--brand-ieee-blue)" }}
-                      >
-                        Details &amp; RSVP →
-                      </Link>
-                    ),
-                    accentTone: evt.event_type === "professional" ? "gold" : "blue",
-                  };
-                })
-              : [
-                  {
-                    id: "milestone-info",
-                    primary: "Electee Information Session",
-                    secondary:
-                      "Overview of Beta Epsilon requirements, dB Cafe, and service shifts",
-                    meta: "EECS Building · Early Term",
-                    status: <StatusLabel tone="approved" label="Open to Invitees" />,
-                    accentTone: "blue",
-                  },
-                  {
-                    id: "milestone-tutoring",
-                    primary: "Weekly EECS Peer Tutoring & Review Blocks",
-                    secondary:
-                      "EECS 203, 215, 216, 270, 280, 281, 311, 312, 370",
-                    meta: "EECS Building · Weekly",
-                    status: <StatusLabel tone="approved" label="Drop-In" />,
-                    accentTone: "blue",
-                  },
-                  {
-                    id: "milestone-corporate",
-                    primary: "Corporate Tech Talks & Recruiting Mixers",
-                    secondary:
-                      "Engineering deep dives hosted with industry partners",
-                    meta: "North Campus · See Portal",
-                    status: (
-                      <Link
-                        href="/events"
-                        className="inline-flex min-h-[44px] items-center font-ui text-xs font-bold uppercase tracking-wider hover:underline"
-                        style={{ color: "var(--brand-ieee-blue)" }}
-                      >
-                        Open RSVP →
-                      </Link>
-                    ),
-                    accentTone: "gold",
-                  },
-                ]
-          }
-        />
+        {upcomingEvents.length > 0 ? (
+          <ResponsiveLedger
+            rows={upcomingEvents.map((evt) => {
+              const firstShift = evt.shifts[0];
+              const timeStr = firstShift
+                ? formatShiftTimeRange(firstShift.start_time, firstShift.end_time)
+                : activeSemester.name;
+              return {
+                id: evt.id,
+                primary: evt.title,
+                secondary:
+                  evt.description ||
+                  `${EVENT_TYPE_LABELS[evt.event_type]} · ${evt.location}`,
+                meta: `${evt.location} · ${timeStr}`,
+                status: (
+                  <Link
+                    href={`/events/${evt.id}`}
+                    className="inline-flex min-h-[44px] items-center font-ui text-sm font-semibold hover:underline"
+                    style={{ color: "var(--brand-ieee-blue)" }}
+                  >
+                    Details &amp; RSVP →
+                  </Link>
+                ),
+                accentTone: evt.event_type === "professional" ? "gold" : "blue",
+              };
+            })}
+          />
+        ) : (
+          <div
+            className="flex flex-col gap-4 border-t border-b py-7 sm:flex-row sm:items-center sm:justify-between"
+            style={{ borderColor: "var(--border-rule)" }}
+          >
+            <div className="space-y-1">
+              <p className="font-ui text-sm font-semibold">
+                {activeSemester.name} events are being scheduled.
+              </p>
+              <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
+                Check the full events calendar for general meetings, tech talks, and
+                service shifts, or review electing requirements to get started.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-3 shrink-0">
+              <Link
+                href="/events"
+                className="inline-flex min-h-[44px] items-center bg-[#002855] px-5 font-ui text-sm font-semibold text-white transition-colors hover:bg-[#001B3A]"
+              >
+                Open Events Calendar →
+              </Link>
+              <Link
+                href="/tutoring"
+                className="inline-flex min-h-[44px] items-center border px-5 font-ui text-sm font-semibold transition-colors hover:bg-[var(--bg-surface)]"
+                style={{
+                  borderColor: "var(--border-rule)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                Tutoring Hours
+              </Link>
+            </div>
+          </div>
+        )}
       </HairlineSection>
 
-      {/* For Students / For Companies Split Band + Sponsor Preview */}
+      {/* For Students / For Companies Editorial Split + Sponsor Preview */}
       <section
         id="companies"
-        className="border-t"
         style={{
           backgroundColor: "var(--bg-surface)",
-          borderColor: "var(--border-rule)",
         }}
       >
-        <div className="mx-auto w-full max-w-[1680px] px-4 py-12 sm:px-6 lg:px-10 space-y-10">
-          <div className="grid gap-6 md:grid-cols-2">
-            <div
-              className="border p-6 space-y-4"
-              style={{
-                borderColor: "var(--border-rule)",
-                backgroundColor: "var(--bg-canvas)",
-                borderTop: "3px solid #00629B",
-              }}
-            >
-              <div className="font-tech text-xs font-bold uppercase tracking-widest" style={{ color: "var(--brand-ieee-blue)" }}>
+        <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 lg:px-8 space-y-10">
+          <div
+            className="grid gap-10 md:grid-cols-2 md:divide-x"
+            style={{ borderColor: "var(--border-rule)" }}
+          >
+            <div className="space-y-3">
+              <div
+                className="font-tech text-xs font-semibold uppercase tracking-wider"
+                style={{ color: "var(--brand-ieee-blue)" }}
+              >
                 {ctaStudents?.eyebrow || "For Michigan EECS Students"}
               </div>
               <h2 className="font-editorial text-2xl">
                 {ctaStudents?.title || "Invited to Elect?"}
               </h2>
-              <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+              <p
+                className="text-sm leading-relaxed"
+                style={{ color: "var(--text-secondary)" }}
+              >
                 {ctaStudents?.body_md ||
                   `Review invitation criteria, ${activeSemester.name} electing credit targets, and active member standing requirements.`}
               </p>
-              <div className="flex flex-wrap gap-3 pt-1">
+              <div className="pt-1">
                 <Link
                   href="/requirements/invitation"
-                  className="inline-flex min-h-[44px] items-center bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white"
-                  style={{ borderBottom: "3px solid #FFC72C" }}
+                  className="inline-flex min-h-[44px] items-center bg-[#002855] px-5 font-ui text-sm font-semibold text-white transition-colors hover:bg-[#001B3A]"
                 >
-                  Invitation & Electing Guide →
+                  Invitation &amp; Electing Guide →
                 </Link>
               </div>
             </div>
 
-            <div
-              className="border p-6 space-y-4"
-              style={{
-                borderColor: "var(--border-rule)",
-                backgroundColor: "var(--bg-canvas)",
-                borderTop: "3px solid #FFC72C",
-              }}
-            >
-              <div className="flex items-center justify-between">
-                <span className="font-tech text-xs font-bold uppercase tracking-widest" style={{ color: "var(--status-pending)" }}>
-                  {ctaCompanies?.eyebrow || "For Corporate Partners"}
-                </span>
-                <Building2 className="h-4 w-4" style={{ color: "var(--status-pending)" }} aria-hidden={true} />
+            <div className="space-y-3 md:pl-10">
+              <div
+                className="font-tech text-xs font-semibold uppercase tracking-wider"
+                style={{ color: "var(--brand-gold-ink)" }}
+              >
+                {ctaCompanies?.eyebrow || "For Corporate Partners"}
               </div>
               <h2 className="font-editorial text-2xl">
                 {ctaCompanies?.title || "Recruit & Sponsor Beta Epsilon"}
               </h2>
-              <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+              <p
+                className="text-sm leading-relaxed"
+                style={{ color: "var(--text-secondary)" }}
+              >
                 {ctaCompanies?.body_md ||
                   "Host engineering tech talks, sponsor student services, and access our opt-in chapter Résumé Book."}
               </p>
-              <div className="flex flex-wrap gap-3 pt-1">
+              <div className="pt-1">
                 <Link
                   href="/companies"
-                  className="inline-flex min-h-[44px] items-center border px-5 font-ui text-xs font-bold uppercase tracking-wider hover:opacity-80"
+                  className="inline-flex min-h-[44px] items-center border px-5 font-ui text-sm font-semibold transition-colors hover:bg-[var(--bg-canvas)]"
                   style={{
                     borderColor: "var(--brand-ieee-blue)",
                     color: "var(--brand-ieee-blue)",
@@ -475,14 +522,20 @@ export default async function HomePage() {
           </div>
 
           {sponsors.length > 0 && (
-            <div className="space-y-3">
+            <div
+              className="border-t pt-8 space-y-4"
+              style={{ borderColor: "var(--border-rule)" }}
+            >
               <div className="flex items-center justify-between">
-                <span className="font-tech text-xs font-bold uppercase tracking-widest" style={{ color: "var(--text-muted)" }}>
+                <span
+                  className="font-tech text-xs font-semibold uppercase tracking-wider"
+                  style={{ color: "var(--text-muted)" }}
+                >
                   Corporate Partners &amp; Event Hosts
                 </span>
                 <Link
                   href="/companies#sponsors"
-                  className="font-tech text-xs font-semibold uppercase tracking-wider hover:underline"
+                  className="inline-flex min-h-[44px] items-center font-ui text-sm font-semibold hover:underline"
                   style={{ color: "var(--brand-ieee-blue)" }}
                 >
                   View All Partners →
@@ -498,7 +551,9 @@ export default async function HomePage() {
                       backgroundColor: "var(--bg-canvas)",
                     }}
                   >
-                    <span className="font-ui text-sm font-semibold">{sponsor.name}</span>
+                    <span className="font-ui text-sm font-semibold">
+                      {sponsor.name}
+                    </span>
                   </div>
                 ))}
               </div>

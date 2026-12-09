@@ -5,7 +5,7 @@ import { MarkdownContent } from "@/components/ui/markdown-content";
 import { StatusLabel } from "@/components/ui/status-label";
 import { getSiteContentMap, getSponsors } from "@/lib/cms/queries";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 export const metadata = {
   title: "For Companies",
@@ -31,30 +31,46 @@ export default async function CompaniesPage() {
 
   return (
     <div>
-      <section className="bg-[#002855] text-white">
-        <div className="mx-auto w-full max-w-[1680px] px-4 py-12 sm:px-6 lg:px-10 space-y-4">
-          <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
+      <section
+        className="border-b"
+        style={{
+          backgroundColor: "var(--bg-surface)",
+          borderColor: "var(--border-rule)",
+        }}
+      >
+        <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 lg:px-8 space-y-4">
+          <div
+            className="font-tech text-xs font-semibold uppercase tracking-wider"
+            style={{ color: "var(--brand-ieee-blue)" }}
+          >
             {overview?.eyebrow || "Corporate Relations"}
           </div>
           <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
             {overview?.title || "Partner With Michigan EECS Top Talent"}
           </h1>
-          <p className="max-w-2xl text-sm sm:text-base text-slate-200 leading-relaxed">
+          <p
+            className="max-w-2xl text-sm sm:text-base leading-relaxed"
+            style={{ color: "var(--text-secondary)" }}
+          >
             Host engineering tech talks, recruiting mixers, and career workshops
             directly with Beta Epsilon members and the broader Michigan EECS
             community.
           </p>
-          <div className="flex flex-wrap gap-3 pt-2">
+          <div className="flex flex-wrap gap-3 pt-1">
             <a
               href="mailto:hkn-officers@umich.edu?subject=IEEE-HKN%20Beta%20Epsilon%20Corporate%20Event%20Inquiry"
-              className="inline-flex min-h-[48px] items-center gap-2 bg-[#FFC72C] px-6 font-ui text-xs font-bold uppercase tracking-wider text-[#002855] hover:opacity-90"
+              className="inline-flex min-h-[48px] items-center gap-2 bg-[#002855] px-6 font-ui text-sm font-semibold text-white transition-colors hover:bg-[#001B3A]"
             >
               <Mail className="h-4 w-4" aria-hidden={true} />
               Host an Event With Us
             </a>
             <a
               href="#sponsors"
-              className="inline-flex min-h-[48px] items-center border border-white/40 px-6 font-ui text-xs font-bold uppercase tracking-wider text-white hover:bg-white/10"
+              className="inline-flex min-h-[48px] items-center border px-6 font-ui text-sm font-semibold transition-colors hover:bg-[var(--bg-canvas)]"
+              style={{
+                borderColor: "var(--border-rule)",
+                color: "var(--text-primary)",
+              }}
             >
               Corporate Partners
             </a>
@@ -125,7 +141,7 @@ export default async function CompaniesPage() {
                 access to download résumés from electees and active members
                 actively seeking roles.
               </p>
-              <StatusLabel tone="approved" label="Zero Login Friction" />
+                <StatusLabel tone="approved" label="Direct link · no login required" />
             </div>
           </div>
 
@@ -149,11 +165,9 @@ export default async function CompaniesPage() {
             {sortedPartners.map((partner) => (
               <div
                 key={partner.id}
-                className="flex flex-col justify-between border p-5 space-y-4"
+                className="flex flex-col justify-between border-t-2 pt-5 space-y-4"
                 style={{
-                  borderColor: "var(--border-rule)",
-                  borderTop: "3px solid #002855",
-                  backgroundColor: "var(--bg-canvas)",
+                  borderColor: "var(--brand-ieee-blue)",
                 }}
               >
                 <div className="space-y-3">

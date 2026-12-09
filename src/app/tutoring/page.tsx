@@ -5,7 +5,7 @@ import { TutoringScheduleClient } from "@/components/services/tutoring-schedule-
 import { getSiteContentMap } from "@/lib/cms/queries";
 import { getPublicTutoringShifts } from "@/lib/events/tutoring";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export const metadata = {
   title: "Peer Tutoring",
@@ -13,6 +13,22 @@ export const metadata = {
     "Free drop-in EECS peer tutoring schedule, locations, and scheduled tutors by course from IEEE-Eta Kappa Nu Beta Epsilon at the University of Michigan.",
   alternates: { canonical: "/tutoring" },
 };
+
+const CORE_COURSES = [
+  "EECS 183",
+  "EECS 200",
+  "EECS 203",
+  "EECS 215",
+  "EECS 216",
+  "EECS 270",
+  "EECS 280",
+  "EECS 281",
+  "EECS 311",
+  "EECS 312",
+  "EECS 370",
+  "EECS 376",
+  "EECS 388",
+];
 
 export default async function TutoringPage() {
   const [content, shifts] = await Promise.all([
@@ -23,53 +39,71 @@ export default async function TutoringPage() {
 
   return (
     <div>
-      <section className="bg-[#002855] text-white">
-        <div className="mx-auto w-full max-w-[1680px] px-4 py-12 sm:px-6 lg:px-10 flex flex-wrap items-end justify-between gap-6">
-          <div className="space-y-3 max-w-2xl">
-            <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
-              Student Services · Academic Support
+      <section
+        className="border-b"
+        style={{
+          backgroundColor: "var(--bg-surface)",
+          borderColor: "var(--border-rule)",
+        }}
+      >
+        <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 space-y-5">
+          <div className="max-w-2xl space-y-2">
+            <div
+              className="font-tech text-xs font-semibold uppercase tracking-wider"
+              style={{ color: "var(--brand-ieee-blue)" }}
+            >
+              Student Services · EECS Atrium
             </div>
             <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
               Free EECS Peer Tutoring
             </h1>
-            <p className="text-sm sm:text-base text-slate-200 leading-relaxed">
+            <p
+              className="text-sm sm:text-base leading-relaxed"
+              style={{ color: "var(--text-secondary)" }}
+            >
               Drop in for free one-on-one help from IEEE-HKN electees and active
               members. Check each shift below to see locations, scheduled tutors,
-              and which EECS courses are covered.
+              and covered courses.
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-3">
-            <Link
-              href="/events"
-              className="inline-flex min-h-[44px] items-center bg-[#FFC72C] px-4 font-ui text-xs font-bold uppercase tracking-wider text-[#002855]"
-            >
-              Sign Up To Tutor →
-            </Link>
-            <Link
-              href="/profile"
-              className="inline-flex min-h-[44px] items-center border border-white/40 px-4 font-ui text-xs font-bold uppercase tracking-wider text-white hover:bg-white/10"
-            >
-              Set My Tutoring Courses
-            </Link>
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            {CORE_COURSES.map((course) => (
+              <span
+                key={course}
+                className="border px-2.5 py-1 font-tech text-xs font-medium"
+                style={{
+                  borderColor: "var(--border-rule)",
+                  backgroundColor: "var(--bg-canvas)",
+                  color: "var(--text-secondary)",
+                }}
+              >
+                {course}
+              </span>
+            ))}
           </div>
         </div>
       </section>
 
       <HairlineSection
-        eyebrow="Live Schedule"
-        eyebrowTone="blue"
-        title="Planned Tutoring Shifts & Subjects"
+        title="Upcoming Tutoring Shifts"
+        action={
+          <div className="flex flex-wrap items-center gap-4 text-sm">
+            <Link
+              href="/events"
+              className="inline-flex min-h-[44px] items-center font-ui font-semibold hover:underline"
+              style={{ color: "var(--brand-ieee-blue)" }}
+            >
+              IEEE-HKN Members: Sign Up to Tutor →
+            </Link>
+          </div>
+        }
       >
         <TutoringScheduleClient shifts={shifts} />
       </HairlineSection>
 
       {doc?.body_md && (
-        <HairlineSection
-          eyebrow="About Peer Tutoring"
-          eyebrowTone="gold"
-          title={doc.title || "How Drop-In Tutoring Works"}
-        >
+        <HairlineSection surface="alt" title="How Drop-In Tutoring Works">
           <div className="max-w-3xl">
             <MarkdownContent source={doc.body_md} />
           </div>

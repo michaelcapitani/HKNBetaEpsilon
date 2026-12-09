@@ -16,9 +16,14 @@ import {
 interface ProfileEditorFormProps {
   profile: UserProfile;
   mode: "onboarding" | "profile";
+  nextPath?: string;
 }
 
-export function ProfileEditorForm({ profile, mode }: ProfileEditorFormProps) {
+export function ProfileEditorForm({
+  profile,
+  mode,
+  nextPath,
+}: ProfileEditorFormProps) {
   const router = useRouter();
   const [avatarUrl, setAvatarUrl] = React.useState<string | null>(
     profile.avatar_url
@@ -69,8 +74,7 @@ export function ProfileEditorForm({ profile, mode }: ProfileEditorFormProps) {
       const res = await updateOwnProfileAction(formData);
       setBanner({ ok: res.ok, message: res.message });
       if (res.ok && mode === "onboarding") {
-        router.push("/members");
-        router.refresh();
+        router.push(nextPath || "/progress");
       }
     });
   }
@@ -320,11 +324,23 @@ export function ProfileEditorForm({ profile, mode }: ProfileEditorFormProps) {
           </div>
         </div>
 
+        <details
+          open={mode === "profile"}
+          className="border-t border-b py-4 space-y-5"
+          style={{ borderColor: "var(--border-rule)" }}
+        >
+          <summary className="cursor-pointer font-ui text-sm font-semibold select-none">
+            {mode === "onboarding"
+              ? "Optional: Add bio, interests, tutoring courses & links (you can also do this later)"
+              : "Bio, Interests, Tutoring Courses & Links"}
+          </summary>
+
+          <div className="space-y-5 pt-4">
         <div className="space-y-1.5">
           <label
             htmlFor="profile-bio"
-            className="block font-tech text-xs font-bold uppercase tracking-wider"
-            style={{ color: "var(--text-muted)" }}
+            className="block font-ui text-xs font-semibold"
+            style={{ color: "var(--text-secondary)" }}
           >
             Short Bio
           </label>
@@ -387,7 +403,7 @@ export function ProfileEditorForm({ profile, mode }: ProfileEditorFormProps) {
                   key={course}
                   type="button"
                   onClick={() => toggleTutoringCourse(course)}
-                  className="min-h-[34px] border px-2.5 font-tech text-xs font-semibold transition-colors"
+                  className="min-h-[40px] border px-3 font-tech text-xs font-semibold transition-colors"
                   style={{
                     borderColor: active
                       ? "var(--brand-gold)"
@@ -487,6 +503,8 @@ export function ProfileEditorForm({ profile, mode }: ProfileEditorFormProps) {
             />
           </div>
         </div>
+          </div>
+        </details>
 
         {/* Explicit Directory Contact Opt-In */}
         <div
@@ -504,8 +522,8 @@ export function ProfileEditorForm({ profile, mode }: ProfileEditorFormProps) {
               className="mt-1 h-4 w-4 shrink-0"
             />
             <span className="space-y-1">
-              <span className="block font-ui text-xs font-bold uppercase tracking-wider">
-                Open to Contact in HKN Member Directory
+              <span className="block font-ui text-sm font-semibold">
+                Open to Contact in IEEE-HKN Member Directory
               </span>
               <span
                 className="block text-xs leading-relaxed"
@@ -526,16 +544,14 @@ export function ProfileEditorForm({ profile, mode }: ProfileEditorFormProps) {
           <button
             type="submit"
             disabled={isPending}
-            className="inline-flex min-h-[44px] items-center px-6 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
-            style={{
-              backgroundColor: "#002855",
-              borderBottom: "3px solid #FFC72C",
-            }}
+            className="inline-flex min-h-[44px] items-center bg-[#002855] px-6 font-ui text-sm font-semibold text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
           >
             {isPending
               ? "Saving..."
               : mode === "onboarding"
-                ? "Complete Onboarding & Enter Directory"
+                ? nextPath
+                  ? "Complete Onboarding & Continue →"
+                  : "Complete Onboarding & View Progress →"
                 : "Save Profile Changes"}
           </button>
         </div>

@@ -16,12 +16,13 @@ import {
 import { ChapterLockup } from "@/components/ui/chapter-lockup";
 import { ThemeToggle } from "./theme-toggle";
 import { useShortcutOverlay } from "./keyboard-shortcuts";
+import { useAuthProfile } from "@/components/providers/auth-profile-provider";
 import type { UserProfile } from "@/lib/auth/policy";
 import { canAccessAdminConsole, isHknMember } from "@/lib/auth/policy";
 import { useFocusTrap } from "@/lib/a11y/use-focus-trap";
 
 interface SiteHeaderProps {
-  profile: UserProfile | null;
+  profile?: UserProfile | null;
 }
 
 const DIRECT_LINKS = [
@@ -67,7 +68,9 @@ function getRoleSummary(profile: UserProfile): string {
   return "UMich User";
 }
 
-export function SiteHeader({ profile }: SiteHeaderProps) {
+export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
+  const { profile: authProfile } = useAuthProfile();
+  const profile = profileProp !== undefined ? profileProp : authProfile;
   const pathname = usePathname();
   const { openPalette, openShortcuts } = useShortcutOverlay();
 
@@ -149,7 +152,7 @@ export function SiteHeader({ profile }: SiteHeaderProps) {
         borderColor: "var(--border-rule)",
       }}
     >
-      <div className="mx-auto flex h-[68px] w-full max-w-[1680px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
+      <div className="mx-auto flex h-[68px] w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link
           href="/"
           aria-label="IEEE-Eta Kappa Nu Beta Epsilon Chapter Home"
@@ -187,6 +190,7 @@ export function SiteHeader({ profile }: SiteHeaderProps) {
               type="button"
               onClick={() => toggleMenu("chapter")}
               aria-expanded={openMenu === "chapter"}
+              aria-haspopup="menu"
               className="inline-flex h-full items-center gap-1 border-b-2 uppercase tracking-wider transition-colors hover:opacity-80"
               style={{
                 borderColor:
@@ -210,6 +214,7 @@ export function SiteHeader({ profile }: SiteHeaderProps) {
 
             {openMenu === "chapter" && (
               <div
+                role="menu"
                 className="absolute left-0 top-full z-40 mt-px w-72 border shadow-lg"
                 style={{
                   backgroundColor: "var(--bg-canvas)",
@@ -224,6 +229,7 @@ export function SiteHeader({ profile }: SiteHeaderProps) {
                       <Link
                         key={item.href}
                         href={item.href}
+                        role="menuitem"
                         onClick={() => setOpenMenu(null)}
                         className="block px-4 py-3 normal-case tracking-normal transition-colors hover:bg-[var(--bg-surface)]"
                         style={{
@@ -464,11 +470,7 @@ export function SiteHeader({ profile }: SiteHeaderProps) {
                 onClick={() => toggleMenu("account")}
                 aria-expanded={openMenu === "account"}
                 aria-haspopup="menu"
-                className="inline-flex min-h-[44px] max-w-[160px] items-center gap-1.5 px-3 font-ui text-xs font-bold uppercase tracking-wider text-white transition-opacity hover:opacity-90"
-                style={{
-                  backgroundColor: "#002855",
-                  borderBottom: "3px solid #FFC72C",
-                }}
+                className="inline-flex min-h-[44px] max-w-[160px] items-center gap-1.5 bg-[#002855] px-3.5 font-ui text-xs font-semibold text-white transition-colors hover:bg-[#001B3A]"
               >
                 <span className="truncate">{profile.uniqname ?? profile.email}</span>
                 <ChevronDown
@@ -521,7 +523,7 @@ export function SiteHeader({ profile }: SiteHeaderProps) {
                       href="/profile"
                       role="menuitem"
                       onClick={() => setOpenMenu(null)}
-                      className="flex min-h-[40px] items-center gap-2.5 px-4 font-ui text-xs font-semibold uppercase tracking-wider transition-colors hover:bg-[var(--bg-surface)]"
+                      className="flex min-h-[44px] items-center gap-2.5 px-4 font-ui text-xs font-semibold transition-colors hover:bg-[var(--bg-surface)]"
                       style={{ color: "var(--text-primary)" }}
                     >
                       <User className="h-3.5 w-3.5" aria-hidden={true} />
@@ -533,7 +535,7 @@ export function SiteHeader({ profile }: SiteHeaderProps) {
                         href="/admin"
                         role="menuitem"
                         onClick={() => setOpenMenu(null)}
-                        className="flex min-h-[40px] items-center gap-2.5 px-4 font-ui text-xs font-semibold uppercase tracking-wider transition-colors hover:bg-[var(--bg-surface)]"
+                        className="flex min-h-[44px] items-center gap-2.5 px-4 font-ui text-xs font-semibold transition-colors hover:bg-[var(--bg-surface)]"
                         style={{ color: "var(--brand-ieee-blue)" }}
                       >
                         <ShieldCheck className="h-3.5 w-3.5" aria-hidden={true} />
@@ -548,7 +550,7 @@ export function SiteHeader({ profile }: SiteHeaderProps) {
                         setOpenMenu(null);
                         openShortcuts();
                       }}
-                      className="flex min-h-[40px] w-full items-center justify-between px-4 font-ui text-xs font-semibold uppercase tracking-wider transition-colors hover:bg-[var(--bg-surface)]"
+                      className="flex min-h-[44px] w-full items-center justify-between px-4 font-ui text-xs font-semibold transition-colors hover:bg-[var(--bg-surface)]"
                       style={{ color: "var(--text-secondary)" }}
                     >
                       <span className="inline-flex items-center gap-2.5">
@@ -575,7 +577,7 @@ export function SiteHeader({ profile }: SiteHeaderProps) {
                       <button
                         type="submit"
                         role="menuitem"
-                        className="flex min-h-[40px] w-full items-center gap-2.5 px-2 font-tech text-xs font-semibold uppercase tracking-wider transition-colors hover:bg-[var(--bg-surface)]"
+                        className="flex min-h-[44px] w-full items-center gap-2.5 px-2 font-ui text-xs font-semibold transition-colors hover:bg-[var(--bg-surface)]"
                         style={{ color: "var(--brand-scarlet)" }}
                       >
                         <LogOut className="h-3.5 w-3.5" aria-hidden={true} />
@@ -589,11 +591,7 @@ export function SiteHeader({ profile }: SiteHeaderProps) {
           ) : (
             <Link
               href="/login"
-              className="inline-flex min-h-[44px] items-center px-4 font-ui text-xs font-bold uppercase tracking-wider text-white transition-opacity hover:opacity-90"
-              style={{
-                backgroundColor: "#002855",
-                borderBottom: "3px solid #FFC72C",
-              }}
+              className="inline-flex min-h-[44px] items-center bg-[#002855] px-4 font-ui text-xs font-semibold text-white transition-colors hover:bg-[#001B3A]"
             >
               Sign In
             </Link>
@@ -642,6 +640,9 @@ export function SiteHeader({ profile }: SiteHeaderProps) {
         <div
           ref={mobileDrawerRef}
           id="mobile-nav-drawer"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigation menu"
           className="lg:hidden max-h-[calc(100dvh-74px)] overflow-y-auto border-t"
           style={{
             backgroundColor: "var(--bg-canvas)",

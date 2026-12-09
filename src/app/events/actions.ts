@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { createServerSupabaseClient, getCurrentProfile } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/supabase/admin";
 import { buildGoogleCalendarUrl, formatShiftTimeRange } from "@/lib/events/calendar";
@@ -40,18 +41,20 @@ export async function rsvpShiftAction(
 
   const status = String(data ?? "registered") as "registered" | "waitlisted";
 
-  // Send branded RSVP / Waitlist confirmation email (non-blocking if mailer unconfigured)
+  // Fetch shift metadata for Google Calendar URL & deferred email notification
   const { data: shiftRow } = await supabase
     .from("event_shifts")
-    .select("label, start_time, end_time, events(id, title, location)")
+    .select("label, start_time, end_time, events(id, title, location, event_type)")
     .eq("id", shiftId)
     .maybeSingle();
 
   let gcalUrl: string | undefined;
+  let isTutoringEvent = false;
   if (shiftRow?.events) {
     const evt = Array.isArray(shiftRow.events)
       ? shiftRow.events[0]
       : shiftRow.events;
+    isTutoringEvent = evt.event_type === "tutoring";
     const shiftSuffix =
       shiftRow.label && shiftRow.label !== "Main Session"
         ? ` · ${shiftRow.label}`
@@ -73,11 +76,14 @@ export async function rsvpShiftAction(
       status,
       eventId: evt.id,
     });
-    await sendEmail({ to: profile.email, ...mail });
+    const recipientEmail = profile.email;
+    after(async () => {
+      await sendEmail({ to: recipientEmail, ...mail });
+    });
   }
 
   revalidatePath("/events");
-  revalidatePath("/tutoring");
+  if (isTutoringEvent) revalidatePath("/tutoring");
   if (eventId) revalidatePath(`/events/${eventId}`);
 
   return {
@@ -131,42 +137,43 @@ export async function cancelShiftRsvpAction(
     promotedProfileId = promotedData;
   }
 
-  // Email the atomically promoted member (zero TOCTOU race)
+  // Email the atomically promoted member off the critical path via after()
   if (adminClient && promotedProfileId) {
-    const [{ data: memberRow }, { data: shiftRow }] = await Promise.all([
-      adminClient
-        .from("profiles")
-        .select("email, full_name")
-        .eq("id", promotedProfileId)
-        .maybeSingle(),
-      adminClient
-        .from("event_shifts")
-        .select("label, start_time, end_time, events(id, title, location)")
-        .eq("id", shiftId)
-        .maybeSingle(),
-    ]);
+    const targetProfileId = promotedProfileId;
+    after(async () => {
+      const [{ data: memberRow }, { data: shiftRow }] = await Promise.all([
+        adminClient
+          .from("profiles")
+          .select("email, full_name")
+          .eq("id", targetProfileId)
+          .maybeSingle(),
+        adminClient
+          .from("event_shifts")
+          .select("label, start_time, end_time, events(id, title, location)")
+          .eq("id", shiftId)
+          .maybeSingle(),
+      ]);
 
-    if (memberRow?.email && shiftRow?.events) {
-      const evt = Array.isArray(shiftRow.events)
-        ? shiftRow.events[0]
-        : shiftRow.events;
-      const mail = buildWaitlistPromotionEmail({
-        memberName: memberRow.full_name || "Member",
-        eventTitle: evt.title,
-        shiftLabel: shiftRow.label,
-        timeRange: formatShiftTimeRange(shiftRow.start_time, shiftRow.end_time),
-        location: evt.location,
-        eventId: evt.id,
-      });
-      await sendEmail({ to: memberRow.email, ...mail });
-    }
+      if (memberRow?.email && shiftRow?.events) {
+        const evt = Array.isArray(shiftRow.events)
+          ? shiftRow.events[0]
+          : shiftRow.events;
+        const mail = buildWaitlistPromotionEmail({
+          memberName: memberRow.full_name || "Member",
+          eventTitle: evt.title,
+          shiftLabel: shiftRow.label,
+          timeRange: formatShiftTimeRange(shiftRow.start_time, shiftRow.end_time),
+          location: evt.location,
+          eventId: evt.id,
+        });
+        await sendEmail({ to: memberRow.email, ...mail });
+      }
+    });
   }
 
   revalidatePath("/events");
-  revalidatePath("/tutoring");
   if (eventId) revalidatePath(`/events/${eventId}`);
   revalidatePath("/progress");
-  revalidatePath("/admin/progress");
   return {
     ok: true,
     message:
@@ -230,8 +237,11 @@ export async function qrCheckinShiftAction(
     return { ok: false, message: error.message };
   }
 
-  revalidatePath("/events");
-  if (eventId) revalidatePath(`/events/${eventId}`);
+  if (eventId) {
+    revalidatePath(`/events/${eventId}`);
+  } else {
+    revalidatePath("/events");
+  }
   return {
     ok: true,
     message:

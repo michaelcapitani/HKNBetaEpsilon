@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { ArrowUp, Command, Keyboard, Moon, Search, Sun, X } from "lucide-react";
 import type { UserProfile } from "@/lib/auth/policy";
+import { useAuthProfile } from "@/components/providers/auth-profile-provider";
 import { useFocusTrap } from "@/lib/a11y/use-focus-trap";
 import {
   filterCommandItems,
@@ -33,14 +34,16 @@ export function useShortcutOverlay() {
 }
 
 interface KeyboardShortcutsProviderProps {
-  profile: UserProfile | null;
+  profile?: UserProfile | null;
   children: React.ReactNode;
 }
 
 export function KeyboardShortcutsProvider({
-  profile,
+  profile: profileProp,
   children,
 }: KeyboardShortcutsProviderProps) {
+  const { profile: authProfile } = useAuthProfile();
+  const profile = profileProp !== undefined ? profileProp : authProfile;
   const router = useRouter();
   const { resolvedTheme, setTheme } = useTheme();
 
@@ -566,18 +569,14 @@ export function KeyboardShortcutsProvider({
         </div>
       )}
 
-      {/* Back to top button (appears after scrolling down) */}
+      {/* Back to top button (hidden near footer so it never overlaps Report a Bug) */}
       {showBackToTop && (
         <button
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
           aria-label="Back to top"
           title="Back to top"
-          className="fixed bottom-5 right-5 z-30 inline-flex h-11 w-11 items-center justify-center border bg-[#002855] text-white shadow-md transition-opacity hover:opacity-90"
-          style={{
-            borderColor: "#FFC72C",
-            borderBottomWidth: "3px",
-          }}
+          className="fixed bottom-24 right-5 z-30 inline-flex h-11 w-11 items-center justify-center border border-[#FFC72C]/70 bg-[#002855] text-white shadow-md transition-opacity hover:opacity-90"
         >
           <ArrowUp className="h-4 w-4" aria-hidden={true} />
         </button>

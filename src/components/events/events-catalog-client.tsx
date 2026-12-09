@@ -7,6 +7,7 @@ import {
   CalendarPlus,
   Check,
   CheckCircle2,
+  ChevronDown,
   Copy,
   Download,
   MapPin,
@@ -36,6 +37,7 @@ interface EventsCatalogClientProps {
   calendarFeedToken: string | null;
   gcalAutoSync?: boolean;
   canCreate: boolean;
+  serverNowIso?: string;
 }
 
 type TimeTab = "upcoming" | "my_rsvps" | "past";
@@ -46,6 +48,7 @@ export function EventsCatalogClient({
   calendarFeedToken,
   gcalAutoSync = false,
   canCreate,
+  serverNowIso,
 }: EventsCatalogClientProps) {
   const [tab, setTab] = React.useState<TimeTab>("upcoming");
   const [typeFilter, setTypeFilter] = React.useState<string>("all");
@@ -78,7 +81,13 @@ export function EventsCatalogClient({
       )}`
     : null;
 
-  const nowMs = Date.now();
+  const [nowMs] = React.useState(() =>
+    serverNowIso ? new Date(serverNowIso).getTime() : Date.now()
+  );
+  const [pendingShiftId, setPendingShiftId] = React.useState<string | null>(null);
+  const [optimisticStatus, setOptimisticStatus] = React.useState<
+    Record<string, "registered" | "waitlisted" | "cancelled">
+  >({});
 
   const filteredEvents = React.useMemo(() => {
     return events.filter((evt) => {
@@ -90,28 +99,52 @@ export function EventsCatalogClient({
       }, 0);
 
       const isPast = evt.shifts.length > 0 && latestEnd < nowMs;
-      const hasMyRsvp = evt.shifts.some(
-        (s) => s.my_rsvp_status === "registered" || s.my_rsvp_status === "waitlisted"
-      );
+      const hasMyRsvp = evt.shifts.some((s) => {
+        const status = optimisticStatus[s.id] ?? s.my_rsvp_status;
+        return status === "registered" || status === "waitlisted";
+      });
 
       if (tab === "upcoming") return !isPast;
       if (tab === "past") return isPast;
       if (tab === "my_rsvps") return hasMyRsvp;
       return true;
     });
-  }, [events, tab, typeFilter, nowMs]);
+  }, [events, tab, typeFilter, nowMs, optimisticStatus]);
 
-  function handleRsvp(shiftId: string, eventId: string) {
+  function handleRsvp(shiftId: string, eventId: string, isFull: boolean) {
+    setPendingShiftId(shiftId);
+    setOptimisticStatus((prev) => ({
+      ...prev,
+      [shiftId]: isFull ? "waitlisted" : "registered",
+    }));
     startTransition(async () => {
       const res = await rsvpShiftAction(shiftId, eventId);
+      if (!res.ok) {
+        setOptimisticStatus((prev) => {
+          const next = { ...prev };
+          delete next[shiftId];
+          return next;
+        });
+      }
       setBanner(res);
+      setPendingShiftId(null);
     });
   }
 
   function handleCancel(shiftId: string, eventId: string) {
+    setPendingShiftId(shiftId);
+    setOptimisticStatus((prev) => ({ ...prev, [shiftId]: "cancelled" }));
     startTransition(async () => {
       const res = await cancelShiftRsvpAction(shiftId, eventId);
+      if (!res.ok) {
+        setOptimisticStatus((prev) => {
+          const next = { ...prev };
+          delete next[shiftId];
+          return next;
+        });
+      }
       setBanner(res);
+      setPendingShiftId(null);
     });
   }
 
@@ -177,7 +210,7 @@ export function EventsCatalogClient({
                     ? "var(--status-approved)"
                     : "var(--border-rule)",
                   backgroundColor: autoSync
-                    ? "rgba(22, 163, 74, 0.1)"
+                    ? "color-mix(in srgb, var(--status-approved) 12%, transparent)"
                     : "var(--bg-canvas)",
                   color: autoSync
                     ? "var(--status-approved)"
@@ -199,11 +232,7 @@ export function EventsCatalogClient({
                 href={gcalSubscribeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] items-center gap-2 px-4 font-ui text-xs font-bold uppercase tracking-wider text-white"
-                style={{
-                  backgroundColor: "#002855",
-                  borderBottom: "3px solid #FFC72C",
-                }}
+                className="inline-flex min-h-[44px] items-center gap-2 bg-[#002855] px-4 font-ui text-xs font-semibold text-white transition-colors hover:bg-[#001B3A]"
               >
                 <CalendarPlus className="h-4 w-4" aria-hidden="true" />
                 <span>Link Google Calendar</span>
@@ -242,7 +271,7 @@ export function EventsCatalogClient({
                   <button
                     type="button"
                     onClick={() => handleCopyFeed(rsvpsFeedUrl)}
-                    className="inline-flex min-h-[38px] items-center gap-1.5 border px-3 font-tech text-xs font-semibold uppercase"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 border px-3 font-ui text-xs font-semibold"
                     style={{ borderColor: "var(--border-rule)" }}
                   >
                     {copiedFeed ? (
@@ -272,7 +301,7 @@ export function EventsCatalogClient({
                   <button
                     type="button"
                     onClick={() => handleCopyFeed(allEventsFeedUrl)}
-                    className="inline-flex min-h-[38px] items-center gap-1.5 border px-3 font-tech text-xs font-semibold uppercase"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 border px-3 font-ui text-xs font-semibold"
                     style={{ borderColor: "var(--border-rule)" }}
                   >
                     <Copy className="h-3.5 w-3.5" aria-hidden="true" />
@@ -318,7 +347,7 @@ export function EventsCatalogClient({
                 href={banner.gcalUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[34px] items-center gap-1.5 border px-2.5 font-tech text-xs font-bold uppercase"
+                className="inline-flex min-h-[44px] items-center gap-1.5 border px-3 font-ui text-xs font-semibold"
                 style={{
                   borderColor: "var(--brand-ieee-blue)",
                   color: "var(--brand-ieee-blue)",
@@ -341,14 +370,12 @@ export function EventsCatalogClient({
       )}
 
       {/* Segmented Tabs + Type Filter + Create CTA */}
-      <div
-        className="flex flex-col gap-4 border-b pb-3 sm:flex-row sm:items-end sm:justify-between"
-        style={{ borderColor: "var(--border-rule)" }}
-      >
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:border-b" style={{ borderColor: "var(--border-rule)" }}>
         <div
           role="tablist"
           aria-label="Filter events by time"
-          className="flex flex-wrap gap-6"
+          className="flex flex-wrap gap-6 border-b sm:border-b-0"
+          style={{ borderColor: "var(--border-rule)" }}
         >
           {(
             [
@@ -365,7 +392,7 @@ export function EventsCatalogClient({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setTab(item.key)}
-                className="-mb-[13px] inline-flex min-h-[48px] items-center border-b-2 font-ui text-xs font-bold uppercase tracking-wider transition-colors"
+                className="-mb-px inline-flex min-h-[48px] items-center border-b-2 font-ui text-sm font-semibold transition-colors"
                 style={{
                   borderColor: active ? "var(--brand-gold)" : "transparent",
                   color: active ? "var(--text-primary)" : "var(--text-muted)",
@@ -377,34 +404,37 @@ export function EventsCatalogClient({
           })}
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <select
-            aria-label="Filter by event category"
-            value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value)}
-            className="min-h-[44px] border px-3 text-xs font-medium"
-            style={{
-              backgroundColor: "var(--bg-canvas)",
-              borderColor: "var(--border-rule)",
-              color: "var(--text-primary)",
-            }}
-          >
-            <option value="all">All Categories</option>
-            {(Object.keys(EVENT_TYPE_LABELS) as EventType[]).map((key) => (
-              <option key={key} value={key}>
-                {EVENT_TYPE_LABELS[key]}
-              </option>
-            ))}
-          </select>
+        <div className="flex flex-wrap items-center gap-3 sm:pb-2.5">
+          <div className="relative w-full sm:w-auto">
+            <select
+              aria-label="Filter by event category"
+              value={typeFilter}
+              onChange={(e) => setTypeFilter(e.target.value)}
+              className="h-11 w-full sm:w-auto appearance-none border pl-3 pr-9 font-ui text-sm font-medium"
+              style={{
+                backgroundColor: "var(--bg-canvas)",
+                borderColor: "var(--border-rule)",
+                color: "var(--text-primary)",
+              }}
+            >
+              <option value="all">All Categories</option>
+              {(Object.keys(EVENT_TYPE_LABELS) as EventType[]).map((key) => (
+                <option key={key} value={key}>
+                  {EVENT_TYPE_LABELS[key]}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+              style={{ color: "var(--text-muted)" }}
+              aria-hidden="true"
+            />
+          </div>
 
           {canCreate && (
             <Link
               href="/admin/events"
-              className="inline-flex min-h-[44px] items-center px-4 font-ui text-xs font-bold uppercase tracking-wider text-white"
-              style={{
-                backgroundColor: "#002855",
-                borderBottom: "3px solid #FFC72C",
-              }}
+              className="inline-flex min-h-[44px] items-center bg-[#002855] px-4 font-ui text-sm font-semibold text-white transition-colors hover:bg-[#001B3A]"
             >
               + Create Event
             </Link>
@@ -585,42 +615,43 @@ export function EventsCatalogClient({
                       </a>
 
                       {isSignedIn ? (
-                        isRegistered || isWaitlisted ? (
+                        (optimisticStatus[shift.id] ?? shift.my_rsvp_status) ===
+                          "registered" ||
+                        (optimisticStatus[shift.id] ?? shift.my_rsvp_status) ===
+                          "waitlisted" ? (
                           <button
                             type="button"
-                            disabled={isPending}
+                            disabled={pendingShiftId === shift.id}
                             onClick={() => handleCancel(shift.id, evt.id)}
-                            className="inline-flex min-h-[44px] items-center border px-4 font-ui text-xs font-bold uppercase tracking-wider disabled:opacity-50"
+                            className="inline-flex min-h-[44px] items-center border px-4 font-ui text-xs font-semibold disabled:opacity-50"
                             style={{
                               borderColor: "var(--brand-scarlet)",
                               color: "var(--brand-scarlet)",
                               backgroundColor: "var(--bg-canvas)",
                             }}
                           >
-                            Cancel RSVP
+                            {pendingShiftId === shift.id
+                              ? "Cancelling..."
+                              : "Cancel RSVP"}
                           </button>
                         ) : (
                           <button
                             type="button"
-                            disabled={isPending}
-                            onClick={() => handleRsvp(shift.id, evt.id)}
-                            className="inline-flex min-h-[44px] items-center px-4 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
-                            style={{
-                              backgroundColor: "#002855",
-                              borderBottom: "3px solid #FFC72C",
-                            }}
+                            disabled={pendingShiftId === shift.id}
+                            onClick={() => handleRsvp(shift.id, evt.id, isFull)}
+                            className="inline-flex min-h-[44px] items-center bg-[#002855] px-4 font-ui text-xs font-semibold text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
                           >
-                            {isFull ? "Join Waitlist" : "RSVP"}
+                            {pendingShiftId === shift.id
+                              ? "Saving..."
+                              : isFull
+                                ? "Join Waitlist"
+                                : "RSVP"}
                           </button>
                         )
                       ) : (
                         <Link
                           href="/login?next=/events"
-                          className="inline-flex min-h-[44px] items-center px-4 font-ui text-xs font-bold uppercase tracking-wider text-white"
-                          style={{
-                            backgroundColor: "#002855",
-                            borderBottom: "3px solid #FFC72C",
-                          }}
+                          className="inline-flex min-h-[44px] items-center bg-[#002855] px-4 font-ui text-xs font-semibold text-white transition-colors hover:bg-[#001B3A]"
                         >
                           Sign In to RSVP
                         </Link>
@@ -634,13 +665,28 @@ export function EventsCatalogClient({
         ))}
 
         {filteredEvents.length === 0 && (
-          <div
-            className="py-12 text-center text-sm"
-            style={{ color: "var(--text-muted)" }}
-          >
-            {tab === "my_rsvps"
-              ? "You have not RSVPed to any shifts yet."
-              : "No events found in this view."}
+          <div className="py-12 text-center space-y-4">
+            <p className="text-sm font-medium" style={{ color: "var(--text-secondary)" }}>
+              {tab === "my_rsvps"
+                ? "You have not RSVPed to any shifts yet."
+                : "No events are posted in this view yet."}
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <Link
+                href="/requirements/electing"
+                className="inline-flex min-h-[44px] items-center border px-4 font-ui text-sm font-semibold hover:bg-[var(--bg-surface)]"
+                style={{ borderColor: "var(--border-rule)" }}
+              >
+                Electing Requirements
+              </Link>
+              <Link
+                href="/tutoring"
+                className="inline-flex min-h-[44px] items-center border px-4 font-ui text-sm font-semibold hover:bg-[var(--bg-surface)]"
+                style={{ borderColor: "var(--border-rule)" }}
+              >
+                EECS Peer Tutoring
+              </Link>
+            </div>
           </div>
         )}
       </div>

@@ -19,18 +19,31 @@ export default async function EventsPage() {
     getVisibleEventsWithShifts(profile),
     profile ? getMyCalendarFeedToken(profile.id) : Promise.resolve(null),
   ]);
+  const serverNowIso = new Date().toISOString();
 
   return (
     <div>
-      <section className="bg-[#002855] text-white">
-        <div className="mx-auto w-full max-w-[1680px] px-4 py-10 sm:px-6 lg:px-10 space-y-2">
-          <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
-            IEEE-HKN Beta Epsilon · Chapter Schedule
+      <section
+        className="border-b"
+        style={{
+          backgroundColor: "var(--bg-surface)",
+          borderColor: "var(--border-rule)",
+        }}
+      >
+        <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 space-y-2">
+          <div
+            className="font-tech text-xs font-semibold uppercase tracking-wider"
+            style={{ color: "var(--brand-ieee-blue)" }}
+          >
+            Chapter Schedule
           </div>
           <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
-            Events & Service Shifts
+            Events &amp; Service Shifts
           </h1>
-          <p className="max-w-2xl text-sm text-slate-200">
+          <p
+            className="max-w-2xl text-sm leading-relaxed"
+            style={{ color: "var(--text-secondary)" }}
+          >
             RSVP for multi-shift tutoring, outreach, professional development,
             and chapter meetings. Sync directly to Google Calendar or your
             personal iCal feed.
@@ -38,13 +51,14 @@ export default async function EventsPage() {
         </div>
       </section>
 
-      <div className="mx-auto w-full max-w-[1680px] px-4 py-10 sm:px-6 lg:px-10">
+      <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
         <EventsCatalogClient
           events={events}
           isSignedIn={Boolean(profile)}
           calendarFeedToken={calendarFeedToken}
           gcalAutoSync={Boolean(profile?.gcal_auto_sync)}
           canCreate={canCreateEvents(profile)}
+          serverNowIso={serverNowIso}
         />
       </div>
     </div>

@@ -1,8 +1,29 @@
 import { cache } from "react";
+import { createClient } from "@supabase/supabase-js";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { getSupabaseConfig } from "./config";
 import type { UserProfile } from "@/lib/auth/policy";
+
+const USER_PROFILE_COLUMNS =
+  "id, auth_user_id, email, uniqname, full_name, avatar_url, membership_status, electee_level, is_officer, officer_title, officer_description, is_advisor, is_admin, can_create_events, can_approve_any_attendance, can_edit_content, can_manage_members, can_manage_elections, can_manage_resumes, can_manage_db_cafe, open_to_contact, profile_completed, major, grad_term, initiation_term, bio, interests, tutoring_courses, ieee_member_number, gcal_auto_sync, linkedin_url, github_url, website_url";
+
+/**
+ * Cookie-free public Supabase client for cacheable/ISR read-only queries
+ * (public CMS, leadership, awards, sponsors, tutoring, semesters).
+ */
+export function createPublicSupabaseClient() {
+  const config = getSupabaseConfig();
+  if (!config) return null;
+
+  return createClient(config.url, config.key, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  });
+}
 
 export async function createServerSupabaseClient() {
   const config = getSupabaseConfig();
@@ -40,7 +61,7 @@ export const getCurrentProfile = cache(async (): Promise<UserProfile | null> => 
 
   const { data } = await supabase
     .from("profiles")
-    .select("*")
+    .select(USER_PROFILE_COLUMNS)
     .eq("auth_user_id", user.id)
     .maybeSingle<UserProfile>();
 

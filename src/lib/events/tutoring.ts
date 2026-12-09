@@ -1,5 +1,5 @@
 import { createServiceRoleClient } from "@/lib/supabase/admin";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createPublicSupabaseClient } from "@/lib/supabase/server";
 import { sanitizeExternalUrl } from "@/lib/auth/policy";
 
 import {
@@ -26,7 +26,7 @@ export {
  */
 export async function getPublicTutoringShifts(): Promise<PublicTutoringShift[]> {
   try {
-    const client = createServiceRoleClient() ?? (await createServerSupabaseClient());
+    const client = createServiceRoleClient() ?? createPublicSupabaseClient();
     if (!client) return [];
 
     const nowIso = new Date().toISOString();

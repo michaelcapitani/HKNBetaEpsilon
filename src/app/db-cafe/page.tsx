@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Clock, Coffee, ShoppingCart } from "lucide-react";
 import { HairlineSection } from "@/components/ui/hairline-section";
@@ -30,17 +31,18 @@ export const metadata = {
 };
 
 export default async function DbCafePage() {
-  const [content, hours, menuItems, profile] = await Promise.all([
+  const profile = await getCurrentProfile();
+  const showHknPrices = isHknMember(profile);
+
+  const [content, hours, menuItems, posAccess] = await Promise.all([
     getSiteContentMap(["services_db_cafe"]),
     getDbCafeHours(false),
-    getDbCafeMenuItems(false),
-    getCurrentProfile(),
+    getDbCafeMenuItems(false, showHknPrices),
+    getDbCafePosAccess(profile),
   ]);
 
-  const posAccess = await getDbCafePosAccess(profile);
   const doc = content.services_db_cafe;
   const canEdit = canEditSiteContent(profile) || canManageDbCafe(profile);
-  const showHknPrices = isHknMember(profile);
 
   const groupedMenu = new Map<string, DbCafeMenuItemRow[]>();
   for (const item of menuItems) {
@@ -62,7 +64,7 @@ export default async function DbCafePage() {
   return (
     <div>
       <section className="bg-[#002855] text-white">
-        <div className="mx-auto w-full max-w-[1680px] px-4 py-12 sm:px-6 lg:px-10 grid gap-8 lg:grid-cols-12 lg:items-center">
+        <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 lg:px-8 grid gap-8 lg:grid-cols-12 lg:items-center">
           <div className="space-y-4 lg:col-span-7">
             <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
               Student Services · EECS Building North Campus
@@ -101,10 +103,13 @@ export default async function DbCafePage() {
 
           <div className="lg:col-span-5">
             <div className="overflow-hidden border border-white/20 bg-[#001B3A]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <Image
                 src="/images/db-cafe.jpg"
                 alt="The dB Cafe counter in the EECS Building at the University of Michigan"
+                width={960}
+                height={720}
+                priority
+                sizes="(max-width: 1024px) 100vw, 42vw"
                 className="aspect-[4/3] w-full object-cover"
               />
             </div>
@@ -113,34 +118,32 @@ export default async function DbCafePage() {
       </section>
 
       {/* Hours Section */}
-      <HairlineSection
-        eyebrow="When We're Open"
-        eyebrowTone="gold"
-        title="dB Cafe Hours"
-      >
+      <HairlineSection title="dB Cafe Hours">
         {hours.length === 0 ? (
           <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
-            Current semester hours have not been posted yet.
+            Current semester hours are being updated — stop by the EECS Building
+            counter on North Campus.
           </p>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div
+            className="grid gap-6 border-t pt-6 sm:grid-cols-2 lg:grid-cols-3"
+            style={{ borderColor: "var(--border-rule)" }}
+          >
             {hours.map((row) => {
               const isClosed = /^closed$/i.test(row.hours_text.trim());
               return (
                 <div
                   key={row.id}
-                  className="border p-5 space-y-2"
+                  className="border-t-2 pt-4 space-y-1.5"
                   style={{
-                    borderColor: "var(--border-rule)",
-                    backgroundColor: "var(--bg-canvas)",
-                    borderTop: isClosed
-                      ? "3px solid var(--border-rule)"
-                      : "3px solid #FFC72C",
+                    borderColor: isClosed
+                      ? "var(--border-rule)"
+                      : "var(--brand-gold)",
                   }}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span
-                      className="font-tech text-xs font-bold uppercase tracking-wider"
+                      className="font-tech text-xs font-semibold uppercase tracking-wider"
                       style={{ color: "var(--brand-ieee-blue)" }}
                     >
                       {row.day_label}
