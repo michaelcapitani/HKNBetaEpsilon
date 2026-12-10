@@ -1,9 +1,13 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { HairlineSection } from "@/components/ui/hairline-section";
 import { MarkdownContent } from "@/components/ui/markdown-content";
+import { DisclosureRow } from "@/components/ui/disclosure-row";
+import { LedgerSkeleton } from "@/components/ui/section-skeleton";
 import { TutoringScheduleClient } from "@/components/services/tutoring-schedule-client";
 import { getSiteContentMap } from "@/lib/cms/queries";
 import { getPublicTutoringShifts } from "@/lib/events/tutoring";
+import { COMMON_TUTORING_COURSES } from "@/lib/events/tutoring-shared";
 
 export const revalidate = 60;
 
@@ -14,29 +18,81 @@ export const metadata = {
   alternates: { canonical: "/tutoring" },
 };
 
-const CORE_COURSES = [
-  "EECS 183",
-  "EECS 200",
-  "EECS 203",
-  "EECS 215",
-  "EECS 216",
-  "EECS 270",
-  "EECS 280",
-  "EECS 281",
-  "EECS 311",
-  "EECS 312",
-  "EECS 370",
-  "EECS 376",
-  "EECS 388",
-];
+async function TutoringScheduleStream() {
+  const shifts = await getPublicTutoringShifts();
+  return (
+    <div className="stream-reveal">
+      <TutoringScheduleClient shifts={shifts} />
+    </div>
+  );
+}
 
-export default async function TutoringPage() {
-  const [content, shifts] = await Promise.all([
-    getSiteContentMap(["services_tutoring"]),
-    getPublicTutoringShifts(),
-  ]);
+async function TutoringDetailsStream() {
+  const content = await getSiteContentMap(["services_tutoring"]);
   const doc = content.services_tutoring;
 
+  return (
+    <section
+      className="border-b"
+      style={{
+        backgroundColor: "var(--bg-surface)",
+        borderColor: "var(--border-rule)",
+      }}
+    >
+      <div className="mx-auto w-full px-4 py-8 sm:px-6 lg:px-10 xl:px-14">
+        <DisclosureRow
+          label="How Drop-In Tutoring Works & Quick Facts"
+          badge="Details"
+        >
+          <div className="grid gap-8 lg:grid-cols-12">
+            <div className="lg:col-span-8">
+              <MarkdownContent source={doc?.body_md || ""} />
+            </div>
+            <aside
+              className="self-start border-t-2 pt-4 space-y-3 lg:col-span-4"
+              style={{ borderColor: "var(--brand-ieee-blue)" }}
+            >
+              <div
+                className="font-tech text-xs font-semibold uppercase tracking-wider"
+                style={{ color: "var(--brand-ieee-blue)" }}
+              >
+                Quick Facts
+              </div>
+              <dl className="space-y-2 text-sm">
+                <div>
+                  <dt className="font-ui font-semibold">
+                    Cost &amp; Registration
+                  </dt>
+                  <dd style={{ color: "var(--text-secondary)" }}>
+                    Always free, no appointment required.
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-ui font-semibold">Typical Location</dt>
+                  <dd style={{ color: "var(--text-secondary)" }}>
+                    EECS Building Atrium &amp; designated study rooms, North
+                    Campus.
+                  </dd>
+                </div>
+                <div className="pt-2">
+                  <Link
+                    href="/profile"
+                    className="inline-flex min-h-[44px] items-center font-ui text-sm font-semibold hover:underline"
+                    style={{ color: "var(--brand-ieee-blue)" }}
+                  >
+                    Tutors: Set Your EECS Courses →
+                  </Link>
+                </div>
+              </dl>
+            </aside>
+          </div>
+        </DisclosureRow>
+      </div>
+    </section>
+  );
+}
+
+export default function TutoringPage() {
   return (
     <div>
       <section
@@ -62,8 +118,7 @@ export default async function TutoringPage() {
               style={{ color: "var(--text-secondary)" }}
             >
               Drop in for free one-on-one help from IEEE-HKN electees and active
-              members. Check each shift below to see locations, scheduled tutors,
-              and covered courses.
+              members across {COMMON_TUTORING_COURSES.length} core EECS courses.
             </p>
           </div>
 
@@ -72,10 +127,10 @@ export default async function TutoringPage() {
               className="font-tech text-[11px] font-semibold uppercase tracking-wider"
               style={{ color: "var(--text-muted)" }}
             >
-              Commonly Supported EECS Courses
+              Supported EECS Courses ({COMMON_TUTORING_COURSES.length})
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {CORE_COURSES.map((course) => (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {COMMON_TUTORING_COURSES.map((course) => (
                 <a
                   key={course}
                   href={`?course=${encodeURIComponent(course)}#upcoming-tutoring-shifts`}
@@ -107,53 +162,19 @@ export default async function TutoringPage() {
             </Link>
           }
         >
-          <TutoringScheduleClient shifts={shifts} />
+          <Suspense
+            fallback={
+              <LedgerSkeleton rows={3} label="Loading tutoring schedule" />
+            }
+          >
+            <TutoringScheduleStream />
+          </Suspense>
         </HairlineSection>
       </div>
 
-      {doc?.body_md && (
-        <HairlineSection surface="alt" title="How Drop-In Tutoring Works">
-          <div className="grid gap-10 lg:grid-cols-12">
-            <div className="lg:col-span-8">
-              <MarkdownContent source={doc.body_md} />
-            </div>
-            <aside
-              className="self-start border-t-2 pt-4 space-y-3 lg:col-span-4"
-              style={{ borderColor: "var(--brand-ieee-blue)" }}
-            >
-              <div
-                className="font-tech text-xs font-semibold uppercase tracking-wider"
-                style={{ color: "var(--brand-ieee-blue)" }}
-              >
-                Quick Facts
-              </div>
-              <dl className="space-y-2 text-sm">
-                <div>
-                  <dt className="font-ui font-semibold">Cost &amp; Registration</dt>
-                  <dd style={{ color: "var(--text-secondary)" }}>
-                    Always free, no appointment required.
-                  </dd>
-                </div>
-                <div>
-                  <dt className="font-ui font-semibold">Typical Location</dt>
-                  <dd style={{ color: "var(--text-secondary)" }}>
-                    EECS Building Atrium &amp; designated study rooms, North Campus.
-                  </dd>
-                </div>
-                <div className="pt-2">
-                  <Link
-                    href="/profile"
-                    className="inline-flex min-h-[44px] items-center font-ui text-sm font-semibold hover:underline"
-                    style={{ color: "var(--brand-ieee-blue)" }}
-                  >
-                    Tutors: Set Your EECS Courses →
-                  </Link>
-                </div>
-              </dl>
-            </aside>
-          </div>
-        </HairlineSection>
-      )}
+      <Suspense fallback={null}>
+        <TutoringDetailsStream />
+      </Suspense>
     </div>
   );
 }

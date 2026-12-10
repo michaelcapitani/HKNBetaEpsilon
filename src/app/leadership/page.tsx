@@ -1,7 +1,10 @@
 import Link from "next/link";
-import { Mail } from "lucide-react";
+import { BookOpen, ExternalLink, Mail } from "lucide-react";
 import { HairlineSection } from "@/components/ui/hairline-section";
-import { getLeadershipEntries } from "@/lib/cms/queries";
+import { DisclosureRow } from "@/components/ui/disclosure-row";
+import { MarkdownContent } from "@/components/ui/markdown-content";
+import { LeadershipFilterClient } from "@/components/leadership/leadership-filter-client";
+import { getLeadershipEntries, getSiteContentMap } from "@/lib/cms/queries";
 import { DEFAULT_ACTIVE_SEMESTER } from "@/lib/cms/defaults";
 import { loadSemesters } from "@/lib/progress/queries";
 import {
@@ -18,9 +21,9 @@ import type { LeadershipEntry } from "@/lib/cms/types";
 export const revalidate = 300;
 
 export const metadata = {
-  title: "Leadership",
+  title: "Leadership & Bylaws",
   description:
-    "Executive Board, Committee Chairs, Faculty Advisor, and Chapter Advisors of the IEEE-Eta Kappa Nu Beta Epsilon Chapter at the University of Michigan.",
+    "Executive Board, Committee Chairs, Advisors, and Chapter Bylaws of the IEEE-Eta Kappa Nu Beta Epsilon Chapter at the University of Michigan.",
   alternates: { canonical: "/leadership" },
 };
 
@@ -65,12 +68,15 @@ function LeadershipCard({
     (!suppressEmail ||
       entryEmail!.toLowerCase() !== suppressEmail.trim().toLowerCase());
 
+  const hasSeparateName =
+    Boolean(entry.full_name.trim()) &&
+    entry.full_name.trim().toLowerCase() !==
+      entry.role_title.trim().toLowerCase();
+
   return (
     <article
       className="flex flex-col justify-between border-t-2 pt-5 space-y-3"
-      style={{
-        borderColor: "var(--brand-ieee-blue)",
-      }}
+      style={{ borderColor: "var(--brand-ieee-blue)" }}
     >
       <div className="space-y-3">
         <div className="flex items-center gap-4">
@@ -88,7 +94,7 @@ function LeadershipCard({
               aria-hidden="true"
               className="flex h-14 w-14 shrink-0 items-center justify-center bg-[#002855] font-tech text-sm font-bold text-[#FFC72C]"
             >
-              {getInitials(entry.full_name)}
+              {getInitials(entry.full_name || entry.role_title)}
             </div>
           )}
 
@@ -97,10 +103,14 @@ function LeadershipCard({
               className="font-tech text-xs font-semibold uppercase tracking-wider truncate"
               style={{ color: "var(--brand-ieee-blue)" }}
             >
-              {entry.role_title}
+              {hasSeparateName
+                ? entry.role_title
+                : entry.role_group === "faculty_advisors"
+                  ? "Chapter Advisory"
+                  : "Chapter Position"}
             </div>
             <h3 className="font-editorial text-lg leading-snug truncate">
-              {entry.full_name}
+              {hasSeparateName ? entry.full_name : entry.role_title}
             </h3>
           </div>
         </div>
@@ -117,7 +127,7 @@ function LeadershipCard({
 
       {showCardEmail && entryEmail && (
         <div
-          className="border-t pt-3"
+          className="border-t pt-2"
           style={{ borderColor: "var(--border-rule)" }}
         >
           <a
@@ -161,11 +171,9 @@ function SubgroupBlock({ subgroup }: { subgroup: LeadershipSubgroup }) {
 
       <div
         className={
-          subgroup.members.length === 2
+          subgroup.members.length === 2 || subgroup.members.length === 4
             ? "grid gap-5 sm:grid-cols-2"
-            : subgroup.members.length === 4
-              ? "grid gap-5 sm:grid-cols-2"
-              : "grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+            : "grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
         }
       >
         {subgroup.members.map((entry) => (
@@ -185,11 +193,13 @@ export default async function LeadershipPage({
 }: {
   searchParams: Promise<{ semester?: string }>;
 }) {
-  const [{ semester: semesterSlug }, semesters, allEntries] = await Promise.all([
-    searchParams,
-    loadSemesters(),
-    getLeadershipEntries(),
-  ]);
+  const [{ semester: semesterSlug }, semesters, allEntries, content] =
+    await Promise.all([
+      searchParams,
+      loadSemesters(),
+      getLeadershipEntries(),
+      getSiteContentMap(["services_bylaws"]),
+    ]);
 
   const activeSemester =
     semesters.find((s) => s.is_active) ?? semesters[0] ?? DEFAULT_ACTIVE_SEMESTER;
@@ -201,8 +211,6 @@ export default async function LeadershipPage({
     allEntries.some((e) => e.semester_id === s.id)
   );
 
-  // Show entries linked to the selected semester + ongoing (semester_id === null)
-  // Fall back to all active entries if none are linked to the selected semester yet
   const semesterLinked = allEntries.filter(
     (e) => e.semester_id === selectedSemester.id
   );
@@ -212,6 +220,198 @@ export default async function LeadershipPage({
           (e) => e.semester_id === selectedSemester.id || !e.semester_id
         )
       : allEntries;
+
+  const bylaws = content.services_bylaws;
+
+  const sections = LEADERSHIP_GROUP_META.map((group) => {
+    if (group.key === "committee_chairs") {
+      const committees = groupCommitteeChairs(entries);
+      if (committees.length === 0) return null;
+
+      const count = committees.reduce((sum, c) => sum + c.members.length, 0);
+      const allSingleMember = committees.every((c) => c.members.length === 1);
+
+      if (allSingleMember) {
+        const flatChairs = committees.flatMap((c) => c.members);
+        const sharedEmail = findSharedGroupEmail(flatChairs);
+        return {
+          key: group.key,
+          label: group.title,
+          count,
+          node: (
+            <HairlineSection
+              key={group.key}
+              title={group.title}
+              action={
+                sharedEmail ? (
+                  <SharedEmailBadge email={sharedEmail} />
+                ) : undefined
+              }
+            >
+              <div className="grid gap-8 sm:grid-cols-2 xl:grid-cols-4">
+                {flatChairs.map((entry) => (
+                  <LeadershipCard
+                    key={entry.id}
+                    entry={entry}
+                    suppressEmail={sharedEmail}
+                  />
+                ))}
+              </div>
+            </HairlineSection>
+          ),
+        };
+      }
+
+      return {
+        key: group.key,
+        label: group.title,
+        count,
+        node: (
+          <HairlineSection key={group.key} title={group.title}>
+            <div className="space-y-10">
+              {committees.map((committee) => (
+                <SubgroupBlock key={committee.label} subgroup={committee} />
+              ))}
+            </div>
+          </HairlineSection>
+        ),
+      };
+    }
+
+    if (group.key === "faculty_advisors") {
+      const advisorGroups = groupAdvisors(entries);
+      if (advisorGroups.length === 0) return null;
+
+      const count = advisorGroups.reduce((sum, g) => sum + g.members.length, 0);
+
+      if (advisorGroups.length === 1) {
+        const only = advisorGroups[0];
+        return {
+          key: group.key,
+          label: group.title,
+          count,
+          node: (
+            <HairlineSection
+              key={group.key}
+              eyebrow={group.eyebrow}
+              eyebrowTone={group.tone}
+              title={group.title}
+              action={
+                only.sharedEmail ? (
+                  <SharedEmailBadge email={only.sharedEmail} />
+                ) : undefined
+              }
+            >
+              <div
+                className={
+                  only.members.length === 1
+                    ? "grid gap-8 lg:grid-cols-12 lg:items-start"
+                    : only.members.length === 4
+                      ? "grid gap-8 sm:grid-cols-2 xl:grid-cols-4"
+                      : "grid gap-8 sm:grid-cols-2 lg:grid-cols-3"
+                }
+              >
+                {only.members.length === 1 ? (
+                  <>
+                    <div className="lg:col-span-5">
+                      <LeadershipCard
+                        entry={only.members[0]}
+                        suppressEmail={only.sharedEmail}
+                      />
+                    </div>
+                    <aside
+                      className="border-t-2 pt-5 space-y-2 lg:col-span-7"
+                      style={{ borderColor: "var(--border-rule)" }}
+                    >
+                      <div
+                        className="font-tech text-xs font-semibold uppercase tracking-wider"
+                        style={{ color: "var(--text-muted)" }}
+                      >
+                        Advisory Continuity
+                      </div>
+                      <p
+                        className="text-sm leading-relaxed"
+                        style={{ color: "var(--text-secondary)" }}
+                      >
+                        Faculty and chapter advisors provide multi-year
+                        continuity across semester transitions, supporting
+                        IEEE-HKN Beta Epsilon governance and student initiatives.
+                      </p>
+                    </aside>
+                  </>
+                ) : (
+                  only.members.map((entry) => (
+                    <LeadershipCard
+                      key={entry.id}
+                      entry={entry}
+                      suppressEmail={only.sharedEmail}
+                    />
+                  ))
+                )}
+              </div>
+            </HairlineSection>
+          ),
+        };
+      }
+
+      return {
+        key: group.key,
+        label: group.title,
+        count,
+        node: (
+          <HairlineSection
+            key={group.key}
+            eyebrow={group.eyebrow}
+            eyebrowTone={group.tone}
+            title={group.title}
+          >
+            <div className="space-y-10">
+              {advisorGroups.map((subgroup) => (
+                <SubgroupBlock key={subgroup.label} subgroup={subgroup} />
+              ))}
+            </div>
+          </HairlineSection>
+        ),
+      };
+    }
+
+    const items = sortLeadershipGroup(entries, group.key);
+    if (items.length === 0) return null;
+    const sharedEmail = findSharedGroupEmail(items);
+
+    return {
+      key: group.key,
+      label: group.title,
+      count: items.length,
+      node: (
+        <HairlineSection
+          key={group.key}
+          eyebrow={group.eyebrow}
+          eyebrowTone={group.tone}
+          title={group.title}
+          action={
+            sharedEmail ? <SharedEmailBadge email={sharedEmail} /> : undefined
+          }
+        >
+          <div
+            className={
+              items.length === 4
+                ? "grid gap-8 sm:grid-cols-2 xl:grid-cols-4"
+                : "grid gap-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+            }
+          >
+            {items.map((entry) => (
+              <LeadershipCard
+                key={entry.id}
+                entry={entry}
+                suppressEmail={sharedEmail}
+              />
+            ))}
+          </div>
+        </HairlineSection>
+      ),
+    };
+  }).filter((s): s is NonNullable<typeof s> => Boolean(s));
 
   return (
     <div>
@@ -223,25 +423,28 @@ export default async function LeadershipPage({
         }}
       >
         <div className="mx-auto w-full px-4 py-8 sm:px-6 sm:py-10 lg:px-10 xl:px-14 space-y-4">
-          <div
-            className="font-tech text-xs font-semibold uppercase tracking-wider"
-            style={{ color: "var(--brand-ieee-blue)" }}
-          >
-            Chapter Leadership · {selectedSemester.name}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div
+              className="font-tech text-xs font-semibold uppercase tracking-wider"
+              style={{ color: "var(--brand-ieee-blue)" }}
+            >
+              Chapter Leadership · {selectedSemester.name}
+            </div>
+            <SharedEmailBadge email="hkn-officers@umich.edu" />
           </div>
           <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
-            Officers &amp; Advisors
+            Officers, Advisors &amp; Bylaws
           </h1>
           <p
             className="max-w-2xl text-sm sm:text-base leading-relaxed"
             style={{ color: "var(--text-secondary)" }}
           >
-            Meet the student officers, faculty advisor, and chapter advisors
-            guiding the IEEE-Eta Kappa Nu Beta Epsilon Chapter.
+            Student officers and faculty advisors guiding IEEE-Eta Kappa Nu
+            Beta Epsilon.
           </p>
 
           {semestersWithOfficers.length > 1 && (
-            <div className="flex flex-wrap items-center gap-2 pt-2">
+            <div className="flex flex-wrap items-center gap-2 pt-1">
               {semestersWithOfficers.map((sem) => {
                 const isSelected = sem.id === selectedSemester.id;
                 return (
@@ -269,171 +472,50 @@ export default async function LeadershipPage({
         </div>
       </section>
 
-      {LEADERSHIP_GROUP_META.map((group) => {
-        if (group.key === "committee_chairs") {
-          const committees = groupCommitteeChairs(entries);
-          if (committees.length === 0) return null;
+      <LeadershipFilterClient sections={sections} />
 
-          const allSingleMember = committees.every((c) => c.members.length === 1);
-          if (allSingleMember) {
-            const flatChairs = committees.flatMap((c) => c.members);
-            const sharedEmail = findSharedGroupEmail(flatChairs);
-            return (
-              <HairlineSection
-                key={group.key}
-                title={group.title}
-                action={
-                  sharedEmail ? <SharedEmailBadge email={sharedEmail} /> : undefined
-                }
-              >
-                <div className="grid gap-8 sm:grid-cols-2 xl:grid-cols-4">
-                  {flatChairs.map((entry) => (
-                    <LeadershipCard
-                      key={entry.id}
-                      entry={entry}
-                      suppressEmail={sharedEmail}
-                    />
-                  ))}
-                </div>
-              </HairlineSection>
-            );
-          }
-
-          return (
-            <HairlineSection
-              key={group.key}
-              title={group.title}
-            >
-              <div className="space-y-10">
-                {committees.map((committee) => (
-                  <SubgroupBlock key={committee.label} subgroup={committee} />
-                ))}
-              </div>
-            </HairlineSection>
-          );
-        }
-
-        if (group.key === "faculty_advisors") {
-          const advisorGroups = groupAdvisors(entries);
-          if (advisorGroups.length === 0) return null;
-
-          // If only a single advisor subgroup exists, hoist its shared email right into the section header
-          if (advisorGroups.length === 1) {
-            const only = advisorGroups[0];
-            return (
-              <HairlineSection
-                key={group.key}
-                eyebrow={group.eyebrow}
-                eyebrowTone={group.tone}
-                title={group.title}
-                action={
-                  only.sharedEmail ? (
-                    <SharedEmailBadge email={only.sharedEmail} />
-                  ) : undefined
-                }
-              >
-                <div
-                  className={
-                    only.members.length === 1
-                      ? "grid gap-8 lg:grid-cols-12 lg:items-start"
-                      : only.members.length === 4
-                        ? "grid gap-8 sm:grid-cols-2 xl:grid-cols-4"
-                        : "grid gap-8 sm:grid-cols-2 lg:grid-cols-3"
-                  }
-                >
-                  {only.members.length === 1 ? (
-                    <>
-                      <div className="lg:col-span-5">
-                        <LeadershipCard
-                          entry={only.members[0]}
-                          suppressEmail={only.sharedEmail}
-                        />
-                      </div>
-                      <aside
-                        className="border-t-2 pt-5 space-y-2 lg:col-span-7"
-                        style={{ borderColor: "var(--border-rule)" }}
-                      >
-                        <div
-                          className="font-tech text-xs font-semibold uppercase tracking-wider"
-                          style={{ color: "var(--text-muted)" }}
-                        >
-                          Advisory Continuity
-                        </div>
-                        <p
-                          className="text-sm leading-relaxed"
-                          style={{ color: "var(--text-secondary)" }}
-                        >
-                          Faculty and chapter advisors provide multi-year
-                          continuity across semester officer transitions,
-                          supporting IEEE-HKN Beta Epsilon governance, national
-                          reporting, and student initiatives within the Michigan
-                          EECS department.
-                        </p>
-                      </aside>
-                    </>
-                  ) : (
-                    only.members.map((entry) => (
-                      <LeadershipCard
-                        key={entry.id}
-                        entry={entry}
-                        suppressEmail={only.sharedEmail}
-                      />
-                    ))
-                  )}
-                </div>
-              </HairlineSection>
-            );
-          }
-
-          return (
-            <HairlineSection
-              key={group.key}
-              eyebrow={group.eyebrow}
-              eyebrowTone={group.tone}
-              title={group.title}
-            >
-              <div className="space-y-10">
-                {advisorGroups.map((subgroup) => (
-                  <SubgroupBlock key={subgroup.label} subgroup={subgroup} />
-                ))}
-              </div>
-            </HairlineSection>
-          );
-        }
-
-        // Executive Board (hoist shared email if 2+ board members share one)
-        const items = sortLeadershipGroup(entries, group.key);
-        if (items.length === 0) return null;
-        const sharedEmail = findSharedGroupEmail(items);
-
-        return (
-          <HairlineSection
-            key={group.key}
-            eyebrow={group.eyebrow}
-            eyebrowTone={group.tone}
-            title={group.title}
-            action={
-              sharedEmail ? <SharedEmailBadge email={sharedEmail} /> : undefined
-            }
-          >
-            <div
-              className={
-                items.length === 4
-                  ? "grid gap-8 sm:grid-cols-2 xl:grid-cols-4"
-                  : "grid gap-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-              }
-            >
-              {items.map((entry) => (
-                <LeadershipCard
-                  key={entry.id}
-                  entry={entry}
-                  suppressEmail={sharedEmail}
-                />
-              ))}
+      {/* Consolidated Chapter Governance & Bylaws */}
+      <HairlineSection
+        id="governance"
+        surface="alt"
+        eyebrow={bylaws?.eyebrow || "Chapter Governance"}
+        eyebrowTone="blue"
+        title="Chapter Bylaws & Constitution"
+      >
+        <DisclosureRow
+          label="Read Chapter Bylaws, VSO Governance & National Links"
+          badge="Governance"
+        >
+          <div className="grid gap-8 lg:grid-cols-12">
+            <div className="lg:col-span-8">
+              <MarkdownContent source={bylaws?.body_md || ""} />
             </div>
-          </HairlineSection>
-        );
-      })}
+            <div className="lg:col-span-4 divide-y text-xs" style={{ borderColor: "var(--border-rule)" }}>
+              <Link
+                href="/requirements"
+                className="flex min-h-[44px] items-center justify-between py-2 font-ui font-semibold hover:underline"
+                style={{ borderColor: "var(--border-rule)" }}
+              >
+                <span>Membership Requirements</span>
+                <span style={{ color: "var(--brand-ieee-blue)" }}>→</span>
+              </Link>
+              <a
+                href="https://hkn.ieee.org/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex min-h-[44px] items-center justify-between py-2 font-ui font-semibold hover:underline"
+                style={{ borderColor: "var(--border-rule)" }}
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <BookOpen className="h-3.5 w-3.5" aria-hidden={true} />
+                  <span>IEEE-HKN National</span>
+                </span>
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden={true} />
+              </a>
+            </div>
+          </div>
+        </DisclosureRow>
+      </HairlineSection>
     </div>
   );
 }

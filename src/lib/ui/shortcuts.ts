@@ -24,7 +24,7 @@ export const SHORTCUT_ENTRIES: ShortcutEntry[] = [
   { keys: ["?"], label: "Show keyboard shortcuts", group: "General" },
   { keys: ["Esc"], label: "Close menus, dialogs, or drawers", group: "General" },
   { keys: ["G", "H"], label: "Go to Home", group: "Navigation (G then key)" },
-  { keys: ["G", "S"], label: "Go to Student Services", group: "Navigation (G then key)" },
+  { keys: ["G", "S"], label: "Go to Peer Tutoring", group: "Navigation (G then key)" },
   { keys: ["G", "R"], label: "Go to Requirements", group: "Navigation (G then key)" },
   { keys: ["G", "E"], label: "Go to Events", group: "Navigation (G then key)" },
   { keys: ["G", "L"], label: "Go to Leadership", group: "Navigation (G then key)" },
@@ -67,13 +67,21 @@ export function getCommandItems(profile: UserProfile | null): CommandItem[] {
       keywords: ["landing", "start", "index"],
     },
     {
-      id: "services",
-      label: "Student Services",
-      description: "EECS tutoring, dB Cafe, exam reviews & bylaws",
+      id: "tutoring",
+      label: "Peer Tutoring",
+      description: "Free drop-in EECS tutoring & covered courses",
       group: "Public",
-      href: "/services",
+      href: "/tutoring",
       shortcut: "G S",
-      keywords: ["tutoring", "cafe", "bylaws", "exams"],
+      keywords: ["tutoring", "services", "eecs", "office hours", "help"],
+    },
+    {
+      id: "db-cafe",
+      label: "The dB Cafe",
+      description: "EECS Building lounge hours & student menu",
+      group: "Public",
+      href: "/db-cafe",
+      keywords: ["cafe", "food", "snacks", "coffee", "ramen"],
     },
     {
       id: "requirements",
@@ -95,12 +103,20 @@ export function getCommandItems(profile: UserProfile | null): CommandItem[] {
     },
     {
       id: "leadership",
-      label: "Leadership",
-      description: "Executive Board, committee chairs & faculty advisors",
+      label: "Leadership & Bylaws",
+      description: "Executive Board, advisors & chapter governance",
       group: "Public",
       href: "/leadership",
       shortcut: "G L",
-      keywords: ["officers", "advisors", "board"],
+      keywords: ["officers", "advisors", "board", "bylaws"],
+    },
+    {
+      id: "awards",
+      label: "Awards & Traditions",
+      description: "Chapter honors, Professor of the Year & Faculty Mixer",
+      group: "Public",
+      href: "/awards",
+      keywords: ["awards", "professor", "mixer", "key", "outstanding"],
     },
     {
       id: "companies",
@@ -116,8 +132,8 @@ export function getCommandItems(profile: UserProfile | null): CommandItem[] {
       label: "Documents & Bylaws",
       description: "Chapter bylaws, constitution & governance docs",
       group: "Public",
-      href: "/documents",
-      keywords: ["bylaws", "constitution", "governance", "docs"],
+      href: "/leadership#governance",
+      keywords: ["bylaws", "constitution", "governance", "docs", "documents"],
     },
   ];
 
@@ -328,7 +344,7 @@ export function resolveGoChordRoute(
     case "h":
       return "/";
     case "s":
-      return "/services";
+      return "/tutoring";
     case "r":
       return "/requirements";
     case "e":

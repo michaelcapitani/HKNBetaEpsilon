@@ -8,7 +8,8 @@ import {
   Mail,
   BarChart3,
 } from "lucide-react";
-import { createServerSupabaseClient, getCurrentProfile } from "@/lib/supabase/server";
+import { getCurrentProfile } from "@/lib/supabase/server";
+import { getAdminSummaryCounts } from "@/lib/admin/counts";
 import {
   canAccessAdminConsole,
   canCreateEvents,
@@ -64,60 +65,12 @@ export default async function AdminOverviewPage() {
     nationals: canManageNationals(profile),
   };
 
-  const supabase = await createServerSupabaseClient();
-  let pendingRequests = 0;
-  let pendingSubmissions = 0;
-  let pendingAttendance = 0;
-  let openVotes = 0;
-  let activeSemesterName = "Current Term";
-
-  if (supabase) {
-    const [semRes, reqRes, subRes, attRes, elecRes, pollRes] =
-      await Promise.all([
-        supabase
-          .from("semesters")
-          .select("name")
-          .eq("is_active", true)
-          .maybeSingle(),
-        perms.manageMembers
-          ? supabase
-              .from("electee_requests")
-              .select("id", { count: "exact", head: true })
-              .eq("status", "pending")
-          : Promise.resolve({ count: 0 }),
-        perms.progress
-          ? supabase
-              .from("requirement_submissions")
-              .select("id", { count: "exact", head: true })
-              .eq("status", "pending")
-          : Promise.resolve({ count: 0 }),
-        perms.events
-          ? supabase
-              .from("event_registrations")
-              .select("id", { count: "exact", head: true })
-              .eq("attendance_status", "pending")
-              .eq("rsvp_status", "registered")
-          : Promise.resolve({ count: 0 }),
-        perms.elections
-          ? supabase
-              .from("elections")
-              .select("id", { count: "exact", head: true })
-              .in("status", ["nominations_open", "voting_open"])
-          : Promise.resolve({ count: 0 }),
-        perms.elections
-          ? supabase
-              .from("polls")
-              .select("id", { count: "exact", head: true })
-              .eq("status", "open")
-          : Promise.resolve({ count: 0 }),
-      ]);
-
-    if (semRes.data?.name) activeSemesterName = String(semRes.data.name);
-    pendingRequests = reqRes.count ?? 0;
-    pendingSubmissions = subRes.count ?? 0;
-    pendingAttendance = attRes.count ?? 0;
-    openVotes = (elecRes.count ?? 0) + (pollRes.count ?? 0);
-  }
+  const summary = await getAdminSummaryCounts(profile);
+  const pendingRequests = summary.badges.pendingElecteeRequests;
+  const pendingSubmissions = summary.badges.pendingSubmissions;
+  const pendingAttendance = summary.badges.pendingAttendance;
+  const openVotes = summary.badges.openVotes;
+  const activeSemesterName = summary.activeSemesterName ?? "Current Term";
 
   const attentionItems = [
     perms.manageMembers && pendingRequests > 0

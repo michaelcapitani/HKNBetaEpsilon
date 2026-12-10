@@ -7,7 +7,6 @@ import {
   CalendarPlus,
   Check,
   CheckCircle2,
-  ChevronDown,
   Copy,
   Download,
   MapPin,
@@ -181,7 +180,7 @@ export function EventsCatalogClient({
   return (
     <div className="space-y-8">
       {/* Simplified Google Calendar RSVP Auto-Sync Panel */}
-      {isSignedIn && rsvpsFeedUrl && gcalSubscribeUrl && (
+      {isSignedIn && rsvpsFeedUrl && gcalSubscribeUrl ? (
         <div
           className="border-l-4 p-5 space-y-4"
           style={{
@@ -318,7 +317,27 @@ export function EventsCatalogClient({
             </div>
           )}
         </div>
-      )}
+      ) : !isSignedIn ? (
+        <div
+          className="flex flex-wrap items-center justify-between gap-3 border-l-4 px-4 py-3 text-xs"
+          style={{
+            backgroundColor: "var(--bg-surface)",
+            borderColor: "var(--brand-ieee-blue)",
+          }}
+        >
+          <span style={{ color: "var(--text-secondary)" }}>
+            Sign in with your <code>@umich.edu</code> account to RSVP to shifts
+            and auto-sync your schedule to Google Calendar or Apple/Outlook iCal.
+          </span>
+          <Link
+            href="/login?next=/events"
+            className="inline-flex min-h-[44px] items-center font-ui text-xs font-bold uppercase tracking-wider hover:underline"
+            style={{ color: "var(--brand-ieee-blue)" }}
+          >
+            Sign In to Sync →
+          </Link>
+        </div>
+      ) : null}
 
       {banner && (
         <div
@@ -411,17 +430,16 @@ export function EventsCatalogClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-3 sm:pb-2.5">
-          <div className="relative w-full sm:w-auto">
+          <div className="w-full sm:w-auto">
             <select
               aria-label="Filter by event category"
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value)}
-              className="min-h-[44px] w-full sm:w-auto appearance-none [-webkit-appearance:none] [-moz-appearance:none] border bg-none py-2.5 pl-3 pr-9 font-ui text-sm font-medium leading-tight"
+              className="min-h-[44px] w-full sm:w-auto border px-3 py-2.5 font-ui text-sm font-medium leading-tight"
               style={{
                 backgroundColor: "var(--bg-canvas)",
                 borderColor: "var(--border-rule)",
                 color: "var(--text-primary)",
-                backgroundImage: "none",
               }}
             >
               <option value="all">All Categories</option>
@@ -431,11 +449,6 @@ export function EventsCatalogClient({
                 </option>
               ))}
             </select>
-            <ChevronDown
-              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-              style={{ color: "var(--text-muted)" }}
-              aria-hidden="true"
-            />
           </div>
 
           {canCreate && (
@@ -683,7 +696,7 @@ export function EventsCatalogClient({
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3">
               <Link
-                href="/requirements/electing"
+                href="/requirements?tab=electing"
                 className="inline-flex min-h-[44px] items-center border px-4 font-ui text-sm font-semibold hover:bg-[var(--bg-surface)]"
                 style={{ borderColor: "var(--border-rule)" }}
               >

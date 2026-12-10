@@ -46,14 +46,14 @@ export default function NotFound() {
             Events &amp; Shifts
           </Link>
           <Link
-            href="/services"
+            href="/tutoring"
             className="inline-flex min-h-[44px] items-center border px-5 font-ui text-xs font-bold uppercase tracking-wider hover:opacity-80"
             style={{
               borderColor: "var(--border-rule)",
               color: "var(--text-primary)",
             }}
           >
-            Student Services
+            Peer Tutoring
           </Link>
         </div>
       </div>

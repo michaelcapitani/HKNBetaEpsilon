@@ -185,8 +185,12 @@ export default function RootLayout({
             </KeyboardShortcutsProvider>
           </AuthProfileProvider>
         </ThemeProvider>
-        <Analytics />
-        <SpeedInsights />
+        {process.env.VERCEL === "1" && (
+          <>
+            <Analytics />
+            <SpeedInsights />
+          </>
+        )}
       </body>
     </html>
   );

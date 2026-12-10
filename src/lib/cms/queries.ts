@@ -15,7 +15,6 @@ import {
   DEFAULT_LEADERSHIP_ENTRIES,
   DEFAULT_REQUIREMENT_CATEGORIES,
   DEFAULT_SITE_CONTENT,
-  DEFAULT_SPONSORS,
 } from "./defaults";
 import type {
   ChapterAward,
@@ -211,7 +210,7 @@ export async function getSponsors(
     const supabase = includeInactive
       ? await createServerSupabaseClient()
       : createPublicSupabaseClient();
-    if (!supabase) return DEFAULT_SPONSORS;
+    if (!supabase) return [];
 
     let query = supabase
       .from("sponsors")

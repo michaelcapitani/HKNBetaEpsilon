@@ -367,7 +367,11 @@ export function MembersConsole({
                         {member.is_admin && (
                           <StatusLabel tone="approved" label="Admin" />
                         )}
-                        {member.is_advisor && (
+                        {member.is_advisor &&
+                          !(
+                            member.is_officer &&
+                            /\badvisor\b/i.test(member.officer_title ?? "")
+                          ) && (
                           <StatusLabel tone="info" label="Advisor" />
                         )}
                         <StatusLabel

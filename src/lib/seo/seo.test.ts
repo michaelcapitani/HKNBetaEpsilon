@@ -69,19 +69,12 @@ describe("SEO site-url, robots, sitemap, and JSON-LD", () => {
     const urls = entries.map((e) => e.url);
 
     expect(urls).toContain("https://hkn-beta-epsilon.vercel.app");
-    expect(urls).toContain("https://hkn-beta-epsilon.vercel.app/services");
+    expect(urls).toContain("https://hkn-beta-epsilon.vercel.app/tutoring");
+    expect(urls).toContain("https://hkn-beta-epsilon.vercel.app/db-cafe");
     expect(urls).toContain("https://hkn-beta-epsilon.vercel.app/requirements");
-    expect(urls).toContain(
-      "https://hkn-beta-epsilon.vercel.app/requirements/invitation"
-    );
-    expect(urls).toContain(
-      "https://hkn-beta-epsilon.vercel.app/requirements/electing"
-    );
-    expect(urls).toContain(
-      "https://hkn-beta-epsilon.vercel.app/requirements/active-member"
-    );
     expect(urls).toContain("https://hkn-beta-epsilon.vercel.app/events");
     expect(urls).toContain("https://hkn-beta-epsilon.vercel.app/leadership");
+    expect(urls).toContain("https://hkn-beta-epsilon.vercel.app/awards");
     expect(urls).toContain("https://hkn-beta-epsilon.vercel.app/companies");
 
     for (const url of urls) {

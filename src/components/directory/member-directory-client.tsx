@@ -389,7 +389,11 @@ export function MemberDirectoryClient({
                         label={member.officer_title || "Officer"}
                       />
                     )}
-                    {member.is_advisor && (
+                    {member.is_advisor &&
+                      !(
+                        member.is_officer &&
+                        /\badvisor\b/i.test(member.officer_title ?? "")
+                      ) && (
                       <StatusLabel tone="info" label="Advisor" />
                     )}
                   </div>

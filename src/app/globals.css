@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 /*
  * IEEE-Eta Kappa Nu (IEEE-HKN) Beta Epsilon Chapter Design Tokens
@@ -127,6 +128,73 @@
 
 .ieee-wedge-corner-br {
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%);
+}
+
+@keyframes streamReveal {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.stream-reveal {
+  animation: streamReveal 180ms ease-out both;
+}
+
+.below-fold-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 420px;
+}
+
+.select-clean {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-image: none;
+}
+
+.select-clean::-ms-expand {
+  display: none;
+}
+
+details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.theme-icon-sun {
+  display: none;
+}
+
+.dark .theme-icon-sun {
+  display: block;
+}
+
+.theme-icon-moon {
+  display: block;
+}
+
+.dark .theme-icon-moon {
+  display: none;
+}
+
+.theme-label-light {
+  display: none;
+}
+
+.theme-label-dark {
+  display: inline;
+}
+
+.dark .theme-label-light {
+  display: inline;
+}
+
+.dark .theme-label-dark {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

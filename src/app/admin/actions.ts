@@ -38,7 +38,8 @@ async function requireContentEditor() {
 
 function revalidatePublicSite() {
   revalidatePath("/");
-  revalidatePath("/services");
+  revalidatePath("/tutoring");
+  revalidatePath("/db-cafe");
   revalidatePath("/requirements");
   revalidatePath("/requirements/invitation");
   revalidatePath("/requirements/electing");

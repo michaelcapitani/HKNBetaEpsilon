@@ -13,30 +13,13 @@ export const SITE_DESCRIPTION =
 
 export const PUBLIC_SITEMAP_ROUTES = [
   { path: "/", changeFrequency: "weekly" as const, priority: 1.0 },
-  { path: "/services", changeFrequency: "monthly" as const, priority: 0.9 },
   { path: "/tutoring", changeFrequency: "weekly" as const, priority: 0.9 },
   { path: "/db-cafe", changeFrequency: "weekly" as const, priority: 0.85 },
   { path: "/requirements", changeFrequency: "monthly" as const, priority: 0.9 },
-  {
-    path: "/requirements/invitation",
-    changeFrequency: "monthly" as const,
-    priority: 0.8,
-  },
-  {
-    path: "/requirements/electing",
-    changeFrequency: "monthly" as const,
-    priority: 0.8,
-  },
-  {
-    path: "/requirements/active-member",
-    changeFrequency: "monthly" as const,
-    priority: 0.8,
-  },
   { path: "/events", changeFrequency: "daily" as const, priority: 0.85 },
-  { path: "/leadership", changeFrequency: "monthly" as const, priority: 0.8 },
+  { path: "/leadership", changeFrequency: "monthly" as const, priority: 0.85 },
   { path: "/awards", changeFrequency: "monthly" as const, priority: 0.85 },
   { path: "/companies", changeFrequency: "monthly" as const, priority: 0.85 },
-  { path: "/documents", changeFrequency: "monthly" as const, priority: 0.7 },
 ];
 
 export const DISALLOWED_CRAWL_PATHS = [

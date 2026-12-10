@@ -1,5 +1,6 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
-import { createServerSupabaseClient, getCurrentProfile } from "@/lib/supabase/server";
+import { getCurrentProfile } from "@/lib/supabase/server";
 import {
   canAccessAdminConsole,
   canCreateEvents,
@@ -12,8 +13,14 @@ import {
   canManageProgress,
   canManageResumes,
   canViewRoster,
+  type UserProfile,
 } from "@/lib/auth/policy";
-import { AdminSidebar } from "@/components/admin/admin-sidebar";
+import {
+  AdminSidebar,
+  type AdminBadgeCounts,
+  type AdminNavPermissions,
+} from "@/components/admin/admin-sidebar";
+import { getAdminSummaryCounts } from "@/lib/admin/counts";
 
 export const metadata: Metadata = {
   title: "Officer Console",
@@ -22,6 +29,35 @@ export const metadata: Metadata = {
     follow: false,
   },
 };
+
+const ZERO_BADGES: AdminBadgeCounts = {
+  pendingElecteeRequests: 0,
+  pendingSubmissions: 0,
+  pendingAttendance: 0,
+  openVotes: 0,
+};
+
+async function AdminSidebarWithCounts({
+  profile,
+  roleLabel,
+  permissions,
+}: {
+  profile: UserProfile;
+  roleLabel: string;
+  permissions: AdminNavPermissions;
+}) {
+  const { activeSemesterName, badges } = await getAdminSummaryCounts(profile);
+
+  return (
+    <AdminSidebar
+      roleLabel={roleLabel}
+      email={profile.email}
+      activeSemesterName={activeSemesterName}
+      permissions={permissions}
+      badges={badges}
+    />
+  );
+}
 
 export default async function AdminLayout({
   children,
@@ -34,7 +70,7 @@ export default async function AdminLayout({
     return children;
   }
 
-  const permissions = {
+  const permissions: AdminNavPermissions = {
     canManageMembers: canManageMembers(profile),
     canViewRoster: canViewRoster(profile),
     canCreateEvents: canCreateEvents(profile),
@@ -49,63 +85,6 @@ export default async function AdminLayout({
     isAdvisor: Boolean(profile.is_advisor),
   };
 
-  let activeSemesterName: string | null = null;
-  const badges = {
-    pendingElecteeRequests: 0,
-    pendingSubmissions: 0,
-    pendingAttendance: 0,
-    openVotes: 0,
-  };
-
-  const supabase = await createServerSupabaseClient();
-  if (supabase) {
-    const [semRes, reqRes, subRes, attRes, elecRes, pollRes] =
-      await Promise.all([
-        supabase
-          .from("semesters")
-          .select("name")
-          .eq("is_active", true)
-          .maybeSingle(),
-        permissions.canManageMembers
-          ? supabase
-              .from("electee_requests")
-              .select("id", { count: "exact", head: true })
-              .eq("status", "pending")
-          : Promise.resolve({ count: 0 }),
-        permissions.canManageProgress
-          ? supabase
-              .from("requirement_submissions")
-              .select("id", { count: "exact", head: true })
-              .eq("status", "pending")
-          : Promise.resolve({ count: 0 }),
-        permissions.canCreateEvents
-          ? supabase
-              .from("event_registrations")
-              .select("id", { count: "exact", head: true })
-              .eq("attendance_status", "pending")
-              .eq("rsvp_status", "registered")
-          : Promise.resolve({ count: 0 }),
-        permissions.canManageElections
-          ? supabase
-              .from("elections")
-              .select("id", { count: "exact", head: true })
-              .in("status", ["nominations_open", "voting_open"])
-          : Promise.resolve({ count: 0 }),
-        permissions.canManageElections
-          ? supabase
-              .from("polls")
-              .select("id", { count: "exact", head: true })
-              .eq("status", "open")
-          : Promise.resolve({ count: 0 }),
-      ]);
-
-    activeSemesterName = (semRes.data?.name as string | undefined) ?? null;
-    badges.pendingElecteeRequests = reqRes.count ?? 0;
-    badges.pendingSubmissions = subRes.count ?? 0;
-    badges.pendingAttendance = attRes.count ?? 0;
-    badges.openVotes = (elecRes.count ?? 0) + (pollRes.count ?? 0);
-  }
-
   const roleLabel = profile.is_admin
     ? "Admin"
     : profile.is_advisor
@@ -114,13 +93,23 @@ export default async function AdminLayout({
 
   return (
     <div className="flex min-h-[calc(100dvh-68px)] flex-col lg:flex-row">
-      <AdminSidebar
-        roleLabel={roleLabel}
-        email={profile.email}
-        activeSemesterName={activeSemesterName}
-        permissions={permissions}
-        badges={badges}
-      />
+      <Suspense
+        fallback={
+          <AdminSidebar
+            roleLabel={roleLabel}
+            email={profile.email}
+            activeSemesterName={null}
+            permissions={permissions}
+            badges={ZERO_BADGES}
+          />
+        }
+      >
+        <AdminSidebarWithCounts
+          profile={profile}
+          roleLabel={roleLabel}
+          permissions={permissions}
+        />
+      </Suspense>
       <div className="min-w-0 flex-1">{children}</div>
     </div>
   );

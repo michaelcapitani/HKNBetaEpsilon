@@ -28,7 +28,6 @@ function revalidateCafe() {
   revalidatePath("/db-cafe");
   revalidatePath("/db-cafe/pos");
   revalidatePath("/admin/db-cafe");
-  revalidatePath("/services");
 }
 
 export async function upsertDbCafeHourAction(input: {

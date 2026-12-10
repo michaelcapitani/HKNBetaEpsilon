@@ -1,7 +1,15 @@
-import Link from "next/link";
-import { HairlineSection } from "@/components/ui/hairline-section";
-import { RequirementsSubnav } from "@/components/requirements/requirements-subnav";
-import { getActiveSemester } from "@/lib/cms/queries";
+import { Suspense } from "react";
+import { MarkdownContent } from "@/components/ui/markdown-content";
+import { LedgerSkeleton } from "@/components/ui/section-skeleton";
+import {
+  RequirementsHubClient,
+  type RequirementsTabKey,
+} from "@/components/requirements/requirements-hub-client";
+import {
+  getActiveSemester,
+  getRequirementCategories,
+  getSiteContentMap,
+} from "@/lib/cms/queries";
 
 export const revalidate = 300;
 
@@ -12,38 +20,49 @@ export const metadata = {
   alternates: { canonical: "/requirements" },
 };
 
-const STAGES = [
-  {
-    index: "01",
-    title: "Invitation",
-    href: "/requirements/invitation",
-    cta: "Read Eligibility →",
-    color: "var(--brand-ieee-blue)",
-    description:
-      "Academic standing thresholds for EE, CE, and CS juniors, seniors, and graduate students.",
-  },
-  {
-    index: "02",
-    title: "Electing",
-    href: "/requirements/electing",
-    cta: "View Electing Targets →",
-    color: "var(--brand-gold-ink)",
-    description:
-      "One-semester service, tutoring, social, and professional credit targets for invited undergraduate and graduate electees.",
-  },
-  {
-    index: "03",
-    title: "Active Member",
-    href: "/requirements/active-member",
-    cta: "View Active Targets →",
-    color: "var(--brand-scarlet)",
-    description:
-      "Semester involvement requirements for initiated IEEE-HKN members to maintain active standing.",
-  },
-] as const;
+function parseTab(raw?: string): RequirementsTabKey {
+  if (raw === "electing" || raw === "active" || raw === "invitation") {
+    return raw;
+  }
+  return "invitation";
+}
 
-export default async function RequirementsHubPage() {
-  const semester = await getActiveSemester();
+async function RequirementsHubStream({
+  initialTab,
+}: {
+  initialTab: RequirementsTabKey;
+}) {
+  const [content, undergradResult, gradResult, activeResult] = await Promise.all([
+    getSiteContentMap(["req_invitation", "req_electing", "req_active"]),
+    getRequirementCategories("electee_undergrad"),
+    getRequirementCategories("electee_grad"),
+    getRequirementCategories("active_member"),
+  ]);
+
+  return (
+    <RequirementsHubClient
+      initialTab={initialTab}
+      semesterName={undergradResult.semester.name}
+      undergradCategories={undergradResult.categories}
+      gradCategories={gradResult.categories}
+      activeCategories={activeResult.categories}
+      invitationHtml={<MarkdownContent source={content.req_invitation?.body_md || ""} />}
+      electingNotesHtml={<MarkdownContent source={content.req_electing?.body_md || ""} />}
+      activeNotesHtml={<MarkdownContent source={content.req_active?.body_md || ""} />}
+    />
+  );
+}
+
+export default async function RequirementsHubPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
+  const [{ tab }, semester] = await Promise.all([
+    searchParams,
+    getActiveSemester(),
+  ]);
+  const initialTab = parseTab(tab);
 
   return (
     <div>
@@ -68,53 +87,21 @@ export default async function RequirementsHubPage() {
             className="max-w-2xl text-sm sm:text-base leading-relaxed"
             style={{ color: "var(--text-secondary)" }}
           >
-            Choose your stage below to view academic invitation criteria,
-            electing semester targets, or active member standing requirements.
+            Switch between academic invitation criteria, electing targets, and
+            active member standing below.
           </p>
         </div>
       </section>
 
-      <RequirementsSubnav activePath="/requirements" />
-
-      <HairlineSection title="Three-Stage Path to Active Standing">
-        <div
-          className="divide-y border-t border-b"
-          style={{ borderColor: "var(--border-rule)" }}
-        >
-          {STAGES.map((stage) => (
-            <div
-              key={stage.index}
-              className="grid gap-4 py-6 sm:grid-cols-12 sm:items-center"
-              style={{ borderColor: "var(--border-rule)" }}
-            >
-              <div className="flex items-baseline gap-4 sm:col-span-4">
-                <span
-                  className="font-tech text-xs font-bold tabular-nums"
-                  style={{ color: stage.color }}
-                >
-                  {stage.index}
-                </span>
-                <h2 className="font-editorial text-2xl">{stage.title}</h2>
-              </div>
-              <p
-                className="text-sm leading-relaxed sm:col-span-5"
-                style={{ color: "var(--text-secondary)" }}
-              >
-                {stage.description}
-              </p>
-              <div className="sm:col-span-3 sm:text-right">
-                <Link
-                  href={stage.href}
-                  className="inline-flex min-h-[44px] items-center font-ui text-sm font-semibold hover:underline"
-                  style={{ color: "var(--brand-ieee-blue)" }}
-                >
-                  {stage.cta}
-                </Link>
-              </div>
-            </div>
-          ))}
-        </div>
-      </HairlineSection>
+      <Suspense
+        fallback={
+          <div className="mx-auto w-full px-4 py-10 sm:px-6 lg:px-10 xl:px-14">
+            <LedgerSkeleton rows={5} label="Loading requirements" />
+          </div>
+        }
+      >
+        <RequirementsHubStream initialTab={initialTab} />
+      </Suspense>
     </div>
   );
 }

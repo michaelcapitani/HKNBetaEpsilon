@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Award, ExternalLink, GraduationCap, Users } from "lucide-react";
 import { HairlineSection } from "@/components/ui/hairline-section";
+import { DisclosureRow } from "@/components/ui/disclosure-row";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { getChapterAwards, getSiteContentMap } from "@/lib/cms/queries";
 
@@ -154,6 +155,8 @@ export default async function AwardsAndTraditionsPage() {
 
   const mixer = content.awards_faculty_mixer;
   const profIntro = content.awards_prof_of_year;
+  const recentProfRows = PROFESSOR_OF_THE_YEAR_ARCHIVE.slice(0, 3);
+  const earlierProfRows = PROFESSOR_OF_THE_YEAR_ARCHIVE.slice(3);
 
   return (
     <div>
@@ -195,20 +198,32 @@ export default async function AwardsAndTraditionsPage() {
         }
       >
         <div className="space-y-8">
-          <div
-            className="border bg-white/95 p-4 sm:p-6"
+          <figure
+            className="border overflow-hidden"
             style={{ borderColor: "var(--border-rule)" }}
           >
-            <Image
-              src="/images/hkn-chapter-awards.jpg"
-              alt="IEEE-HKN Beta Epsilon Key Chapter Awards (2014–2025) and Outstanding Chapter Awards (2019–2024)"
-              width={1024}
-              height={384}
-              priority
-              sizes="(max-width: 1024px) 100vw, 1024px"
-              className="mx-auto h-auto w-full max-w-5xl object-contain"
-            />
-          </div>
+            <div className="bg-[#F8FAFC] dark:bg-[#E2E8F0] p-4 sm:p-6">
+              <Image
+                src="/images/hkn-chapter-awards.jpg"
+                alt="IEEE-HKN Beta Epsilon Key Chapter Awards (2014–2025) and Outstanding Chapter Awards (2019–2024)"
+                width={1024}
+                height={384}
+                priority
+                sizes="(max-width: 1024px) 100vw, 1024px"
+                className="mx-auto h-auto w-full max-w-5xl object-contain"
+              />
+            </div>
+            <figcaption
+              className="border-t px-4 py-2 font-tech text-[11px] uppercase tracking-wider"
+              style={{
+                borderColor: "var(--border-rule)",
+                backgroundColor: "var(--bg-surface)",
+                color: "var(--text-muted)",
+              }}
+            >
+              IEEE-HKN National Award Seals · Key Chapter (2014–2025) &amp; Outstanding Chapter (2019–2024)
+            </figcaption>
+          </figure>
 
           <div className="grid gap-6 lg:grid-cols-2">
             <div
@@ -345,130 +360,226 @@ export default async function AwardsAndTraditionsPage() {
             <MarkdownContent source={profIntro?.body_md || ""} />
           </div>
 
-          <div className="lg:col-span-8">
-
-          {/* Mobile Stacked Archive (zero horizontal overflow below md) */}
-          <div
-            className="divide-y border-t border-b md:hidden"
-            style={{ borderColor: "var(--border-rule)" }}
-          >
-            {PROFESSOR_OF_THE_YEAR_ARCHIVE.map((row) => (
-              <div
-                key={row.year}
-                className="py-4 space-y-2"
-                style={{ borderColor: "var(--border-rule)" }}
-              >
-                <div className="font-tech text-xs font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
-                  {row.year}
-                </div>
-                <div className="space-y-1">
-                  <div className="text-xs" style={{ color: "var(--text-muted)" }}>
-                    ECE Professor of the Year
+          <div className="lg:col-span-8 space-y-5">
+            {/* Mobile Stacked Recent Recipients (2024–2026) */}
+            <div
+              className="divide-y border-t border-b md:hidden"
+              style={{ borderColor: "var(--border-rule)" }}
+            >
+              {recentProfRows.map((row) => (
+                <div
+                  key={row.year}
+                  className="py-4 space-y-2"
+                  style={{ borderColor: "var(--border-rule)" }}
+                >
+                  <div className="font-tech text-xs font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
+                    {row.year}
                   </div>
-                  <a
-                    href={row.eceUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex min-h-[44px] items-center gap-1.5 font-ui text-sm font-semibold hover:underline"
-                    style={{ color: "var(--brand-ieee-blue)" }}
-                  >
-                    <GraduationCap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span>{row.eceName}</span>
-                    <ExternalLink className="h-3 w-3 opacity-70" aria-hidden="true" />
-                  </a>
-                </div>
-                <div className="space-y-1">
-                  <div className="text-xs" style={{ color: "var(--text-muted)" }}>
-                    CSE Professor of the Year
+                  <div className="space-y-1">
+                    <div className="text-xs" style={{ color: "var(--text-muted)" }}>
+                      ECE Professor of the Year
+                    </div>
+                    <a
+                      href={row.eceUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 font-ui text-sm font-semibold hover:underline"
+                      style={{ color: "var(--brand-ieee-blue)" }}
+                    >
+                      <GraduationCap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>{row.eceName}</span>
+                      <ExternalLink className="h-3 w-3 opacity-70" aria-hidden="true" />
+                    </a>
                   </div>
-                  <a
-                    href={row.cseUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex min-h-[44px] items-center gap-1.5 font-ui text-sm font-semibold hover:underline"
-                    style={{ color: "var(--brand-ieee-blue)" }}
-                  >
-                    <GraduationCap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span>{row.cseName}</span>
-                    <ExternalLink className="h-3 w-3 opacity-70" aria-hidden="true" />
-                  </a>
+                  <div className="space-y-1">
+                    <div className="text-xs" style={{ color: "var(--text-muted)" }}>
+                      CSE Professor of the Year
+                    </div>
+                    <a
+                      href={row.cseUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 font-ui text-sm font-semibold hover:underline"
+                      style={{ color: "var(--brand-ieee-blue)" }}
+                    >
+                      <GraduationCap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>{row.cseName}</span>
+                      <ExternalLink className="h-3 w-3 opacity-70" aria-hidden="true" />
+                    </a>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
 
-          {/* Desktop Tabular Archive */}
-          <div
-            className="hidden md:block border"
-            style={{ borderColor: "var(--border-rule)" }}
-          >
-            <table className="w-full text-left text-sm">
-              <thead
-                className="border-b font-tech text-xs uppercase tracking-wider"
-                style={{
-                  borderColor: "var(--border-rule)",
-                  backgroundColor: "var(--bg-surface)",
-                  color: "var(--text-muted)",
-                }}
-              >
-                <tr>
-                  <th className="px-4 py-3">Year</th>
-                  <th className="px-4 py-3">ECE Professor of the Year</th>
-                  <th className="px-4 py-3">CSE Professor of the Year</th>
-                </tr>
-              </thead>
-              <tbody
-                className="divide-y"
-                style={{ borderColor: "var(--border-rule)" }}
-              >
-                {PROFESSOR_OF_THE_YEAR_ARCHIVE.map((row) => (
-                  <tr key={row.year}>
-                    <td className="px-4 py-3 font-tech font-bold tabular-nums">
+            {/* Desktop Tabular Recent Recipients (2024–2026) */}
+            <div
+              className="hidden md:block border"
+              style={{ borderColor: "var(--border-rule)" }}
+            >
+              <table className="w-full text-left text-sm">
+                <thead
+                  className="border-b font-tech text-xs uppercase tracking-wider"
+                  style={{
+                    borderColor: "var(--border-rule)",
+                    backgroundColor: "var(--bg-surface)",
+                    color: "var(--text-muted)",
+                  }}
+                >
+                  <tr>
+                    <th className="px-4 py-3">Year</th>
+                    <th className="px-4 py-3">ECE Professor of the Year</th>
+                    <th className="px-4 py-3">CSE Professor of the Year</th>
+                  </tr>
+                </thead>
+                <tbody
+                  className="divide-y"
+                  style={{ borderColor: "var(--border-rule)" }}
+                >
+                  {recentProfRows.map((row) => (
+                    <tr key={row.year}>
+                      <td className="px-4 py-3 font-tech font-bold tabular-nums">
+                        {row.year}
+                      </td>
+                      <td className="px-4 py-3">
+                        <a
+                          href={row.eceUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex min-h-[44px] items-center gap-1.5 font-ui font-semibold hover:underline"
+                          style={{ color: "var(--brand-ieee-blue)" }}
+                        >
+                          <GraduationCap
+                            className="h-3.5 w-3.5 shrink-0"
+                            aria-hidden="true"
+                          />
+                          <span>{row.eceName}</span>
+                          <ExternalLink
+                            className="h-3 w-3 opacity-70"
+                            aria-hidden="true"
+                          />
+                        </a>
+                      </td>
+                      <td className="px-4 py-3">
+                        <a
+                          href={row.cseUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex min-h-[44px] items-center gap-1.5 font-ui font-semibold hover:underline"
+                          style={{ color: "var(--brand-ieee-blue)" }}
+                        >
+                          <GraduationCap
+                            className="h-3.5 w-3.5 shrink-0"
+                            aria-hidden="true"
+                          />
+                          <span>{row.cseName}</span>
+                          <ExternalLink
+                            className="h-3 w-3 opacity-70"
+                            aria-hidden="true"
+                          />
+                        </a>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Progressive Disclosure: Earlier Recipients (2016–2023) */}
+            <DisclosureRow
+              label="View Earlier Recipients (2016–2023)"
+              badge={`${earlierProfRows.length} years`}
+            >
+              <div className="divide-y md:hidden" style={{ borderColor: "var(--border-rule)" }}>
+                {earlierProfRows.map((row) => (
+                  <div
+                    key={row.year}
+                    className="py-3 first:pt-0 last:pb-0 space-y-1.5"
+                    style={{ borderColor: "var(--border-rule)" }}
+                  >
+                    <div className="font-tech text-xs font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
                       {row.year}
-                    </td>
-                    <td className="px-4 py-3">
+                    </div>
+                    <div className="flex flex-col gap-1">
                       <a
                         href={row.eceUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex min-h-[44px] items-center gap-1.5 font-ui font-semibold hover:underline"
+                        className="inline-flex min-h-[44px] items-center gap-1.5 font-ui text-sm font-semibold hover:underline"
                         style={{ color: "var(--brand-ieee-blue)" }}
                       >
-                        <GraduationCap
-                          className="h-3.5 w-3.5 shrink-0"
-                          aria-hidden="true"
-                        />
-                        <span>{row.eceName}</span>
-                        <ExternalLink
-                          className="h-3 w-3 opacity-70"
-                          aria-hidden="true"
-                        />
+                        <GraduationCap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>ECE: {row.eceName}</span>
+                        <ExternalLink className="h-3 w-3 opacity-70" aria-hidden="true" />
                       </a>
-                    </td>
-                    <td className="px-4 py-3">
                       <a
                         href={row.cseUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex min-h-[44px] items-center gap-1.5 font-ui font-semibold hover:underline"
+                        className="inline-flex min-h-[44px] items-center gap-1.5 font-ui text-sm font-semibold hover:underline"
                         style={{ color: "var(--brand-ieee-blue)" }}
                       >
-                        <GraduationCap
-                          className="h-3.5 w-3.5 shrink-0"
-                          aria-hidden="true"
-                        />
-                        <span>{row.cseName}</span>
-                        <ExternalLink
-                          className="h-3 w-3 opacity-70"
-                          aria-hidden="true"
-                        />
+                        <GraduationCap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>CSE: {row.cseName}</span>
+                        <ExternalLink className="h-3 w-3 opacity-70" aria-hidden="true" />
                       </a>
-                    </td>
-                  </tr>
+                    </div>
+                  </div>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </div>
+
+              <div className="hidden md:block">
+                <table className="w-full text-left text-sm">
+                  <thead
+                    className="border-b font-tech text-xs uppercase tracking-wider"
+                    style={{
+                      borderColor: "var(--border-rule)",
+                      color: "var(--text-muted)",
+                    }}
+                  >
+                    <tr>
+                      <th className="py-2 pr-4">Year</th>
+                      <th className="py-2 px-4">ECE Professor of the Year</th>
+                      <th className="py-2 pl-4">CSE Professor of the Year</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y" style={{ borderColor: "var(--border-rule)" }}>
+                    {earlierProfRows.map((row) => (
+                      <tr key={row.year}>
+                        <td className="py-2.5 pr-4 font-tech font-bold tabular-nums">
+                          {row.year}
+                        </td>
+                        <td className="py-2.5 px-4">
+                          <a
+                            href={row.eceUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex min-h-[44px] items-center gap-1.5 font-ui font-semibold hover:underline"
+                            style={{ color: "var(--brand-ieee-blue)" }}
+                          >
+                            <GraduationCap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            <span>{row.eceName}</span>
+                            <ExternalLink className="h-3 w-3 opacity-70" aria-hidden="true" />
+                          </a>
+                        </td>
+                        <td className="py-2.5 pl-4">
+                          <a
+                            href={row.cseUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex min-h-[44px] items-center gap-1.5 font-ui font-semibold hover:underline"
+                            style={{ color: "var(--brand-ieee-blue)" }}
+                          >
+                            <GraduationCap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            <span>{row.cseName}</span>
+                            <ExternalLink className="h-3 w-3 opacity-70" aria-hidden="true" />
+                          </a>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </DisclosureRow>
           </div>
         </div>
       </HairlineSection>

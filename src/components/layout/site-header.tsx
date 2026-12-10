@@ -43,41 +43,13 @@ const SERVICES_LINKS: NavMenuItem[] = [
     label: "The dB Cafe",
     description: "Hours, student menu & North Campus lounge",
   },
-  {
-    href: "/services",
-    label: "All Student Services",
-    description: "Overview of Beta Epsilon academic & campus programs",
-  },
-];
-
-const MEMBERSHIP_LINKS: NavMenuItem[] = [
-  {
-    href: "/requirements",
-    label: "Requirements Overview",
-    description: "How invitation, electing & active standing work",
-  },
-  {
-    href: "/requirements/invitation",
-    label: "Invitation Criteria",
-    description: "GPA & class-standing eligibility for EE, CE & CS",
-  },
-  {
-    href: "/requirements/electing",
-    label: "Electing Requirements",
-    description: "Undergrad & graduate electee semester milestones",
-  },
-  {
-    href: "/requirements/active-member",
-    label: "Active Member Standing",
-    description: "Maintaining active voting & officer eligibility",
-  },
 ];
 
 const ABOUT_LINKS: NavMenuItem[] = [
   {
     href: "/leadership",
-    label: "Leadership",
-    description: "Executive Board, committee chairs & advisors",
+    label: "Leadership & Bylaws",
+    description: "Executive Board, advisors & chapter governance",
   },
   {
     href: "/awards",
@@ -89,14 +61,9 @@ const ABOUT_LINKS: NavMenuItem[] = [
     label: "Companies & Sponsors",
     description: "Corporate events, recruiting mixers & partners",
   },
-  {
-    href: "/documents",
-    label: "Documents & Bylaws",
-    description: "Chapter bylaws, constitution & governance docs",
-  },
 ];
 
-type OpenMenu = "services" | "membership" | "about" | "portal" | "account" | null;
+type OpenMenu = "services" | "about" | "portal" | "account" | null;
 
 function getRoleSummary(profile: UserProfile): string {
   if (profile.is_admin) return "Admin";
@@ -122,6 +89,9 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
   const headerRef = React.useRef<HTMLElement | null>(null);
   const mobileToggleRef = React.useRef<HTMLButtonElement | null>(null);
   const mobileDrawerRef = React.useRef<HTMLDivElement | null>(null);
+  const menuTriggerRefs = React.useRef<
+    Partial<Record<Exclude<OpenMenu, null>, HTMLButtonElement | null>>
+  >({});
 
   const showAdmin = canAccessAdminConsole(profile);
   const showProgress = isHknMember(profile);
@@ -144,15 +114,19 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        const trigger = menuTriggerRefs.current[openMenu];
         setOpenMenu(null);
+        trigger?.focus();
       }
     };
 
     document.addEventListener("mousedown", onPointerDown);
-    window.addEventListener("keydown", onKeyDown);
+    document.addEventListener("keydown", onKeyDown, true);
     return () => {
       document.removeEventListener("mousedown", onPointerDown);
-      window.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("keydown", onKeyDown, true);
     };
   }, [openMenu]);
 
@@ -165,9 +139,7 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
 
   const isEventsActive = pathname.startsWith("/events");
   const isServicesActive =
-    pathname.startsWith("/tutoring") ||
-    pathname.startsWith("/db-cafe") ||
-    pathname.startsWith("/services");
+    pathname.startsWith("/tutoring") || pathname.startsWith("/db-cafe");
   const isMembershipActive = pathname.startsWith("/requirements");
   const isAboutActive =
     pathname.startsWith("/leadership") ||
@@ -198,6 +170,9 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
     return (
       <div className="relative h-full">
         <button
+          ref={(el) => {
+            menuTriggerRefs.current[key] = el;
+          }}
           type="button"
           onClick={() => toggleMenu(key)}
           aria-expanded={isOpen}
@@ -333,7 +308,7 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
         {/* Audience-Grouped Desktop Navigation */}
         <nav
           aria-label="Primary navigation"
-          className="hidden lg:flex h-full items-center gap-6 font-ui text-xs font-semibold uppercase tracking-wider"
+          className="hidden md:flex h-full items-center gap-4 lg:gap-6 font-ui text-xs font-semibold uppercase tracking-wider"
         >
           <Link
             href="/events"
@@ -348,13 +323,25 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
           </Link>
 
           {renderDropdown("services", "Services", isServicesActive, SERVICES_LINKS)}
-          {renderDropdown("membership", "Membership", isMembershipActive, MEMBERSHIP_LINKS)}
+
+          <Link
+            href="/requirements"
+            aria-current={isMembershipActive ? "page" : undefined}
+            className="inline-flex h-full items-center border-b-2 transition-colors hover:opacity-80"
+            style={{
+              borderColor: isMembershipActive ? "var(--brand-gold)" : "transparent",
+              color: isMembershipActive ? "var(--text-primary)" : "var(--text-muted)",
+            }}
+          >
+            Requirements
+          </Link>
+
           {renderDropdown("about", "About", isAboutActive, ABOUT_LINKS)}
 
           {profile &&
             renderDropdown(
               "portal",
-              "Member Portal",
+              "Portal",
               isPortalActive,
               portalItems,
               true,
@@ -374,13 +361,14 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
               }}
             >
               <ShieldCheck className="h-3.5 w-3.5" aria-hidden={true} />
-              <span>Officer Console</span>
+              <span className="hidden xl:inline">Officer Console</span>
+              <span className="xl:hidden">Console</span>
             </Link>
           )}
         </nav>
 
         {/* Compact Desktop Utility Actions */}
-        <div className="hidden lg:flex items-center gap-2 shrink-0">
+        <div className="hidden md:flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={openPalette}
@@ -402,6 +390,9 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
           {profile ? (
             <div className="relative">
               <button
+                ref={(el) => {
+                  menuTriggerRefs.current.account = el;
+                }}
                 type="button"
                 onClick={() => toggleMenu("account")}
                 aria-expanded={openMenu === "account"}
@@ -535,7 +526,7 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
         </div>
 
         {/* Mobile Actions (>= 44x44px accessible touch targets) */}
-        <div className="flex lg:hidden items-center gap-2">
+        <div className="flex md:hidden items-center gap-2">
           <button
             type="button"
             onClick={openPalette}
@@ -579,7 +570,7 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
           role="dialog"
           aria-modal="true"
           aria-label="Navigation menu"
-          className="lg:hidden max-h-[calc(100dvh-74px)] overflow-y-auto border-t"
+          className="md:hidden max-h-[calc(100dvh-74px)] overflow-y-auto border-t"
           style={{
             backgroundColor: "var(--bg-canvas)",
             borderColor: "var(--border-rule)",
@@ -607,9 +598,25 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
               </span>
             </Link>
 
+            <Link
+              href="/requirements"
+              onClick={() => setMobileOpen(false)}
+              className="flex min-h-[48px] items-center justify-between px-4 sm:px-6"
+              style={{
+                borderColor: "var(--border-rule)",
+                borderLeft: isMembershipActive
+                  ? "3px solid var(--brand-gold)"
+                  : "3px solid transparent",
+              }}
+            >
+              <span>Requirements (Join / Active)</span>
+              <span style={{ color: "var(--brand-ieee-blue)" }} aria-hidden="true">
+                →
+              </span>
+            </Link>
+
             {[
               { label: "Services", items: SERVICES_LINKS },
-              { label: "Membership", items: MEMBERSHIP_LINKS },
               { label: "About", items: ABOUT_LINKS },
             ].map((section) => (
               <React.Fragment key={section.label}>
