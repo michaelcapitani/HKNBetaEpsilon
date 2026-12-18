@@ -72,6 +72,39 @@ function defaultShift(): ShiftInput {
   };
 }
 
+const TUTORING_DEFAULT_TITLE = "HKN Advising & Peer Tutoring";
+const TUTORING_DEFAULT_DESCRIPTION =
+  "Drop-in HKN Advising & Peer Tutoring in the EECS Atrium. Stop by for help with EECS coursework (EECS 183, 200-, 300-level and beyond) or for advice on classes, research, internships, grad school, and careers from experienced HKN members. No sign-up needed.";
+
+/** 1.0 credit per hour of shift duration, rounded to 2 decimals. */
+function shiftCreditHours(start: string, end: string): number | null {
+  const s = new Date(start).getTime();
+  const e = new Date(end).getTime();
+  if (!Number.isFinite(s) || !Number.isFinite(e) || e <= s) return null;
+  return Math.round(((e - s) / 3_600_000) * 100) / 100;
+}
+
+/** Returns default credits (first valid shift) and shifts with per-shift overrides when durations differ. */
+function syncTutoringCredits(rows: ShiftInput[]): {
+  defaultCredits: string | null;
+  rows: ShiftInput[];
+} {
+  const hours = rows.map((r) => shiftCreditHours(r.start_time, r.end_time));
+  const base = hours.find((h) => h !== null) ?? null;
+  if (base === null) return { defaultCredits: null, rows };
+  return {
+    defaultCredits: base.toFixed(2).replace(/0$/, ""),
+    rows: rows.map((r, i) => {
+      const h = hours[i];
+      return {
+        ...r,
+        credit_override:
+          h === null || h === base ? "" : h.toFixed(2).replace(/0$/, ""),
+      };
+    }),
+  };
+}
+
 const WEEKDAY_LABELS = [
   { day: 1, label: "Mon" },
   { day: 2, label: "Tue" },
@@ -184,6 +217,28 @@ export function EventsAdminConsole({
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  function applyTutoringAutofill(force: boolean) {
+    const findSlug = (candidates: string[]) =>
+      requirementGroups.find((g) => candidates.includes(g.slug))?.slug;
+    if (force || !title.trim()) setTitle(TUTORING_DEFAULT_TITLE);
+    if (force || !location.trim()) setLocation(DEFAULT_TUTORING_LOCATION);
+    if (force || !description.trim()) setDescription(TUTORING_DEFAULT_DESCRIPTION);
+    setEventType("tutoring");
+    setVisibility("public");
+    setQrEnabled(true);
+    const slug = findSlug(["tutoring", "tutoring_db", "service"]);
+    if (slug && (force || selectedSlugs.length === 0 || (selectedSlugs.length === 1 && selectedSlugs[0] === "service"))) {
+      setSelectedSlugs([slug]);
+    }
+    const blanked = shifts.map((s) =>
+      force || s.capacity === "25" ? { ...s, capacity: "" } : s
+    );
+    const synced = syncTutoringCredits(blanked);
+    setShifts(synced.rows);
+    if (synced.defaultCredits) setDefaultCredits(synced.defaultCredits);
+    setRecCapacity("");
+  }
+
   function applyTemplate(
     preset: "gm" | "tutoring" | "db_cafe" | "corporate"
   ) {
@@ -200,14 +255,7 @@ export function EventsAdminConsole({
       const slug = findSlug(["meetings", "general_meetings"]);
       setSelectedSlugs(slug ? [slug] : []);
     } else if (preset === "tutoring") {
-      setTitle("EECS Peer Tutoring");
-      setEventType("tutoring");
-      setLocation(DEFAULT_TUTORING_LOCATION);
-      setVisibility("hkn_only");
-      setDefaultCredits("2.0");
-      setQrEnabled(true);
-      const slug = findSlug(["tutoring", "tutoring_db", "service"]);
-      setSelectedSlugs(slug ? [slug] : []);
+      applyTutoringAutofill(true);
     } else if (preset === "db_cafe") {
       setTitle("dB Cafe Shift");
       setEventType("db_cafe");
@@ -284,7 +332,13 @@ export function EventsAdminConsole({
     }
 
     if (generated.length > 0) {
-      setShifts(generated);
+      if (eventType === "tutoring") {
+        const synced = syncTutoringCredits(generated);
+        setShifts(synced.rows);
+        if (synced.defaultCredits) setDefaultCredits(synced.defaultCredits);
+      } else {
+        setShifts(generated);
+      }
       setShowRecurring(false);
     }
   }
@@ -304,9 +358,19 @@ export function EventsAdminConsole({
   }
 
   function updateShift(idx: number, field: keyof ShiftInput, value: string) {
-    setShifts((prev) =>
-      prev.map((row, i) => (i === idx ? { ...row, [field]: value } : row))
+    const next = shifts.map((row, i) =>
+      i === idx ? { ...row, [field]: value } : row
     );
+    if (
+      eventType === "tutoring" &&
+      (field === "start_time" || field === "end_time")
+    ) {
+      const synced = syncTutoringCredits(next);
+      setShifts(synced.rows);
+      if (synced.defaultCredits) setDefaultCredits(synced.defaultCredits);
+      return;
+    }
+    setShifts(next);
   }
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -489,7 +553,7 @@ export function EventsAdminConsole({
                 </span>
                 {[
                   { key: "gm" as const, label: "General Meeting" },
-                  { key: "tutoring" as const, label: "Tutoring Block" },
+                  { key: "tutoring" as const, label: "Advising & Peer Tutoring" },
                   { key: "db_cafe" as const, label: "dB Cafe Shift" },
                   { key: "corporate" as const, label: "Corporate Tech Talk" },
                 ].map((tpl) => (
@@ -572,8 +636,8 @@ export function EventsAdminConsole({
                   onChange={(e) => {
                     const nextType = e.target.value as EventType;
                     setEventType(nextType);
-                    if (nextType === "tutoring" && !location.trim()) {
-                      setLocation(DEFAULT_TUTORING_LOCATION);
+                    if (nextType === "tutoring" && !editingEventId) {
+                      applyTutoringAutofill(false);
                     } else if (nextType === "db_cafe" && !location.trim()) {
                       setLocation("EECS 1222 · The dB Cafe");
                     }

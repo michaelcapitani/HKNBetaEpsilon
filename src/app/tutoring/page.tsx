@@ -8,39 +8,35 @@ import { LedgerSkeleton } from "@/components/ui/section-skeleton";
 import { TutoringScheduleClient } from "@/components/services/tutoring-schedule-client";
 import { getSiteContentMap } from "@/lib/cms/queries";
 import { getPublicTutoringShifts } from "@/lib/events/tutoring";
-import { COMMON_TUTORING_COURSES } from "@/lib/events/tutoring-shared";
 import { buildTutoringJsonLd } from "@/lib/seo/site-url";
 
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: "Free UMich EECS Peer Tutoring (EECS 203, 215, 280, 281, 370)",
+  title: "HKN Advising & Peer Tutoring | Free UMich EECS Help",
   description:
-    "Free drop-in EECS peer tutoring at the University of Michigan North Campus EECS Building. Live schedule and tutors for EECS 183, 203, 215, 216, 270, 280, 281, 370, and 376 from IEEE-Eta Kappa Nu (IEEE-HKN) Beta Epsilon.",
+    "Free drop-in EECS coursework tutoring and school and career advising from IEEE-Eta Kappa Nu (IEEE-HKN) Beta Epsilon members at the University of Michigan. Browse the live schedule, meet advisors, and sign up.",
   keywords: [
     "UMich EECS tutoring",
-    "University of Michigan EECS tutoring",
+    "UMich EECS advising",
+    "University of Michigan peer tutoring",
     "free EECS tutoring UMich",
-    "EECS 280 tutoring UMich",
-    "EECS 281 tutoring UMich",
-    "EECS 203 tutoring UMich",
-    "EECS 215 tutoring UMich",
-    "EECS 370 tutoring UMich",
-    "IEEE-HKN tutoring Michigan",
+    "EECS career advice UMich",
+    "IEEE-HKN advising Michigan",
     "North Campus tutoring EECS Atrium",
   ],
   alternates: { canonical: "/tutoring" },
   openGraph: {
-    title: "Free UMich EECS Peer Tutoring | IEEE-HKN Beta Epsilon",
+    title: "HKN Advising & Peer Tutoring | IEEE-HKN Beta Epsilon",
     description:
-      "Drop in for free one-on-one UMich EECS tutoring (EECS 183–376) in the North Campus EECS Building. No appointment required.",
+      "Drop in for free EECS coursework help and school or career advice from IEEE-HKN members on North Campus.",
     url: "/tutoring",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Free UMich EECS Peer Tutoring | IEEE-HKN Beta Epsilon",
+    title: "HKN Advising & Peer Tutoring | IEEE-HKN Beta Epsilon",
     description:
-      "Free drop-in UMich EECS peer tutoring schedule and rooms on North Campus.",
+      "Free drop-in EECS tutoring and school/career advising schedule on North Campus.",
   },
 };
 
@@ -67,7 +63,7 @@ async function TutoringDetailsStream() {
     >
       <div className="mx-auto w-full px-4 py-8 sm:px-6 lg:px-10 xl:px-14">
         <DisclosureRow
-          label="How Drop-In Tutoring Works & Quick Facts"
+          label="How Advising & Peer Tutoring Works & Quick Facts"
           badge="Details"
         >
           <div className="grid gap-8 lg:grid-cols-12">
@@ -90,7 +86,7 @@ async function TutoringDetailsStream() {
                     Cost &amp; Registration
                   </dt>
                   <dd style={{ color: "var(--text-secondary)" }}>
-                    Always free, no appointment required.
+                    Always free. Drop in, or sign up on a shift to let us know you are coming.
                   </dd>
                 </div>
                 <div>
@@ -106,7 +102,7 @@ async function TutoringDetailsStream() {
                     className="inline-flex min-h-[44px] items-center font-ui text-sm font-semibold hover:underline"
                     style={{ color: "var(--brand-ieee-blue)" }}
                   >
-                    Tutors: Set Your EECS Courses →
+                    Members: Update Your Profile & Courses →
                   </Link>
                 </div>
               </dl>
@@ -134,8 +130,8 @@ export default function TutoringPage() {
           borderColor: "var(--border-rule)",
         }}
       >
-        <div className="mx-auto grid w-full gap-8 px-4 py-8 sm:px-6 sm:py-10 lg:grid-cols-12 lg:items-center lg:px-10 xl:px-14">
-          <div className="space-y-2 lg:col-span-7">
+        <div className="mx-auto grid w-full gap-8 px-4 py-8 sm:px-6 sm:py-10 lg:px-10 xl:px-14">
+          <div className="space-y-2 lg:col-span-9">
             <div
               className="font-tech text-xs font-semibold uppercase tracking-wider"
               style={{ color: "var(--brand-ieee-blue)" }}
@@ -143,60 +139,38 @@ export default function TutoringPage() {
               Student Services · EECS Atrium
             </div>
             <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
-              Free EECS Peer Tutoring
+              HKN Advising &amp; Peer Tutoring
             </h1>
             <p
               className="max-w-2xl text-sm sm:text-base leading-relaxed"
               style={{ color: "var(--text-secondary)" }}
             >
-              Drop in for free one-on-one help from IEEE-HKN electees and active
-              members across {COMMON_TUTORING_COURSES.length} core EECS courses.
+              Drop in for free one-on-one help from IEEE-HKN members: coursework
+              tutoring from people who have taken the class, plus honest school
+              and career advice on majors, research, internships, grad school,
+              and more.
             </p>
           </div>
 
-          <div className="space-y-2 lg:col-span-5">
-            <div
-              className="font-tech text-[11px] font-semibold uppercase tracking-wider"
-              style={{ color: "var(--text-muted)" }}
-            >
-              Supported EECS Courses ({COMMON_TUTORING_COURSES.length})
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {COMMON_TUTORING_COURSES.map((course) => (
-                <a
-                  key={course}
-                  href={`?course=${encodeURIComponent(course)}#upcoming-tutoring-shifts`}
-                  className="border px-2.5 py-1 font-tech text-xs font-medium transition-colors hover:border-[var(--brand-ieee-blue)] hover:text-[var(--brand-ieee-blue)]"
-                  style={{
-                    borderColor: "var(--border-rule)",
-                    backgroundColor: "var(--bg-canvas)",
-                    color: "var(--text-secondary)",
-                  }}
-                >
-                  {course}
-                </a>
-              ))}
-            </div>
-          </div>
         </div>
       </section>
 
       <div id="upcoming-tutoring-shifts">
         <HairlineSection
-          title="Upcoming Tutoring Shifts"
+          title="Upcoming Advising & Peer Tutoring Shifts"
           action={
             <Link
               href="/events?type=tutoring"
               className="inline-flex min-h-[44px] items-center font-ui text-sm font-semibold hover:underline"
               style={{ color: "var(--brand-ieee-blue)" }}
             >
-              IEEE-HKN Members: Sign Up to Tutor →
+              IEEE-HKN Members: Sign Up for a Shift →
             </Link>
           }
         >
           <Suspense
             fallback={
-              <LedgerSkeleton rows={3} label="Loading tutoring schedule" />
+              <LedgerSkeleton rows={3} label="Loading advising and tutoring schedule" />
             }
           >
             <TutoringScheduleStream />

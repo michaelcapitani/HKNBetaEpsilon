@@ -18,7 +18,7 @@ export const EVENT_TYPE_LABELS: Record<EventType, string> = {
   service: "Service",
   professional: "Professional",
   social: "Social",
-  tutoring: "Tutoring",
+  tutoring: "Advising & Peer Tutoring",
   db_cafe: "dB Cafe Shift",
   electee: "Electee",
 };

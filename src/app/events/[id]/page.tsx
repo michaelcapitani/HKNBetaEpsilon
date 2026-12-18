@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MapPin } from "lucide-react";
 import { createServerSupabaseClient, getCurrentProfile } from "@/lib/supabase/server";
-import { canApproveEvent } from "@/lib/auth/policy";
+import { canApproveEvent, isHknMember } from "@/lib/auth/policy";
 import {
   EVENT_TYPE_LABELS,
   VISIBILITY_LABELS,
@@ -110,6 +110,32 @@ export default async function EventDetailPage({
     }
   }
 
+  interface StudentSignupRow {
+    id: string;
+    shift_id: string;
+    student_name: string;
+    student_email: string;
+    preferred_advisor_name: string | null;
+    course_or_topic: string | null;
+    notes: string | null;
+    created_at: string;
+  }
+  let studentSignups: StudentSignupRow[] = [];
+  if (event.event_type === "tutoring" && isHknMember(profile)) {
+    const supabase = await createServerSupabaseClient();
+    const shiftIds = event.shifts.map((sh) => sh.id);
+    if (supabase && shiftIds.length > 0) {
+      const { data } = await supabase
+        .from("tutoring_student_signups")
+        .select(
+          "id, shift_id, student_name, student_email, preferred_advisor_name, course_or_topic, notes, created_at"
+        )
+        .in("shift_id", shiftIds)
+        .order("created_at", { ascending: true });
+      studentSignups = (data ?? []) as StudentSignupRow[];
+    }
+  }
+
   const eventJsonLd =
     event.visibility === "public" ? buildEventJsonLd(event) : null;
 
@@ -167,6 +193,77 @@ export default async function EventDetailPage({
           initialShiftId={shift}
           initialCheckinCode={checkin}
         />
+
+        {event.event_type === "tutoring" && isHknMember(profile) && (
+          <section
+            className="mt-10 border p-5 space-y-4"
+            style={{ borderColor: "var(--border-rule)", backgroundColor: "var(--bg-surface)" }}
+            aria-labelledby="student-signups-heading"
+          >
+            <div>
+              <h2
+                id="student-signups-heading"
+                className="font-editorial text-2xl font-normal"
+              >
+                Student Sign-ups
+              </h2>
+              <p className="text-sm" style={{ color: "var(--text-muted)" }}>
+                Students who signed up to attend. Visible to HKN members only — please
+                keep their contact details private.
+              </p>
+            </div>
+            {event.shifts.map((sh) => {
+              const rows = studentSignups.filter((r) => r.shift_id === sh.id);
+              return (
+                <div key={sh.id} className="space-y-2">
+                  <h3 className="font-tech text-xs font-bold uppercase tracking-wider">
+                    {sh.label || "Shift"} ·{" "}
+                    {new Date(sh.start_time).toLocaleString("en-US", {
+                      timeZone: "America/Detroit",
+                      weekday: "short",
+                      month: "short",
+                      day: "numeric",
+                      hour: "numeric",
+                      minute: "2-digit",
+                    })}{" "}
+                    · {rows.length} student{rows.length === 1 ? "" : "s"}
+                  </h3>
+                  {rows.length === 0 ? (
+                    <p className="text-sm" style={{ color: "var(--text-muted)" }}>
+                      No student sign-ups yet.
+                    </p>
+                  ) : (
+                    <ul className="divide-y" style={{ borderColor: "var(--border-rule)" }}>
+                      {rows.map((r) => (
+                        <li key={r.id} className="py-2 text-sm space-y-0.5">
+                          <div className="font-semibold">
+                            {r.student_name}{" "}
+                            <a
+                              href={`mailto:${r.student_email}`}
+                              className="font-normal underline"
+                            >
+                              {r.student_email}
+                            </a>
+                          </div>
+                          {(r.course_or_topic || r.preferred_advisor_name) && (
+                            <div style={{ color: "var(--text-muted)" }}>
+                              {r.course_or_topic && <>Topic: {r.course_or_topic}</>}
+                              {r.course_or_topic && r.preferred_advisor_name && " · "}
+                              {r.preferred_advisor_name && (
+                                <>Wants to talk with: {r.preferred_advisor_name}</>
+                              )}
+                            </div>
+                          )}
+                          {r.notes && <div className="whitespace-pre-wrap">{r.notes}</div>}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              );
+            })}
+          </section>
+        )}
       </div>
     </div>
   );

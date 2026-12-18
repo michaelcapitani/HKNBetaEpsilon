@@ -215,7 +215,7 @@ export async function updateOwnProfileAction(
     website_url: websiteUrl,
     open_to_contact: openToContact,
     contact_visibility: contactVisibility,
-    contact_topics: contactVisibility === "private" ? [] : contactTopics,
+    contact_topics: contactTopics,
     contact_methods: contactMethods,
     profile_completed: markCompleted,
     electee_level: rawElecteeLevel,

@@ -39,10 +39,119 @@ export function parseTutoringCourses(raw: string): string[] {
   return result;
 }
 
+export interface PublicSpecialTopic {
+  code: string;
+  topic: string;
+}
+
+/** Safe public projection of an HKN advisor/tutor. Never includes email/uniqname. */
 export interface PublicTutorInfo {
+  profile_id: string;
   full_name: string;
   avatar_url: string | null;
+  academic_stage: string | null;
+  major: string | null;
+  grad_term: string | null;
+  bio: string | null;
+  interests: string[];
+  contact_topics: string[];
+  eecs_courses_taken: string[];
+  eecs_special_topics: PublicSpecialTopic[];
+  non_eecs_courses: string[];
+  linkedin_url: string | null;
+  github_url: string | null;
+  website_url: string | null;
+  /** @deprecated alias of eecs_courses_taken (all levels). */
   tutoring_courses: string[];
+}
+
+const MAJOR_ABBREVIATIONS: Record<string, string> = {
+  "computer engineering": "CE",
+  "electrical engineering": "EE",
+  "computer science": "CS",
+  "electrical and computer engineering": "ECE",
+  "computer science and engineering": "CSE",
+  "data science": "DS",
+};
+
+function degreeLabel(stage: string | null | undefined): string | null {
+  switch ((stage ?? "").toLowerCase()) {
+    case "undergraduate":
+    case "undergrad":
+      return "Bachelor's";
+    case "masters":
+    case "master's":
+      return "Master's";
+    case "phd":
+      return "PhD";
+    case "alumni":
+      return "Alumni";
+    default:
+      return null;
+  }
+}
+
+/**
+ * e.g. ("undergraduate","Computer Engineering") -> "Bachelor's in Computer Engineering";
+ * with { abbreviate: true } -> "Bachelor's in CE".
+ */
+export function formatDegreeAndMajor(
+  stage: string | null | undefined,
+  major: string | null | undefined,
+  options: { abbreviate?: boolean } = {}
+): string {
+  const degree = degreeLabel(stage);
+  const m = (major ?? "").trim();
+  const shownMajor =
+    m && options.abbreviate
+      ? (MAJOR_ABBREVIATIONS[m.toLowerCase()] ?? m)
+      : m;
+  if (degree && shownMajor) {
+    return degree === "Alumni" ? `Alumni, ${shownMajor}` : `${degree} in ${shownMajor}`;
+  }
+  return degree ?? shownMajor;
+}
+
+const TERM_END_MONTH: Record<string, number> = {
+  winter: 3, // April (0-indexed)
+  spring: 5,
+  summer: 7,
+  fall: 11,
+};
+
+function parseGradTermEnd(gradTerm: string): Date | null {
+  const m = /(winter|spring|summer|fall)\s*(\d{4})/i.exec(gradTerm);
+  if (!m) return null;
+  return new Date(Number(m[2]), TERM_END_MONTH[m[1].toLowerCase()] + 1, 0);
+}
+
+/**
+ * Class standing from academic stage + expected graduation term (e.g. "Winter 2027").
+ * Undergrads: Senior (<=12 months left), Junior (<=24), Sophomore (<=36), else Freshman.
+ * Returns "Undergraduate" when an undergrad has no parsable grad term.
+ */
+export function deriveClassStanding(
+  stage: string | null | undefined,
+  gradTerm: string | null | undefined,
+  now: Date = new Date()
+): string {
+  switch ((stage ?? "").toLowerCase()) {
+    case "masters":
+    case "master's":
+      return "Master's";
+    case "phd":
+      return "PhD";
+    case "alumni":
+      return "Alumni";
+  }
+  const end = gradTerm ? parseGradTermEnd(gradTerm) : null;
+  if (!end) return "Undergraduate";
+  const monthsLeft =
+    (end.getFullYear() - now.getFullYear()) * 12 + (end.getMonth() - now.getMonth());
+  if (monthsLeft <= 12) return "Senior";
+  if (monthsLeft <= 24) return "Junior";
+  if (monthsLeft <= 36) return "Sophomore";
+  return "Freshman";
 }
 
 export interface PublicTutoringShift {

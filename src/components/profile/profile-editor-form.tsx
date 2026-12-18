@@ -366,7 +366,7 @@ export function ProfileEditorForm({
           <div className="font-ui text-sm font-bold">Profile Photo</div>
           <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
             JPEG, PNG, or WebP up to 4 MB. Shown in the Member Directory (and on
-            the Tutoring or Leadership pages if you tutor or serve as an officer).
+            the HKN Advising & Peer Tutoring or Leadership pages if you advise/tutor or serve as an officer).
           </p>
           <label
             className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 border px-4 font-ui text-xs font-semibold transition-colors hover:bg-[var(--bg-surface)]"
@@ -664,10 +664,13 @@ export function ProfileEditorForm({
 
               <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
                 Select the UMich EECS courses you have taken. When you sign up
-                for a tutoring shift, your{" "}
-                <strong>EECS 183, 200-level, and 300-level</strong> courses (
-                {tutoringPreviewCount} selected) automatically display on the
-                public Tutoring schedule.
+                for an HKN Advising &amp; Peer Tutoring shift, ALL courses you
+                list here (including 400/500-level, Special Topics, and
+                Non-EECS courses), plus your bio, interests, degree/major,
+                grad term, and advising topics, are shown on your public{" "}
+                <strong>/tutoring</strong> Advising &amp; Peer Tutoring card (
+                {tutoringPreviewCount} of your courses are EECS 183 / 200 /
+                300-level tutoring-eligible).
               </p>
 
               {/* Compact Trigger Button */}
@@ -1027,7 +1030,9 @@ export function ProfileEditorForm({
             </label>
             <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
               Control who can reach out to you, what topics you&apos;re open to,
-              and which contact channels are shared.
+              and which contact channels are shared. Your advising topics
+              appear on your /tutoring card even if contact visibility is
+              Private (your email is never exposed).
             </p>
           </div>
 
@@ -1059,14 +1064,13 @@ export function ProfileEditorForm({
             )}
           </div>
 
-          {contactVisibility !== "private" && (
-            <div
+          <div
               className="grid gap-5 border-t pt-4 sm:grid-cols-2"
               style={{ borderColor: "var(--border-rule)" }}
             >
               <div className="space-y-2">
                 <div className="font-ui text-xs font-semibold">
-                  Open to being contacted for:
+                  Topics You Can Advise On / Ask Me About:
                 </div>
                 <div className="space-y-1.5">
                   {CONTACT_TOPIC_OPTIONS.map((topic) => (
@@ -1086,6 +1090,7 @@ export function ProfileEditorForm({
                 </div>
               </div>
 
+              {contactVisibility !== "private" && (
               <div className="space-y-2">
                 <div className="font-ui text-xs font-semibold">
                   Preferred contact channels to share:
@@ -1107,8 +1112,8 @@ export function ProfileEditorForm({
                   ))}
                 </div>
               </div>
+              )}
             </div>
-          )}
         </div>
 
         <div className="flex items-center justify-end gap-3">

@@ -162,7 +162,7 @@ export const DEFAULT_SITE_CONTENT: Record<string, SiteContentEntry> = {
     section_group: "home",
     eyebrow: "Who We Are",
     body_md:
-      "Since 1941, **IEEE-HKN Beta Epsilon** has connected Michigan EECS students through free peer tutoring, the student-run dB Cafe, outreach, and industry events.",
+      "Since 1941, **IEEE-HKN Beta Epsilon** has connected Michigan EECS students through free advising and peer tutoring, the student-run dB Cafe, outreach, and industry events.",
   },
   home_pillars: {
     slug: "home_pillars",
@@ -174,11 +174,11 @@ export const DEFAULT_SITE_CONTENT: Record<string, SiteContentEntry> = {
   },
   home_card_tutoring: {
     slug: "home_card_tutoring",
-    title: "EECS Peer Tutoring & Exam Reviews",
+    title: "HKN Advising & Peer Tutoring",
     section_group: "home",
     eyebrow: "Student Services Card 1",
     body_md:
-      "Free drop-in tutoring and pre-exam reviews in the EECS Atrium for 21 core EE, CE, and CS courses.",
+      "Free coursework help and school and career advice from IEEE-HKN advisors and tutors, matched to the courses each has taken.",
   },
   home_card_db_cafe: {
     slug: "home_card_db_cafe",
@@ -218,15 +218,15 @@ export const DEFAULT_SITE_CONTENT: Record<string, SiteContentEntry> = {
     section_group: "services",
     eyebrow: "Student Services",
     body_md:
-      "Free drop-in EECS tutoring, exam review sessions, and affordable snacks at The dB Cafe.",
+      "Affordable coffee and snacks, with proceeds supporting HKN Advising & Peer Tutoring at The dB Cafe.",
   },
   services_tutoring: {
     slug: "services_tutoring",
-    title: "Free EECS Peer Tutoring",
+    title: "HKN Advising & Peer Tutoring",
     section_group: "services",
     eyebrow: "Academic Support",
     body_md:
-      `Drop-in tutoring runs weekly in the **EECS Atrium** across ${COMMON_TUTORING_COURSES.length} core courses (**${COMMON_TUTORING_COURSES.map((c) => c.replace("EECS ", "")).join(", ")}**).\n\n- Always free, no appointment needed\n- Staffed by IEEE-HKN electees and active members\n- Expanded review blocks before midterms and finals`,
+      `**HKN Advising & Peer Tutoring** offers free coursework help plus school and career advice from IEEE-HKN members.\n\n- Always free, no appointment needed\n- Advisors and tutors are matched to the courses they have taken\n- Expanded review blocks before midterms and finals`,
   },
   services_db_cafe: {
     slug: "services_db_cafe",
@@ -323,13 +323,13 @@ export const DEFAULT_IMPACT_METRICS: ImpactMetric[] = [
     id: "metric-3",
     label: "Annual Service Hours",
     value: "2,400+",
-    detail: "Tutoring & STEM Outreach",
+    detail: "Advising, Tutoring & STEM Outreach",
     sort_order: 3,
     is_active: true,
   },
   {
     id: "metric-4",
-    label: "EECS Courses Tutored",
+    label: "Courses Covered",
     value: String(COMMON_TUTORING_COURSES.length),
     detail: "Core & Upper-Level EECS",
     sort_order: 4,
@@ -354,7 +354,7 @@ export const DEFAULT_CHAPTER_AWARDS: ChapterAward[] = [
     award_year: "2019–2024",
     category: "outstanding_chapter",
     description:
-      "6 consecutive years among top IEEE-HKN chapters worldwide for tutoring, service, and leadership.",
+      "6 consecutive years among top IEEE-HKN chapters worldwide for advising, tutoring, service, and leadership.",
     sort_order: 2,
     is_active: true,
   },
@@ -431,7 +431,7 @@ export const STANDARD_LEADERSHIP_ROLE_PRESETS: ReadonlyArray<LeadershipRolePrese
       role_group: "executive_board",
       email: "hkn-projects@umich.edu",
       role_description:
-        "Organizes EECS peer tutoring, K-12 STEM outreach workshops, and chapter service projects.",
+        "Organizes HKN Advising & Peer Tutoring, K-12 STEM outreach workshops, and chapter service projects.",
       sort_order: 8,
     },
     {
@@ -520,7 +520,7 @@ export const DEFAULT_SPONSORS: SponsorEntry[] = [
     logo_url: null,
     website_url: "mailto:hkn-officers@umich.edu",
     description:
-      "Direct support for free EECS tutoring, review sessions, and STEM outreach.",
+      "Direct support for free advising, peer tutoring, review sessions, and STEM outreach.",
     is_active: true,
     sort_order: 3,
   },

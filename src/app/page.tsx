@@ -55,24 +55,24 @@ async function HomeUtilityAndEventsStream({
               className="font-tech text-xs font-semibold"
               style={{ color: "var(--brand-ieee-blue)" }}
             >
-              01 · Tutoring
+              01 · Advising & Tutoring
             </div>
             <h3 className="font-editorial text-xl">
-              {cardTutoring?.title || "EECS Peer Tutoring & Exam Reviews"}
+              {cardTutoring?.title || "HKN Advising & Peer Tutoring"}
             </h3>
             <p
               className="text-sm leading-relaxed"
               style={{ color: "var(--text-secondary)" }}
             >
               {cardTutoring?.body_md ||
-                "Free drop-in tutoring and pre-exam reviews in the EECS Atrium for 21 core EE, CE, and CS courses."}
+                "Free coursework help and school and career advice from IEEE-HKN advisors and tutors, matched to the courses each has taken."}
             </p>
             <Link
               href="/tutoring"
               className="inline-flex min-h-[44px] items-center font-ui text-sm font-semibold hover:underline"
               style={{ color: "var(--brand-ieee-blue)" }}
             >
-              Tutoring Schedule →
+              Advising & Tutoring Schedule →
             </Link>
           </div>
 
@@ -91,7 +91,7 @@ async function HomeUtilityAndEventsStream({
               style={{ color: "var(--text-secondary)" }}
             >
               {cardDbCafe?.body_md ||
-                "Student-run coffee, snacks, and hot ramen in the EECS Building funding chapter tutoring and outreach."}
+                "Student-run coffee, snacks, and hot ramen in the EECS Building funding chapter advising, tutoring, and outreach."}
             </p>
             <Link
               href="/db-cafe"
@@ -202,7 +202,7 @@ async function HomeUtilityAndEventsStream({
                   color: "var(--text-primary)",
                 }}
               >
-                Tutoring Hours
+                Advising & Tutoring Hours
               </Link>
             </div>
           </div>

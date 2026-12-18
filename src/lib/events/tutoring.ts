@@ -1,12 +1,14 @@
 import { createServiceRoleClient } from "@/lib/supabase/admin";
 import { createPublicSupabaseClient } from "@/lib/supabase/server";
 import { sanitizeExternalUrl } from "@/lib/auth/policy";
-import { isTutoringEligibleCourse } from "@/lib/profile/options";
 
 import {
   COMMON_TUTORING_COURSES,
   DEFAULT_TUTORING_LOCATION,
   parseTutoringCourses,
+  formatDegreeAndMajor,
+  deriveClassStanding,
+  type PublicSpecialTopic,
   type PublicTutorInfo,
   type PublicTutoringShift,
 } from "@/lib/events/tutoring-shared";
@@ -15,6 +17,9 @@ export {
   COMMON_TUTORING_COURSES,
   DEFAULT_TUTORING_LOCATION,
   parseTutoringCourses,
+  formatDegreeAndMajor,
+  deriveClassStanding,
+  type PublicSpecialTopic,
   type PublicTutorInfo,
   type PublicTutoringShift,
 };
@@ -22,8 +27,8 @@ export {
 /**
  * Loads upcoming published public tutoring shifts along with registered tutors
  * and the EECS courses those tutors are comfortable tutoring.
- * Uses service role server-side so only tutor name, avatar, and tutoring_courses
- * are projected onto public tutoring shifts without exposing private profile PII.
+ * Uses service role server-side; only safe public fields (never email/uniqname)
+ * are projected. All courses taken are included (no level filtering).
  */
 export async function getPublicTutoringShifts(): Promise<PublicTutoringShift[]> {
   try {
@@ -77,22 +82,59 @@ export async function getPublicTutoringShifts(): Promise<PublicTutoringShift[]> 
     if (profileIds.length > 0) {
       const { data: profiles } = await client
         .from("profiles")
-        .select("id, full_name, avatar_url, eecs_courses_taken, tutoring_courses")
+        .select(
+          "id, full_name, avatar_url, academic_stage, major, grad_term, bio, interests, contact_topics, eecs_courses_taken, eecs_special_topics, non_eecs_courses, tutoring_courses, contact_visibility, contact_methods, linkedin_url, github_url, website_url"
+        )
         .in("id", profileIds);
 
+      const strList = (v: unknown): string[] =>
+        Array.isArray(v)
+          ? v.map((x) => String(x).trim()).filter(Boolean)
+          : [];
+      const txt = (v: unknown): string | null => {
+        const t = typeof v === "string" ? v.trim() : "";
+        return t || null;
+      };
+
       for (const p of profiles ?? []) {
-        const rawCourses =
-          Array.isArray(p.eecs_courses_taken) && p.eecs_courses_taken.length > 0
-            ? (p.eecs_courses_taken as string[])
-            : Array.isArray(p.tutoring_courses)
-              ? (p.tutoring_courses as string[])
-              : [];
-        const courses = rawCourses
-          .map((c) => String(c).trim().toUpperCase())
-          .filter((c) => isTutoringEligibleCourse(c));
+        // Links are contact channels: public only when the member opted into
+        // all_umich visibility AND enabled that specific channel.
+        const methods = strList(p.contact_methods);
+        const linkOk = (key: string, url: unknown) =>
+          p.contact_visibility === "all_umich" && methods.includes(key)
+            ? sanitizeExternalUrl(url as string | null)
+            : null;
+        const taken = strList(p.eecs_courses_taken).map((c) => c.toUpperCase());
+        const courses = Array.from(
+          new Set(taken.length > 0 ? taken : strList(p.tutoring_courses).map((c) => c.toUpperCase()))
+        );
+        const topics: PublicSpecialTopic[] = Array.isArray(p.eecs_special_topics)
+          ? (p.eecs_special_topics as unknown[])
+              .map((t) => {
+                const o = (t ?? {}) as { code?: unknown; topic?: unknown };
+                return {
+                  code: String(o.code ?? "").trim().toUpperCase(),
+                  topic: String(o.topic ?? "").trim(),
+                };
+              })
+              .filter((t) => t.code)
+          : [];
         profileMap.set(p.id as string, {
+          profile_id: p.id as string,
           full_name: (p.full_name as string) || "HKN Tutor",
           avatar_url: sanitizeExternalUrl(p.avatar_url as string | null),
+          academic_stage: txt(p.academic_stage),
+          major: txt(p.major),
+          grad_term: txt(p.grad_term),
+          bio: txt(p.bio),
+          interests: strList(p.interests),
+          contact_topics: strList(p.contact_topics),
+          eecs_courses_taken: courses,
+          eecs_special_topics: topics,
+          non_eecs_courses: strList(p.non_eecs_courses),
+          linkedin_url: linkOk("linkedin", p.linkedin_url),
+          github_url: linkOk("github", p.github_url),
+          website_url: linkOk("website", p.website_url),
           tutoring_courses: courses,
         });
       }
@@ -114,9 +156,8 @@ export async function getPublicTutoringShifts(): Promise<PublicTutoringShift[]> 
       );
       const coveredSet = new Set<string>();
       for (const t of tutors) {
-        for (const c of t.tutoring_courses) {
-          coveredSet.add(c);
-        }
+        for (const c of t.eecs_courses_taken) coveredSet.add(c);
+        for (const st of t.eecs_special_topics) coveredSet.add(st.code);
       }
       const covered_courses = Array.from(coveredSet).sort((a, b) =>
         a.localeCompare(b, undefined, { numeric: true })

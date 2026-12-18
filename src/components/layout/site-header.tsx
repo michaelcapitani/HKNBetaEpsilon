@@ -35,8 +35,8 @@ interface NavMenuItem {
 const SERVICES_LINKS: NavMenuItem[] = [
   {
     href: "/tutoring",
-    label: "Peer Tutoring",
-    description: "Free drop-in EECS tutoring & covered courses",
+    label: "Advising & Peer Tutoring",
+    description: "Free coursework help, school & career advice",
   },
   {
     href: "/db-cafe",

@@ -53,7 +53,7 @@ export default function NotFound() {
               color: "var(--text-primary)",
             }}
           >
-            Peer Tutoring
+            Advising &amp; Peer Tutoring
           </Link>
         </div>
       </div>

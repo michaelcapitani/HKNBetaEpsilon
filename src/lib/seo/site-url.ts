@@ -80,11 +80,11 @@ export function buildTutoringJsonLd(siteUrl = getSiteUrl()) {
     "@graph": [
       {
         "@type": "Service",
-        name: "Free UMich EECS Peer Tutoring",
-        serviceType: "Academic Peer Tutoring",
+        name: "Free UMich HKN Advising & Peer Tutoring",
+        serviceType: "Academic Advising & Peer Tutoring",
         url: pageUrl,
         description:
-          "Free drop-in one-on-one peer tutoring for University of Michigan EECS courses including EECS 183, 203, 215, 216, 270, 280, 281, 301, 311, 312, 370, and 376, hosted by IEEE-Eta Kappa Nu (IEEE-HKN) Beta Epsilon Chapter.",
+          "Free one-on-one coursework help and school and career advice from IEEE-HKN advisors and peer tutors at the University of Michigan, covering EECS courses such as EECS 183, 203, 215, 216, 270, 280, 281, 301, 311, 312, 370, and 376, hosted by IEEE-Eta Kappa Nu (IEEE-HKN) Beta Epsilon Chapter.",
         provider: {
           "@type": "EducationalOrganization",
           name: SITE_NAME,
@@ -106,31 +106,31 @@ export function buildTutoringJsonLd(siteUrl = getSiteUrl()) {
         mainEntity: [
           {
             "@type": "Question",
-            name: "Is IEEE-HKN EECS tutoring at the University of Michigan free?",
+            name: "Is HKN Advising & Peer Tutoring at the University of Michigan free?",
             acceptedAnswer: {
               "@type": "Answer",
-              text: "Yes. IEEE-Eta Kappa Nu (IEEE-HKN) Beta Epsilon peer tutoring is always 100% free for University of Michigan students, with no appointment or registration required.",
+              text: "Yes. IEEE-Eta Kappa Nu (IEEE-HKN) Beta Epsilon Advising & Peer Tutoring is always 100% free for University of Michigan students, with no appointment or registration required.",
             },
           },
           {
             "@type": "Question",
-            name: "Which UMich EECS courses does IEEE-HKN tutor?",
+            name: "Which courses can IEEE-HKN advisors and tutors help with?",
             acceptedAnswer: {
               "@type": "Answer",
-              text: "IEEE-HKN tutors cover core University of Michigan Electrical Engineering, Computer Engineering, and Computer Science courses including EECS 183, EECS 203, EECS 215, EECS 216, EECS 270, EECS 280, EECS 281, EECS 301, EECS 311, EECS 312, EECS 370, and EECS 376.",
+              text: "Each advisor or tutor helps with the courses they have taken, including core University of Michigan Electrical Engineering, Computer Engineering, and Computer Science courses such as EECS 183, EECS 203, EECS 215, EECS 216, EECS 270, EECS 280, EECS 281, EECS 301, EECS 311, EECS 312, EECS 370, and EECS 376.",
             },
           },
           {
             "@type": "Question",
-            name: "Where is IEEE-HKN drop-in tutoring held on North Campus?",
+            name: "Where is HKN Advising & Peer Tutoring held on North Campus?",
             acceptedAnswer: {
               "@type": "Answer",
-              text: "Drop-in tutoring is held in the EECS Building Atrium (1301 Beal Avenue, Ann Arbor, MI) and designated North Campus study rooms. Live shift times and rooms are listed on the tutoring schedule.",
+              text: "Sessions are held in the EECS Building Atrium (1301 Beal Avenue, Ann Arbor, MI) and designated North Campus study rooms. Live shift times and rooms are listed on the tutoring schedule.",
             },
           },
           {
             "@type": "Question",
-            name: "Do I need an appointment for UMich EECS peer tutoring?",
+            name: "Do I need an appointment for HKN Advising & Peer Tutoring?",
             acceptedAnswer: {
               "@type": "Answer",
               text: "No appointment is required. Check the live schedule on hkn.eecs.umich.edu/tutoring to see which tutors are covering your course and drop in during their shift.",
