@@ -56,12 +56,19 @@ const TIER_LABELS: Record<SponsorTier, string> = {
 
 export default async function CompaniesPage() {
   const [content, sponsors] = await Promise.all([
-    getSiteContentMap(["companies_overview", "companies_faq"]),
+    getSiteContentMap([
+      "companies_overview",
+      "companies_faq",
+      "companies_sponsorship_packet",
+    ]),
     getSponsors(),
   ]);
 
   const overview = content.companies_overview;
   const faq = content.companies_faq;
+  const packetUrl = sanitizeLinkUrl(
+    content.companies_sponsorship_packet?.body_md?.trim()
+  );
 
   const sortedPartners = [...sponsors]
     .filter((s) => !/^become a\b/i.test(s.name.trim()))
@@ -124,6 +131,33 @@ export default async function CompaniesPage() {
                 ? "Corporate Partners"
                 : "Sponsorship Tiers"}
             </a>
+            {packetUrl ? (
+              <a
+                href={packetUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[48px] items-center gap-2 border px-6 font-ui text-sm font-semibold transition-colors hover:bg-[var(--bg-canvas)]"
+                style={{
+                  borderColor: "var(--border-rule)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                <FileText className="h-4 w-4" aria-hidden={true} />
+                Sponsorship Packet (PDF)
+              </a>
+            ) : (
+              <a
+                href="mailto:hkn-officers@umich.edu?subject=IEEE-HKN%20Beta%20Epsilon%20Sponsorship%20Packet%20Request"
+                className="inline-flex min-h-[48px] items-center gap-2 border px-6 font-ui text-sm font-semibold transition-colors hover:bg-[var(--bg-canvas)]"
+                style={{
+                  borderColor: "var(--border-rule)",
+                  color: "var(--text-secondary)",
+                }}
+              >
+                <FileText className="h-4 w-4" aria-hidden={true} />
+                Sponsorship Packet (PDF · In Progress)
+              </a>
+            )}
           </div>
         </div>
       </section>

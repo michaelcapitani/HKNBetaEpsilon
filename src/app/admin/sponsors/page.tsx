@@ -1,10 +1,11 @@
 import { redirect } from "next/navigation";
 import { getCurrentProfile } from "@/lib/supabase/server";
 import { canAccessAdminConsole, canEditSiteContent } from "@/lib/auth/policy";
-import { getSponsors } from "@/lib/cms/queries";
+import { getSiteContentMap, getSponsors } from "@/lib/cms/queries";
 import { HairlineSection } from "@/components/ui/hairline-section";
 import { AdminSubnav } from "@/components/admin/admin-subnav";
 import { SponsorsManager } from "@/components/admin/sponsors-manager";
+import { CorporatePacketManager } from "@/components/admin/corporate-packet-manager";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +14,12 @@ export default async function AdminSponsorsPage() {
   if (!profile) redirect("/login?next=/admin/sponsors");
   if (!canAccessAdminConsole(profile)) redirect("/admin");
 
-  const sponsors = await getSponsors(true);
+  const [sponsors, content] = await Promise.all([
+    getSponsors(true),
+    getSiteContentMap(["companies_sponsorship_packet"]),
+  ]);
+  const packetUrl =
+    content.companies_sponsorship_packet?.body_md?.trim() || null;
   const canEdit = canEditSiteContent(profile);
 
   return (
@@ -33,6 +39,14 @@ export default async function AdminSponsorsPage() {
       </section>
 
       <AdminSubnav activePath="/admin/sponsors" />
+
+      <HairlineSection
+        eyebrow="Sponsorship Packet"
+        eyebrowTone="blue"
+        title="Corporate Sponsorship Packet"
+      >
+        <CorporatePacketManager currentUrl={packetUrl} canEdit={canEdit} />
+      </HairlineSection>
 
       <HairlineSection
         eyebrow="Sponsor Wall"

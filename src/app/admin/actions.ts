@@ -431,6 +431,107 @@ export async function uploadPublicAssetAction(
   };
 }
 
+const MAX_PDF_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
+
+export async function uploadCorporatePacketPdfAction(
+  formData: FormData
+): Promise<ActionResult<{ publicUrl: string }>> {
+  const auth = await requireContentEditor();
+  if (auth.error || !auth.supabase || !auth.profile) {
+    return { ok: false, message: auth.error || "Unauthorized." };
+  }
+
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) {
+    return { ok: false, message: "Please select a PDF file to upload." };
+  }
+
+  const isPdf =
+    file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+  if (!isPdf) {
+    return { ok: false, message: "Only PDF files (.pdf) are supported." };
+  }
+
+  if (file.size > MAX_PDF_UPLOAD_BYTES) {
+    return { ok: false, message: "PDF exceeds the 10 MB upload limit." };
+  }
+
+  const path = `corporate/sponsorship-packet-${Date.now()}.pdf`;
+  const buffer = await file.arrayBuffer();
+
+  const { error: uploadError } = await auth.supabase.storage
+    .from("public-assets")
+    .upload(path, buffer, {
+      contentType: "application/pdf",
+      upsert: false,
+    });
+
+  if (uploadError) {
+    return { ok: false, message: `Upload failed: ${uploadError.message}` };
+  }
+
+  const { data } = auth.supabase.storage.from("public-assets").getPublicUrl(path);
+
+  const { error: cmsError } = await auth.supabase.from("site_content").upsert(
+    {
+      slug: "companies_sponsorship_packet",
+      eyebrow: "Corporate Relations",
+      title: "Corporate Sponsorship Packet (PDF)",
+      body_md: data.publicUrl,
+      updated_by: auth.profile.id,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "slug" }
+  );
+
+  if (cmsError) {
+    return {
+      ok: false,
+      message: `PDF uploaded, but failed to save link: ${cmsError.message}`,
+    };
+  }
+
+  revalidatePath("/companies");
+  revalidatePath("/admin/sponsors");
+
+  return {
+    ok: true,
+    message: "Sponsorship Packet PDF published to /companies.",
+    data: { publicUrl: data.publicUrl },
+  };
+}
+
+export async function clearCorporatePacketPdfAction(): Promise<ActionResult> {
+  const auth = await requireContentEditor();
+  if (auth.error || !auth.supabase || !auth.profile) {
+    return { ok: false, message: auth.error || "Unauthorized." };
+  }
+
+  const { error } = await auth.supabase.from("site_content").upsert(
+    {
+      slug: "companies_sponsorship_packet",
+      eyebrow: "Corporate Relations",
+      title: "Corporate Sponsorship Packet (PDF)",
+      body_md: "",
+      updated_by: auth.profile.id,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "slug" }
+  );
+
+  if (error) {
+    return { ok: false, message: `Failed to clear packet: ${error.message}` };
+  }
+
+  revalidatePath("/companies");
+  revalidatePath("/admin/sponsors");
+
+  return {
+    ok: true,
+    message: "Sponsorship Packet reset to Work in Progress.",
+  };
+}
+
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
