@@ -15,7 +15,13 @@ export type ContactTopicKey =
 
 export type ContactMethodKey = "email" | "linkedin" | "github" | "website";
 
-export type SpecialTopicCode = "EECS 298" | "EECS 398" | "EECS 498" | "EECS 598";
+export type SpecialTopicCode =
+  | "EECS 298"
+  | "EECS 398"
+  | "EECS 498"
+  | "EECS 598"
+  | "ROB 498"
+  | "ROB 599";
 
 export interface SpecialTopicEntry {
   code: SpecialTopicCode;
@@ -83,9 +89,10 @@ export function resolveAcademicStage(
 }
 
 /**
- * Exact UMich EECS course catalog requested for member profiles.
+ * Actively offered UMich EECS courses (offered within the last 4 years, 2022–2026).
  */
 export const EECS_COURSE_NUMBERS: readonly string[] = [
+  "110",
   "183",
   "200",
   "201",
@@ -97,6 +104,7 @@ export const EECS_COURSE_NUMBERS: readonly string[] = [
   "270",
   "280",
   "281",
+  "285",
   "300",
   "301",
   "311",
@@ -105,13 +113,20 @@ export const EECS_COURSE_NUMBERS: readonly string[] = [
   "330",
   "334",
   "351",
+  "367",
   "370",
   "373",
   "376",
   "388",
+  "390",
+  "402",
+  "403",
+  "409",
+  "410",
   "411",
   "413",
   "414",
+  "417",
   "418",
   "419",
   "421",
@@ -119,15 +134,32 @@ export const EECS_COURSE_NUMBERS: readonly string[] = [
   "425",
   "427",
   "428",
+  "429",
+  "430",
+  "434",
+  "438",
+  "440",
+  "441",
   "442",
   "445",
+  "448",
   "452",
+  "453",
+  "455",
+  "458",
   "460",
   "461",
+  "463",
+  "464",
+  "465",
+  "467",
   "470",
   "471",
   "472",
   "473",
+  "475",
+  "476",
+  "477",
   "478",
   "480",
   "481",
@@ -139,24 +171,114 @@ export const EECS_COURSE_NUMBERS: readonly string[] = [
   "486",
   "487",
   "489",
+  "490",
   "491",
+  "492",
   "493",
   "494",
+  "495",
+  "496",
+  "497",
+  "501",
+  "502",
+  "504",
+  "505",
+  "509",
+  "511",
+  "514",
+  "515",
+  "517",
+  "520",
+  "521",
+  "522",
+  "523",
+  "525",
+  "527",
+  "530",
+  "534",
+  "538",
+  "540",
+  "542",
+  "545",
+  "547",
+  "551",
+  "553",
+  "555",
+  "556",
+  "559",
+  "560",
+  "561",
+  "562",
+  "564",
+  "565",
+  "567",
+  "568",
+  "570",
+  "571",
+  "573",
+  "574",
+  "575",
+  "576",
+  "578",
+  "579",
+  "582",
+  "583",
+  "584",
+  "585",
+  "586",
+  "587",
+  "588",
+  "589",
+  "590",
+  "591",
+  "592",
+  "595",
 ];
 
-export const EECS_COURSE_CATALOG: readonly string[] = EECS_COURSE_NUMBERS.map(
-  (num) => `EECS ${num}`
+/**
+ * Actively offered UMich Robotics (ROB) courses (offered within the last 4 years, 2022–2026).
+ */
+export const ROB_COURSE_NUMBERS: readonly string[] = [
+  "101",
+  "102",
+  "103",
+  "204",
+  "310",
+  "311",
+  "320",
+  "330",
+  "340",
+  "380",
+  "422",
+  "450",
+  "501",
+  "502",
+  "510",
+  "511",
+  "530",
+  "550",
+];
+
+export const ROB_COURSE_CATALOG: readonly string[] = ROB_COURSE_NUMBERS.map(
+  (num) => `ROB ${num}`
 );
+
+export const EECS_COURSE_CATALOG: readonly string[] = [
+  ...EECS_COURSE_NUMBERS.map((num) => `EECS ${num}`),
+  ...ROB_COURSE_CATALOG,
+];
 
 export const EECS_SPECIAL_TOPIC_CODES: readonly SpecialTopicCode[] = [
   "EECS 298",
   "EECS 398",
   "EECS 498",
   "EECS 598",
+  "ROB 498",
+  "ROB 599",
 ];
 
 /**
- * Courses designated as Major Design Experience (MDE) across UMich EE, CE, or CS.
+ * Courses designated as Major Design Experience (MDE) across UMich EE, CE, CS, or Robotics.
  */
 export const EECS_MDE_NUMBERS: ReadonlySet<string> = new Set([
   "411",
@@ -164,28 +286,41 @@ export const EECS_MDE_NUMBERS: ReadonlySet<string> = new Set([
   "423",
   "425",
   "427",
+  "430",
+  "438",
   "452",
   "461",
+  "467",
   "470",
   "473",
   "480",
   "494",
+  "495",
+  "497",
 ]);
 
-export type EecsCourseTier = "core" | "mde" | "grad";
+export const ROB_MDE_NUMBERS: ReadonlySet<string> = new Set(["450"]);
+
+export type EecsCourseTier = "core" | "upper" | "mde" | "grad";
 
 export function extractEecsNumber(code: string): string {
-  return code.trim().toUpperCase().replace(/^EECS\s+/i, "");
+  return code.trim().toUpperCase().replace(/^(?:EECS|ROB)\s+/i, "");
 }
 
 export function getEecsCourseTier(code: string): EecsCourseTier {
-  const numStr = extractEecsNumber(code);
+  const upper = code.trim().toUpperCase();
+  const numStr = extractEecsNumber(upper);
   const numeric = Number.parseInt(numStr, 10);
   if (!Number.isNaN(numeric) && numeric >= 500) {
     return "grad";
   }
-  if (EECS_MDE_NUMBERS.has(numStr)) {
+  if (upper.startsWith("ROB ")) {
+    if (ROB_MDE_NUMBERS.has(numStr)) return "mde";
+  } else if (EECS_MDE_NUMBERS.has(numStr)) {
     return "mde";
+  }
+  if (!Number.isNaN(numeric) && numeric >= 400) {
+    return "upper";
   }
   return "core";
 }

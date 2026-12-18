@@ -16,17 +16,25 @@ describe("profile EECS course catalog & helpers", () => {
     expect(EECS_COURSE_CATALOG).toContain("EECS 281");
     expect(EECS_COURSE_CATALOG).toContain("EECS 482+2");
     expect(EECS_COURSE_CATALOG).toContain("EECS 494");
-    expect(EECS_COURSE_CATALOG.length).toBe(56);
+    expect(EECS_COURSE_CATALOG).toContain("EECS 545");
+    expect(EECS_COURSE_CATALOG).toContain("ROB 101");
+    expect(EECS_COURSE_CATALOG).toContain("ROB 450");
+    expect(EECS_COURSE_CATALOG).toContain("ROB 550");
   });
 
-  it("classifies Core/Upper, MDE, and 500+ tiers accurately", () => {
+  it("classifies Core, Upper-Level, MDE, and 500+ tiers accurately", () => {
     expect(getEecsCourseTier("EECS 281")).toBe("core");
-    expect(getEecsCourseTier("EECS 482")).toBe("core");
+    expect(getEecsCourseTier("ROB 101")).toBe("core");
+    expect(getEecsCourseTier("EECS 482")).toBe("upper");
+    expect(getEecsCourseTier("ROB 422")).toBe("upper");
     expect(getEecsCourseTier("EECS 470")).toBe("mde");
     expect(getEecsCourseTier("EECS 427")).toBe("mde");
+    expect(getEecsCourseTier("EECS 467")).toBe("mde");
     expect(getEecsCourseTier("EECS 494")).toBe("mde");
+    expect(getEecsCourseTier("ROB 450")).toBe("mde");
     expect(getEecsCourseTier("EECS 598")).toBe("grad");
     expect(getEecsCourseTier("EECS 545")).toBe("grad");
+    expect(getEecsCourseTier("ROB 550")).toBe("grad");
   });
 
   it("filters tutoring-eligible courses to EECS 183, 200-level, and 300-level only", () => {

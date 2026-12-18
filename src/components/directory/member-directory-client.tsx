@@ -644,16 +644,20 @@ export function MemberDirectoryClient({
                             borderColor:
                               tier === "mde"
                                 ? "var(--brand-gold)"
-                                : tier === "grad"
-                                  ? "var(--brand-scarlet)"
-                                  : "var(--brand-ieee-blue)",
+                                : tier === "upper"
+                                  ? "#0D9488"
+                                  : tier === "grad"
+                                    ? "var(--brand-scarlet)"
+                                    : "var(--brand-ieee-blue)",
                             backgroundColor: "var(--bg-surface)",
                             color:
                               tier === "mde"
                                 ? "var(--brand-gold-ink)"
-                                : tier === "grad"
-                                  ? "var(--brand-scarlet)"
-                                  : "var(--brand-ieee-blue)",
+                                : tier === "upper"
+                                  ? "#0F766E"
+                                  : tier === "grad"
+                                    ? "var(--brand-scarlet)"
+                                    : "var(--brand-ieee-blue)",
                           }}
                         >
                           {course}

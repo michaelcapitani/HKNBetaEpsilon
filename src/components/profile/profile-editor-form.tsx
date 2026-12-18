@@ -55,6 +55,13 @@ function tierBadgeStyle(code: string): React.CSSProperties {
       color: "var(--brand-gold-ink)",
     };
   }
+  if (tier === "upper") {
+    return {
+      borderColor: "#0D9488",
+      backgroundColor: "color-mix(in srgb, #0D9488 14%, transparent)",
+      color: "#0F766E",
+    };
+  }
   if (tier === "grad") {
     return {
       borderColor: "var(--brand-scarlet)",
@@ -741,11 +748,11 @@ export function ProfileEditorForm({
                         type="text"
                         value={courseSearch}
                         onChange={(e) => setCourseSearch(e.target.value)}
-                        placeholder="Filter by course number (e.g., 281, 470, 482)..."
+                        placeholder="Filter by course (e.g., EECS 281, ROB 101, 470, 545)..."
                         className="w-full border-0 bg-transparent text-sm focus:outline-none"
                       />
                     </div>
-                    <div className="grid max-h-64 grid-cols-2 gap-1.5 overflow-y-auto p-3 sm:grid-cols-4 md:grid-cols-6">
+                    <div className="grid max-h-64 grid-cols-2 gap-1.5 overflow-y-auto p-3 sm:grid-cols-4 md:grid-cols-5">
                       {filteredCatalog.map((course) => {
                         const active = selectedCourseSet.has(course);
                         const tier = getEecsCourseTier(course);
@@ -764,13 +771,15 @@ export function ProfileEditorForm({
                                     color:
                                       tier === "mde"
                                         ? "var(--brand-gold-ink)"
-                                        : tier === "grad"
-                                          ? "var(--brand-scarlet)"
-                                          : "var(--text-primary)",
+                                        : tier === "upper"
+                                          ? "#0F766E"
+                                          : tier === "grad"
+                                            ? "var(--brand-scarlet)"
+                                            : "var(--text-primary)",
                                   }
                             }
                           >
-                            <span>{course.replace("EECS ", "")}</span>
+                            <span>{course}</span>
                             {active && (
                               <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                             )}
