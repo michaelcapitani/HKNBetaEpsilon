@@ -122,6 +122,9 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "/",
   },
+  verification: {
+    google: "cIk0wDJujIKFWP8-cTFP2MH2_RlD_UrnK8rltwHTHP4",
+  },
   openGraph: {
     type: "website",
     locale: "en_US",
