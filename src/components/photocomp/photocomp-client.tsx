@@ -24,6 +24,7 @@ import {
   deletePhotocompSubmissionAction,
   registerPhotocompSubmissionAction,
 } from "@/app/photocomp/actions";
+import { useFocusTrap } from "@/lib/a11y/use-focus-trap";
 
 interface PhotocompClientProps {
   rounds: PhotocompRoundRow[];
@@ -80,6 +81,9 @@ export function PhotocompClient({
   const [isPending, startTransition] = React.useTransition();
 
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
+  const lightboxRef = React.useRef<HTMLDivElement | null>(null);
+  const closeLightbox = React.useCallback(() => setLightbox(null), []);
+  useFocusTrap(Boolean(lightbox), lightboxRef, closeLightbox);
 
   const activeRound =
     rounds.find((r) => r.id === activeRoundId) ?? rounds[0] ?? null;
@@ -95,16 +99,6 @@ export function PhotocompClient({
       for (const q of queueRef.current) URL.revokeObjectURL(q.previewUrl);
     };
   }, []);
-
-  // Close lightbox on Escape
-  React.useEffect(() => {
-    if (!lightbox) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setLightbox(null);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [lightbox]);
 
   function addFilesToQueue(fileList: FileList | File[]) {
     const incoming = Array.from(fileList);
@@ -278,7 +272,7 @@ export function PhotocompClient({
                 key={r.id}
                 type="button"
                 onClick={() => router.push(`/photocomp?round=${r.id}`)}
-                className="min-h-[40px] border px-4 font-tech text-xs font-bold uppercase tracking-wider"
+                className="min-h-[44px] border px-4 font-tech text-xs font-bold uppercase tracking-wider"
                 style={{
                   borderColor: active
                     ? "var(--brand-gold)"
@@ -524,13 +518,16 @@ export function PhotocompClient({
                       <img
                         src={entry.previewUrl}
                         alt={entry.file.name}
+                        width={400}
+                        height={300}
+                        loading="lazy"
                         className="h-full w-full object-cover"
                       />
                       <button
                         type="button"
                         onClick={() => removeQueued(entry.id)}
                         aria-label={`Remove ${entry.file.name}`}
-                        className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center bg-black/70 text-white hover:bg-black"
+                        className="absolute right-1.5 top-1.5 flex h-11 w-11 items-center justify-center bg-black/70 text-white hover:bg-black"
                       >
                         <X className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
@@ -572,7 +569,7 @@ export function PhotocompClient({
                 key={cat}
                 type="button"
                 onClick={() => setSelectedCategory(cat)}
-                className="min-h-[36px] border px-3 font-tech text-xs font-semibold uppercase"
+                className="min-h-[44px] border px-3 font-tech text-xs font-semibold uppercase"
                 style={{
                   borderColor: active
                     ? "var(--brand-gold)"
@@ -638,6 +635,8 @@ export function PhotocompClient({
                   <img
                     src={sub.signed_url}
                     alt={sub.caption || sub.file_name}
+                    width={640}
+                    height={480}
                     loading="lazy"
                     className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
                   />
@@ -698,6 +697,7 @@ export function PhotocompClient({
       {/* Accessible Lightbox Modal */}
       {lightbox && (
         <div
+          ref={lightboxRef}
           role="dialog"
           aria-modal="true"
           aria-label={lightbox.caption || lightbox.file_name}
@@ -725,7 +725,7 @@ export function PhotocompClient({
                     download={lightbox.file_name}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex min-h-[40px] items-center gap-1.5 border border-white/30 px-3 font-tech text-xs font-bold uppercase text-white hover:bg-white/10"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 border border-white/30 px-3 font-tech text-xs font-bold uppercase text-white hover:bg-white/10"
                   >
                     <Download className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Download</span>
@@ -735,7 +735,7 @@ export function PhotocompClient({
                   type="button"
                   onClick={() => setLightbox(null)}
                   aria-label="Close photo preview"
-                  className="inline-flex h-10 w-10 items-center justify-center border border-white/30 text-white hover:bg-white/10"
+                  className="inline-flex h-11 w-11 items-center justify-center border border-white/30 text-white hover:bg-white/10"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -747,6 +747,9 @@ export function PhotocompClient({
                 <img
                   src={lightbox.signed_url}
                   alt={lightbox.caption || lightbox.file_name}
+                  width={1200}
+                  height={900}
+                  loading="lazy"
                   className="max-h-[72dvh] w-auto object-contain"
                 />
               </div>

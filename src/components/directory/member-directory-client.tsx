@@ -191,7 +191,7 @@ export function MemberDirectoryClient({
             <p style={{ color: "var(--text-secondary)" }}>
               Signed-in <code className="font-tech">@umich.edu</code> accounts
               can verify member names and chapter status. Full opt-in profiles
-              and contact details are restricted to HKN members.
+              and contact details are restricted to IEEE-HKN members.
             </p>
           </div>
           <Link
@@ -370,6 +370,9 @@ export function MemberDirectoryClient({
                       <img
                         src={member.avatar_url}
                         alt={member.full_name}
+                        width={44}
+                        height={44}
+                        loading="lazy"
                         className="h-full w-full object-cover"
                       />
                     ) : (
@@ -477,6 +480,9 @@ export function MemberDirectoryClient({
                     <img
                       src={selected.avatar_url}
                       alt={selected.full_name}
+                      width={56}
+                      height={56}
+                      loading="lazy"
                       className="h-full w-full object-cover"
                     />
                   ) : (

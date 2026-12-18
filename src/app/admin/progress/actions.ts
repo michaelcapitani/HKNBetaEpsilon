@@ -2,7 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient, getCurrentProfile } from "@/lib/supabase/server";
+import { createServiceRoleClient } from "@/lib/supabase/admin";
 import { canManageProgress } from "@/lib/auth/policy";
+import { sendEmail } from "@/lib/email/mailer";
+import { getPortalBaseUrl, renderHknEmailLayout } from "@/lib/email/templates";
+import { createUserNotification } from "@/lib/notifications/server";
 
 export interface ProgressActionResult {
   ok: boolean;
@@ -40,6 +44,84 @@ export async function toggleManualCheckAction(
 
   if (error) {
     return { ok: false, message: `Checklist update failed: ${error.message}` };
+  }
+
+  // Best-effort notification + email when approving/rejecting a PDF requirement submission
+  try {
+    const reader = createServiceRoleClient() ?? supabase;
+    const { data: submission } = await reader
+      .from("requirement_submissions")
+      .select("id, file_name")
+      .eq("semester_id", semesterId)
+      .eq("requirement_category_id", categoryId)
+      .eq("profile_id", profileId)
+      .maybeSingle<{ id: string; file_name: string | null }>();
+
+    if (submission) {
+      const [{ data: category }, { data: member }] = await Promise.all([
+        reader
+          .from("requirement_categories")
+          .select("name")
+          .eq("id", categoryId)
+          .maybeSingle<{ name: string | null }>(),
+        reader
+          .from("profiles")
+          .select("email, full_name, email_prefs")
+          .eq("id", profileId)
+          .maybeSingle<{
+            email: string | null;
+            full_name: string | null;
+            email_prefs: Record<string, boolean> | null;
+          }>(),
+      ]);
+
+      const categoryName = category?.name?.trim() || "Requirement Submission";
+      const fileLabel = submission.file_name ? ` (${submission.file_name})` : "";
+      const decisionLabel = completed ? "Approved" : "Needs Revision";
+
+      await createUserNotification({
+        userId: profileId,
+        kind: "requirement_decision",
+        title: `${categoryName}: ${decisionLabel}`,
+        body: completed
+          ? `Your PDF submission${fileLabel} has been verified by an officer.`
+          : `Your PDF submission${fileLabel} was reset to incomplete. Please check your progress portal or contact an officer.`,
+        href: "/progress",
+      });
+
+      const wantsEmails = member?.email_prefs?.requirements !== false;
+      if (member?.email && wantsEmails) {
+        const portalUrl = `${getPortalBaseUrl()}/progress`;
+        const greeting = member.full_name ? `Hi ${member.full_name},` : "Hi,";
+        const bodyLine = completed
+          ? `Your IEEE-HKN requirement PDF submission for "${categoryName}"${fileLabel} has been approved and verified by an officer.`
+          : `Your IEEE-HKN requirement PDF submission for "${categoryName}"${fileLabel} was not approved and has been reset to incomplete. Please review and re-upload if needed, or reach out to an officer with any questions.`;
+
+        const paragraphs = [greeting, bodyLine];
+        const subject = `IEEE-HKN Requirement ${decisionLabel}: ${categoryName}`;
+        const html = renderHknEmailLayout({
+          eyebrow: "IEEE-HKN Beta Epsilon · Membership Progress",
+          heading: `Requirement ${decisionLabel}`,
+          bodyParagraphs: paragraphs,
+          ctaLabel: "View My Progress",
+          ctaUrl: portalUrl,
+          footerNote:
+            "You can manage requirement email preferences in your IEEE-HKN profile settings.",
+        });
+
+        await sendEmail({
+          to: member.email,
+          subject,
+          text: `${paragraphs.join("\n\n")}\n\n${portalUrl}`,
+          html,
+        });
+      }
+    }
+  } catch (notifyErr) {
+    console.error(
+      "[admin/progress] Failed to notify member of PDF decision:",
+      notifyErr instanceof Error ? notifyErr.message : String(notifyErr)
+    );
   }
 
   revalidatePath("/admin/progress");

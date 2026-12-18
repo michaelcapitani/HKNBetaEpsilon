@@ -24,6 +24,233 @@ export {
   type PublicTutoringShift,
 };
 
+export type TutoringQueueStatus =
+  | "scheduled"
+  | "waiting"
+  | "in_session"
+  | "completed"
+  | "cancelled";
+
+export interface TutoringQueueCounts {
+  scheduled: number;
+  waiting: number;
+  in_session: number;
+  completed: number;
+}
+
+export interface TutoringQueueSignup {
+  id: string;
+  shift_id: string;
+  student_name: string;
+  course_or_topic: string | null;
+  preferred_advisor_name: string | null;
+  notes: string | null;
+  queue_status: TutoringQueueStatus;
+  checked_in_at: string | null;
+  completed_at: string | null;
+  created_at: string;
+}
+
+export interface TutoringDemandEntry {
+  topic: string;
+  count: number;
+  waitingCount: number;
+  completedCount: number;
+}
+
+export interface TutoringQueueAndDemandData {
+  queueCountsByShift: Record<string, TutoringQueueCounts>;
+  signupsByShift: Record<string, TutoringQueueSignup[]>;
+  demandHeatmap: TutoringDemandEntry[];
+}
+
+function emptyQueueCounts(): TutoringQueueCounts {
+  return { scheduled: 0, waiting: 0, in_session: 0, completed: 0 };
+}
+
+function normalizeQueueStatus(value: unknown): TutoringQueueStatus {
+  switch (value) {
+    case "waiting":
+    case "in_session":
+    case "completed":
+    case "cancelled":
+    case "scheduled":
+      return value;
+    default:
+      return "scheduled";
+  }
+}
+
+function normalizeTopicLabel(raw: string): string {
+  const cleaned = raw.trim().replace(/\s+/g, " ");
+  if (!cleaned) return "";
+  // Normalize UMich-style course codes (e.g., "eecs 281" -> "EECS 281")
+  if (/^[a-z]{2,6}\s*\d{3}[a-z]?$/i.test(cleaned)) {
+    const match = /^([a-z]{2,6})\s*(\d{3}[a-z]?)$/i.exec(cleaned);
+    if (match) {
+      return `${match[1].toUpperCase()} ${match[2].toUpperCase()}`;
+    }
+  }
+  return cleaned;
+}
+
+function isMissingQueueColumnError(error: {
+  code?: string;
+  message?: string;
+}): boolean {
+  const code = error.code ?? "";
+  const msg = (error.message ?? "").toLowerCase();
+  return (
+    code === "42703" ||
+    code === "PGRST204" ||
+    msg.includes("queue_status") ||
+    msg.includes("checked_in_at") ||
+    msg.includes("completed_at")
+  );
+}
+
+/**
+ * Loads live queue counts per shift (safe aggregate counts), optional per-shift
+ * student check-in rows (only for signed-in tutors/members/officers), and an
+ * aggregated course/topic demand heatmap (only for officers/admins).
+ * Gracefully handles databases where queue columns are not migrated yet.
+ */
+export async function getTutoringQueueAndDemand(
+  shiftIds: string[],
+  options: {
+    includeStudentDetails: boolean;
+    includeDemandHeatmap: boolean;
+  }
+): Promise<TutoringQueueAndDemandData> {
+  const result: TutoringQueueAndDemandData = {
+    queueCountsByShift: {},
+    signupsByShift: {},
+    demandHeatmap: [],
+  };
+
+  for (const id of shiftIds) {
+    result.queueCountsByShift[id] = emptyQueueCounts();
+  }
+
+  try {
+    const client = createServiceRoleClient();
+    if (!client) return result;
+
+    if (shiftIds.length > 0) {
+      let shiftRows: Array<Record<string, unknown>> = [];
+      const withQueue = await client
+        .from("tutoring_student_signups")
+        .select(
+          "id, shift_id, student_name, course_or_topic, preferred_advisor_name, notes, queue_status, checked_in_at, completed_at, created_at"
+        )
+        .in("shift_id", shiftIds)
+        .order("created_at", { ascending: true });
+
+      if (withQueue.error && isMissingQueueColumnError(withQueue.error)) {
+        const legacy = await client
+          .from("tutoring_student_signups")
+          .select(
+            "id, shift_id, student_name, course_or_topic, preferred_advisor_name, notes, created_at"
+          )
+          .in("shift_id", shiftIds)
+          .order("created_at", { ascending: true });
+        shiftRows = (legacy.data ?? []) as Array<Record<string, unknown>>;
+      } else if (!withQueue.error) {
+        shiftRows = (withQueue.data ?? []) as Array<Record<string, unknown>>;
+      }
+
+      for (const row of shiftRows) {
+        const shiftId = String(row.shift_id ?? "");
+        if (!shiftId) continue;
+        const status = normalizeQueueStatus(row.queue_status);
+        const counts =
+          result.queueCountsByShift[shiftId] ?? emptyQueueCounts();
+        if (status === "scheduled") counts.scheduled += 1;
+        else if (status === "waiting") counts.waiting += 1;
+        else if (status === "in_session") counts.in_session += 1;
+        else if (status === "completed") counts.completed += 1;
+        result.queueCountsByShift[shiftId] = counts;
+
+        if (options.includeStudentDetails) {
+          const list = result.signupsByShift[shiftId] ?? [];
+          list.push({
+            id: String(row.id ?? ""),
+            shift_id: shiftId,
+            student_name: String(row.student_name ?? "Student"),
+            course_or_topic: (row.course_or_topic as string | null) ?? null,
+            preferred_advisor_name:
+              (row.preferred_advisor_name as string | null) ?? null,
+            notes: (row.notes as string | null) ?? null,
+            queue_status: status,
+            checked_in_at: (row.checked_in_at as string | null) ?? null,
+            completed_at: (row.completed_at as string | null) ?? null,
+            created_at: String(row.created_at ?? ""),
+          });
+          result.signupsByShift[shiftId] = list;
+        }
+      }
+    }
+
+    if (options.includeDemandHeatmap) {
+      let recentRows: Array<Record<string, unknown>> = [];
+      const withQueueRecent = await client
+        .from("tutoring_student_signups")
+        .select("course_or_topic, queue_status, created_at")
+        .order("created_at", { ascending: false })
+        .limit(1000);
+
+      if (
+        withQueueRecent.error &&
+        isMissingQueueColumnError(withQueueRecent.error)
+      ) {
+        const legacyRecent = await client
+          .from("tutoring_student_signups")
+          .select("course_or_topic, created_at")
+          .order("created_at", { ascending: false })
+          .limit(1000);
+        recentRows = (legacyRecent.data ?? []) as Array<
+          Record<string, unknown>
+        >;
+      } else if (!withQueueRecent.error) {
+        recentRows = (withQueueRecent.data ?? []) as Array<
+          Record<string, unknown>
+        >;
+      }
+
+      const bucketMap = new Map<string, TutoringDemandEntry>();
+      for (const row of recentRows) {
+        const rawTopic =
+          typeof row.course_or_topic === "string" ? row.course_or_topic : "";
+        const topic = normalizeTopicLabel(rawTopic);
+        if (!topic) continue;
+        const key = topic.toUpperCase();
+        const existing = bucketMap.get(key) ?? {
+          topic,
+          count: 0,
+          waitingCount: 0,
+          completedCount: 0,
+        };
+        existing.count += 1;
+        const status = normalizeQueueStatus(row.queue_status);
+        if (status === "waiting" || status === "in_session") {
+          existing.waitingCount += 1;
+        } else if (status === "completed") {
+          existing.completedCount += 1;
+        }
+        bucketMap.set(key, existing);
+      }
+
+      result.demandHeatmap = Array.from(bucketMap.values())
+        .sort((a, b) => b.count - a.count || a.topic.localeCompare(b.topic))
+        .slice(0, 20);
+    }
+
+    return result;
+  } catch {
+    return result;
+  }
+}
+
 /**
  * Loads upcoming published public tutoring shifts along with registered tutors
  * and the EECS courses those tutors are comfortable tutoring.

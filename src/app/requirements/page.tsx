@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { LedgerSkeleton } from "@/components/ui/section-skeleton";
@@ -13,11 +14,61 @@ import {
 
 export const revalidate = 300;
 
-export const metadata = {
+export const metadata: Metadata = {
   title: "Requirements",
   description:
     "Invitation eligibility, electing semester requirements, and active member standing for IEEE-Eta Kappa Nu Beta Epsilon at the University of Michigan.",
   alternates: { canonical: "/requirements" },
+  openGraph: {
+    title: "Membership Requirements | IEEE-HKN Beta Epsilon",
+    description:
+      "Invitation eligibility, electing semester requirements, and active member standing for IEEE-Eta Kappa Nu (IEEE-HKN) Beta Epsilon at UMich.",
+    url: "/requirements",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Membership Requirements | IEEE-HKN Beta Epsilon",
+    description:
+      "Invitation eligibility, electing targets, and active member standing for IEEE-HKN Beta Epsilon.",
+  },
+};
+
+function safeJsonLd(value: unknown): string {
+  return JSON.stringify(value)
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/&/g, "\\u0026");
+}
+
+const REQUIREMENTS_FAQ_JSON_LD = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: [
+    {
+      "@type": "Question",
+      name: "How do I get invited to join IEEE-HKN Beta Epsilon at the University of Michigan?",
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: "Invitations are extended each fall and winter semester to eligible University of Michigan undergraduate and graduate students in Electrical Engineering, Computer Engineering, Computer Science, and Data Science based on top academic class standing.",
+      },
+    },
+    {
+      "@type": "Question",
+      name: "What are the electing semester requirements for IEEE-HKN Beta Epsilon?",
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: "Electees complete service hours (including tutoring, dB Cafe shifts, or outreach), attend chapter and professional events, and finish initiation milestones tracked in the member portal during their electing semester.",
+      },
+    },
+    {
+      "@type": "Question",
+      name: "How do active members maintain good standing?",
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: "Active members maintain standing each semester by completing the active member service, meeting, and community requirements posted for the current term.",
+      },
+    },
+  ],
 };
 
 function parseTab(raw?: string): RequirementsTabKey {
@@ -66,6 +117,12 @@ export default async function RequirementsHubPage({
 
   return (
     <div>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: safeJsonLd(REQUIREMENTS_FAQ_JSON_LD),
+        }}
+      />
       <section
         className="border-b"
         style={{

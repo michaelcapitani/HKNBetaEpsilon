@@ -7,13 +7,17 @@ import { DisclosureRow } from "@/components/ui/disclosure-row";
 import { LedgerSkeleton } from "@/components/ui/section-skeleton";
 import { TutoringScheduleClient } from "@/components/services/tutoring-schedule-client";
 import { getSiteContentMap } from "@/lib/cms/queries";
-import { getPublicTutoringShifts } from "@/lib/events/tutoring";
+import {
+  getPublicTutoringShifts,
+  getTutoringQueueAndDemand,
+} from "@/lib/events/tutoring";
+import { getCurrentProfile } from "@/lib/supabase/server";
 import { buildTutoringJsonLd } from "@/lib/seo/site-url";
 
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: "HKN Advising & Peer Tutoring | Free UMich EECS Help",
+  title: "IEEE-HKN Advising & Peer Tutoring | Free UMich EECS Help",
   description:
     "Free drop-in EECS coursework tutoring and school and career advising from IEEE-Eta Kappa Nu (IEEE-HKN) Beta Epsilon members at the University of Michigan. Browse the live schedule, meet advisors, and sign up.",
   keywords: [
@@ -27,24 +31,55 @@ export const metadata: Metadata = {
   ],
   alternates: { canonical: "/tutoring" },
   openGraph: {
-    title: "HKN Advising & Peer Tutoring | IEEE-HKN Beta Epsilon",
+    title: "IEEE-HKN Advising & Peer Tutoring | IEEE-HKN Beta Epsilon",
     description:
       "Drop in for free EECS coursework help and school or career advice from IEEE-HKN members on North Campus.",
     url: "/tutoring",
   },
   twitter: {
     card: "summary_large_image",
-    title: "HKN Advising & Peer Tutoring | IEEE-HKN Beta Epsilon",
+    title: "IEEE-HKN Advising & Peer Tutoring | IEEE-HKN Beta Epsilon",
     description:
       "Free drop-in EECS tutoring and school/career advising schedule on North Campus.",
   },
 };
 
 async function TutoringScheduleStream() {
-  const shifts = await getPublicTutoringShifts();
+  const [shifts, profile] = await Promise.all([
+    getPublicTutoringShifts(),
+    getCurrentProfile(),
+  ]);
+
+  const canManageQueue = Boolean(
+    profile &&
+      (profile.is_officer ||
+        profile.is_admin ||
+        profile.is_advisor ||
+        profile.membership_status === "active_member" ||
+        profile.membership_status === "electee")
+  );
+  const canViewDemandHeatmap = Boolean(
+    profile && (profile.is_officer || profile.is_admin)
+  );
+
+  const queueData = await getTutoringQueueAndDemand(
+    shifts.map((s) => s.shift_id),
+    {
+      includeStudentDetails: canManageQueue,
+      includeDemandHeatmap: canViewDemandHeatmap,
+    }
+  );
+
   return (
     <div className="stream-reveal">
-      <TutoringScheduleClient shifts={shifts} />
+      <TutoringScheduleClient
+        shifts={shifts}
+        queueCountsByShift={queueData.queueCountsByShift}
+        signupsByShift={queueData.signupsByShift}
+        demandHeatmap={queueData.demandHeatmap}
+        canManageQueue={canManageQueue}
+        canViewDemandHeatmap={canViewDemandHeatmap}
+      />
     </div>
   );
 }
@@ -114,6 +149,13 @@ async function TutoringDetailsStream() {
   );
 }
 
+function safeJsonLd(value: unknown): string {
+  return JSON.stringify(value)
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/&/g, "\\u0026");
+}
+
 export default function TutoringPage() {
   const jsonLd = buildTutoringJsonLd();
 
@@ -121,7 +163,7 @@ export default function TutoringPage() {
     <div>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
       />
       <section
         className="border-b"
@@ -139,7 +181,7 @@ export default function TutoringPage() {
               Student Services · EECS Atrium
             </div>
             <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
-              HKN Advising &amp; Peer Tutoring
+              IEEE-HKN Advising &amp; Peer Tutoring
             </h1>
             <p
               className="max-w-2xl text-sm sm:text-base leading-relaxed"

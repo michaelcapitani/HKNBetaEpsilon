@@ -189,7 +189,13 @@ export function computeDbCafeLiveStatus(
     const endMins = parseTimeToMinutes(timeMatch[2]);
     if (startMins === null || endMins === null) continue;
 
-    if (currentMins >= startMins && currentMins < endMins) {
+    // Handle overnight ranges (e.g., "10:00 PM - 2:00 AM" where startMins > endMins)
+    const isOvernight = startMins > endMins;
+    const isOpenNow = isOvernight
+      ? currentMins >= startMins || currentMins < endMins
+      : currentMins >= startMins && currentMins < endMins;
+
+    if (isOpenNow) {
       return {
         isOpen: true,
         label: "Open Now",

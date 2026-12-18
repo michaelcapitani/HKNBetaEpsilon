@@ -49,6 +49,7 @@ const STATUS_SORT_ORDER: Record<ReimbursementStatus, number> = {
   approved: 1,
   paid: 2,
   rejected: 3,
+  withdrawn: 4,
 };
 
 function reimbursementTone(
@@ -643,6 +644,7 @@ export function FinanceDashboardClient({
                 { key: "approved", label: "Approved" },
                 { key: "paid", label: "Paid" },
                 { key: "rejected", label: "Rejected" },
+                { key: "withdrawn", label: "Withdrawn" },
               ] as const
             ).map((opt) => {
               const selected = reimbFilter === opt.key;
@@ -651,7 +653,7 @@ export function FinanceDashboardClient({
                   key={opt.key}
                   type="button"
                   onClick={() => setReimbFilter(opt.key)}
-                  className="min-h-[40px] border px-3 font-tech text-xs font-semibold uppercase"
+                  className="min-h-[44px] border px-3 font-tech text-xs font-semibold uppercase"
                   style={{
                     borderColor: selected
                       ? "var(--brand-ieee-blue)"
@@ -791,8 +793,32 @@ export function FinanceDashboardClient({
                       )}
                     </div>
 
-                    {req.status !== "paid" && req.status !== "rejected" && (
+                    {req.status !== "paid" &&
+                      req.status !== "rejected" &&
+                      req.status !== "withdrawn" && (
                       <div className="flex flex-wrap items-center gap-2">
+                        {req.payment_method === "venmo" &&
+                          req.payment_handle?.trim() && (
+                            <a
+                              href={`https://venmo.com/${encodeURIComponent(
+                                req.payment_handle.trim().replace(/^@/, "")
+                              )}?txn=pay&amount=${(req.amount_cents / 100).toFixed(
+                                2
+                              )}&note=${encodeURIComponent(
+                                "IEEE-HKN Reimbursement: " + req.title
+                              )}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex min-h-[44px] items-center gap-1.5 border px-3.5 font-ui text-xs font-bold uppercase hover:bg-[var(--bg-canvas)]"
+                              style={{
+                                borderColor: "var(--brand-ieee-blue)",
+                                color: "var(--brand-ieee-blue)",
+                              }}
+                            >
+                              <span>Pay on Venmo</span>
+                              <ExternalLink className="h-3.5 w-3.5" aria-hidden={true} />
+                            </a>
+                          )}
                         <input
                           type="text"
                           aria-label={`Reviewer note for ${req.title}`}
@@ -1485,7 +1511,10 @@ export function FinanceDashboardClient({
                             className="font-tech text-xs"
                             style={{ color: "var(--text-muted)" }}
                           >
-                            · {new Date(refTime).toLocaleDateString()}
+                            ·{" "}
+                            {new Date(refTime).toLocaleDateString("en-US", {
+                              timeZone: "America/Detroit",
+                            })}
                           </span>
                         )}
                       </div>

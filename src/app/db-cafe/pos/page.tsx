@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Lock } from "lucide-react";
@@ -12,10 +13,11 @@ import { DbCafePosClient } from "@/components/db-cafe/db-cafe-pos-client";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
+export const metadata: Metadata = {
   title: "dB Cafe POS & Inventory",
   description:
     "Point-of-sale register, inventory tracking, and Cash/Venmo revenue analytics for IEEE-HKN Beta Epsilon dB Cafe operators.",
+  robots: { index: false, follow: false },
 };
 
 export default async function DbCafePosPage() {
@@ -59,7 +61,7 @@ export default async function DbCafePosPage() {
             </div>
             <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
               To protect chapter inventory and revenue logs, the dB Cafe
-              Register is automatically unlocked for HKN electees and active
+              Register is automatically unlocked for IEEE-HKN electees and active
               members who are signed up for an active or upcoming{" "}
               <strong>dB Cafe shift</strong>, as well as chapter Officers,
               Admins, and designated dB Cafe Managers.

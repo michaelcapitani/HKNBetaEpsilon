@@ -58,7 +58,7 @@ async function HomeUtilityAndEventsStream({
               01 · Advising & Tutoring
             </div>
             <h3 className="font-editorial text-xl">
-              {cardTutoring?.title || "HKN Advising & Peer Tutoring"}
+              {cardTutoring?.title || "IEEE-HKN Advising & Peer Tutoring"}
             </h3>
             <p
               className="text-sm leading-relaxed"
@@ -302,7 +302,7 @@ async function HomeMissionAndPartnersStream() {
                   />
                 </div>
                 <figcaption
-                  className="border-t px-3 py-1.5 font-tech text-[11px] uppercase tracking-wider"
+                  className="border-t px-3 py-1.5 font-tech text-xs uppercase tracking-wider"
                   style={{
                     borderColor: "var(--border-rule)",
                     backgroundColor: "var(--bg-canvas)",
@@ -469,7 +469,7 @@ export default async function HomePage() {
                   sizes="(max-width: 1024px) 100vw, 42vw"
                   className="aspect-[16/10] w-full object-cover"
                 />
-                <figcaption className="flex items-center justify-between gap-2 border-t border-white/10 px-3.5 py-2.5 font-tech text-[11px] text-slate-300">
+                <figcaption className="flex items-center justify-between gap-2 border-t border-white/10 px-3.5 py-2.5 font-tech text-xs text-slate-300">
                   <span>EECS Building · North Campus</span>
                   <Link
                     href="/db-cafe"

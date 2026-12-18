@@ -1,11 +1,15 @@
 import { redirect } from "next/navigation";
-import { getCurrentProfile } from "@/lib/supabase/server";
+import {
+  createServerSupabaseClient,
+  getCurrentProfile,
+} from "@/lib/supabase/server";
 import { canAccessAdminConsole, canEditSiteContent } from "@/lib/auth/policy";
 import {
   getAllSiteContent,
   getChapterAwards,
   getImpactMetrics,
 } from "@/lib/cms/queries";
+import type { ProfessorAwardRow } from "@/app/admin/content/awards-actions";
 import { HairlineSection } from "@/components/ui/hairline-section";
 import { AdminSubnav } from "@/components/admin/admin-subnav";
 import { ContentCmsEditor } from "@/components/admin/content-cms-editor";
@@ -18,12 +22,48 @@ export default async function AdminContentPage() {
   if (!profile) redirect("/login?next=/admin/content");
   if (!canAccessAdminConsole(profile)) redirect("/admin");
 
-  const [entries, metrics, awards] = await Promise.all([
+  const [entries, metrics, awards, supabase] = await Promise.all([
     getAllSiteContent(),
     getImpactMetrics(true),
     getChapterAwards(true),
+    createServerSupabaseClient(),
   ]);
+
+  let professorAwards: ProfessorAwardRow[] = [];
+  const awardStoryUrls: Record<string, string> = {};
+
+  if (supabase) {
+    try {
+      const [{ data: profRows }, { data: awardStoryRows }] = await Promise.all([
+        supabase
+          .from("professor_of_the_year_awards")
+          .select(
+            "id, academic_year, professor_name, department, citation, story_url, sort_order, created_at"
+          )
+          .order("academic_year", { ascending: false })
+          .order("sort_order", { ascending: true }),
+        supabase.from("chapter_awards").select("id, story_url"),
+      ]);
+      if (Array.isArray(profRows)) {
+        professorAwards = profRows as ProfessorAwardRow[];
+      }
+      if (Array.isArray(awardStoryRows)) {
+        for (const row of awardStoryRows as Array<{
+          id: string;
+          story_url?: string | null;
+        }>) {
+          if (row.id && row.story_url) {
+            awardStoryUrls[row.id] = row.story_url;
+          }
+        }
+      }
+    } catch {
+      // Gracefully degrade if Wave 1 migration has not been applied yet
+    }
+  }
+
   const canEdit = canEditSiteContent(profile);
+  const canEditProfessorAwards = Boolean(canEdit || profile.is_officer);
 
   return (
     <div>
@@ -37,8 +77,9 @@ export default async function AdminContentPage() {
           </h1>
           <p className="text-sm text-slate-200">
             Update every homepage block, impact metric (e.g., EECS courses
-            tutored &amp; annual service hours), chapter awards, Student
-            Services, Requirements, and Corporate copy with zero code changes.
+            tutored &amp; annual service hours), chapter awards, Professor of
+            the Year archive, Student Services, Requirements, and Corporate copy
+            with zero code changes.
           </p>
         </div>
       </section>
@@ -48,12 +89,15 @@ export default async function AdminContentPage() {
       <HairlineSection
         eyebrow="Homepage Stats & Honors"
         eyebrowTone="gold"
-        title="Impact Metrics & Chapter Awards"
+        title="Impact Metrics, Chapter Awards & Professor of the Year"
       >
         <HomepageMetricsAwardsEditor
           metrics={metrics}
           awards={awards}
+          awardStoryUrls={awardStoryUrls}
+          professorAwards={professorAwards}
           canEdit={canEdit}
+          canEditProfessorAwards={canEditProfessorAwards}
         />
       </HairlineSection>
 

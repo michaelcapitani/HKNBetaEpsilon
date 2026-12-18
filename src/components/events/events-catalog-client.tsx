@@ -707,7 +707,7 @@ export function EventsCatalogClient({
                 className="inline-flex min-h-[44px] items-center border px-4 font-ui text-sm font-semibold hover:bg-[var(--bg-surface)]"
                 style={{ borderColor: "var(--border-rule)" }}
               >
-                HKN Advising &amp; Peer Tutoring
+                IEEE-HKN Advising &amp; Peer Tutoring
               </Link>
             </div>
           </div>

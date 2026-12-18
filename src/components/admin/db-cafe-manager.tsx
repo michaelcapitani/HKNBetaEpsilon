@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, Download, Plus, Printer, Trash2 } from "lucide-react";
+import { buildCsv } from "@/lib/csv";
 import {
   DB_CAFE_CATEGORIES,
   formatPriceCents,
@@ -13,10 +14,16 @@ import { StatusLabel } from "@/components/ui/status-label";
 import {
   deleteDbCafeHourAction,
   deleteDbCafeMenuItemAction,
+  logDbCafeRestockToFinanceAction,
   toggleMenuItemStockAction,
+  updateDbCafeRestockSettingsAction,
   upsertDbCafeHourAction,
   upsertDbCafeMenuItemAction,
 } from "@/app/admin/db-cafe/actions";
+
+export interface DbCafeMenuItemWithRestock extends DbCafeMenuItemRow {
+  par_level?: number;
+}
 
 const EMPTY_HOUR = {
   id: "",
@@ -44,17 +51,151 @@ export function DbCafeManager({
   canEdit,
 }: {
   hours: DbCafeHourRow[];
-  menuItems: DbCafeMenuItemRow[];
+  menuItems: DbCafeMenuItemWithRestock[];
   canEdit: boolean;
 }) {
   const router = useRouter();
   const [hourForm, setHourForm] = React.useState(EMPTY_HOUR);
   const [itemForm, setItemForm] = React.useState(EMPTY_ITEM);
+  const [restockStatus, setRestockStatus] = React.useState<
+    "projected" | "confirmed"
+  >("projected");
+  const [editingRestockId, setEditingRestockId] = React.useState<string | null>(
+    null
+  );
+  const [restockParInput, setRestockParInput] = React.useState("5");
+  const [restockCostInput, setRestockCostInput] = React.useState("");
   const [feedback, setFeedback] = React.useState<{
     ok: boolean;
     message: string;
   } | null>(null);
   const [isPending, startTransition] = React.useTransition();
+
+  const lowStockItems = React.useMemo(() => {
+    return menuItems
+      .filter((item) => {
+        const par = item.par_level ?? 5;
+        return item.is_active && item.stock_quantity <= par;
+      })
+      .map((item) => {
+        const par = item.par_level ?? 5;
+        const suggestedQty = Math.max(par * 2 - item.stock_quantity, par);
+        const unitCostCents = item.unit_cost_cents > 0 ? item.unit_cost_cents : 0;
+        const estimatedCostCents = suggestedQty * unitCostCents;
+        return {
+          ...item,
+          par,
+          suggestedQty,
+          unitCostCents,
+          estimatedCostCents,
+        };
+      });
+  }, [menuItems]);
+
+  const totalEstimatedRestockCents = React.useMemo(
+    () => lowStockItems.reduce((sum, item) => sum + item.estimatedCostCents, 0),
+    [lowStockItems]
+  );
+
+  function handleDownloadRestockCsv() {
+    const csv = buildCsv(
+      [
+        "Item",
+        "Category",
+        "In Stock",
+        "Par Level",
+        "Suggested Order Qty",
+        "Unit Cost (USD)",
+        "Est. Line Cost (USD)",
+      ],
+      lowStockItems.map((item) => [
+        item.name,
+        item.category,
+        item.stock_quantity,
+        item.par,
+        item.suggestedQty,
+        item.unitCostCents > 0 ? (item.unitCostCents / 100).toFixed(2) : "",
+        item.estimatedCostCents > 0
+          ? (item.estimatedCostCents / 100).toFixed(2)
+          : "",
+      ])
+    );
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `db-cafe-restock-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function handleLogRestockExpense() {
+    if (!canEdit || lowStockItems.length === 0) return;
+    if (totalEstimatedRestockCents <= 0) {
+      setFeedback({
+        ok: false,
+        message:
+          "Set unit costs on at least one low-stock item before logging to Treasury.",
+      });
+      return;
+    }
+    const itemSummary = lowStockItems
+      .slice(0, 4)
+      .map((i) => `${i.name} (x${i.suggestedQty})`)
+      .join(", ");
+    const suffix =
+      lowStockItems.length > 4
+        ? ` +${lowStockItems.length - 4} more`
+        : "";
+    startTransition(async () => {
+      const res = await logDbCafeRestockToFinanceAction({
+        description: `dB Cafe Restock (${lowStockItems.length} items): ${itemSummary}${suffix}`,
+        amountCents: totalEstimatedRestockCents,
+        status: restockStatus,
+      });
+      setFeedback(res);
+      if (res.ok) router.refresh();
+    });
+  }
+
+  function startRestockEdit(item: DbCafeMenuItemWithRestock) {
+    setEditingRestockId(item.id);
+    setRestockParInput(String(item.par_level ?? 5));
+    setRestockCostInput(
+      item.unit_cost_cents > 0 ? (item.unit_cost_cents / 100).toFixed(2) : ""
+    );
+  }
+
+  function saveRestockSettings(itemId: string) {
+    if (!canEdit) return;
+    const parsedPar = Number.parseInt(restockParInput, 10);
+    if (!Number.isFinite(parsedPar) || parsedPar < 0) {
+      setFeedback({ ok: false, message: "Enter a valid non-negative par level." });
+      return;
+    }
+    const cleanedCost = restockCostInput.trim().replace(/[^0-9.]/g, "");
+    let unitCostCents: number | null = null;
+    if (cleanedCost) {
+      const parsedCost = Number.parseFloat(cleanedCost);
+      if (!Number.isFinite(parsedCost) || parsedCost < 0) {
+        setFeedback({ ok: false, message: "Enter a valid non-negative unit cost." });
+        return;
+      }
+      unitCostCents = Math.round(parsedCost * 100);
+    }
+    startTransition(async () => {
+      const res = await updateDbCafeRestockSettingsAction({
+        itemId,
+        parLevel: parsedPar,
+        unitCostCents,
+      });
+      setFeedback(res);
+      if (res.ok) {
+        setEditingRestockId(null);
+        router.refresh();
+      }
+    });
+  }
 
   function saveHour(e: React.FormEvent) {
     e.preventDefault();
@@ -135,6 +276,166 @@ export function DbCafeManager({
           />
         </div>
       )}
+
+      {/* Low-Stock Alerts & Restock Shopping List */}
+      <section
+        aria-label="Low-Stock Alerts and Restock Shopping List"
+        className="border p-5 space-y-4"
+        style={{
+          borderColor:
+            lowStockItems.length > 0
+              ? "var(--brand-gold)"
+              : "var(--border-rule)",
+          backgroundColor: "var(--bg-surface)",
+          borderTop:
+            lowStockItems.length > 0
+              ? "3px solid var(--brand-scarlet)"
+              : "3px solid var(--brand-ieee-blue)",
+        }}
+      >
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-1">
+            <div
+              className="inline-flex items-center gap-1.5 font-tech text-xs font-bold uppercase tracking-widest"
+              style={{
+                color:
+                  lowStockItems.length > 0
+                    ? "var(--brand-scarlet)"
+                    : "var(--brand-ieee-blue)",
+              }}
+            >
+              <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+              <span>Low-Stock Alerts &amp; Restock Shopping List</span>
+            </div>
+            <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
+              {lowStockItems.length === 0
+                ? "All active menu items are currently above their par level."
+                : `${lowStockItems.length} active item${
+                    lowStockItems.length === 1 ? "" : "s"
+                  } at or below par level. Estimated total restock cost: ${formatPriceCents(
+                    totalEstimatedRestockCents
+                  )}.`}
+            </p>
+          </div>
+
+          {lowStockItems.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 print:hidden">
+              <button
+                type="button"
+                onClick={handleDownloadRestockCsv}
+                className="inline-flex min-h-[44px] items-center gap-1.5 border px-3.5 font-ui text-xs font-bold uppercase tracking-wider hover:bg-[var(--bg-canvas)]"
+                style={{ borderColor: "var(--border-rule)" }}
+              >
+                <Download className="h-4 w-4" aria-hidden="true" />
+                <span>Download Restock CSV</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex min-h-[44px] items-center gap-1.5 border px-3.5 font-ui text-xs font-bold uppercase tracking-wider hover:bg-[var(--bg-canvas)]"
+                style={{ borderColor: "var(--border-rule)" }}
+              >
+                <Printer className="h-4 w-4" aria-hidden="true" />
+                <span>Print Shopping List</span>
+              </button>
+              {canEdit && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    aria-label="Restock expense ledger status"
+                    value={restockStatus}
+                    onChange={(e) =>
+                      setRestockStatus(
+                        e.target.value as "projected" | "confirmed"
+                      )
+                    }
+                    className="min-h-[44px] border px-2.5 font-tech text-xs uppercase"
+                    style={{
+                      borderColor: "var(--border-input)",
+                      backgroundColor: "var(--bg-canvas)",
+                    }}
+                  >
+                    <option value="projected">Projected</option>
+                    <option value="confirmed">Confirmed</option>
+                  </select>
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    onClick={handleLogRestockExpense}
+                    className="inline-flex min-h-[44px] items-center bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
+                    style={{ borderBottom: "3px solid #FFC72C" }}
+                  >
+                    Log Restock Expense to Treasury (/admin/finance)
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {lowStockItems.length > 0 && (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[600px] border-collapse text-left text-xs">
+              <thead>
+                <tr
+                  className="border-b font-tech text-xs uppercase tracking-wider"
+                  style={{
+                    borderColor: "var(--border-rule)",
+                    color: "var(--text-muted)",
+                  }}
+                >
+                  <th className="py-2 pr-3">Item</th>
+                  <th className="py-2 pr-3">Category</th>
+                  <th className="py-2 pr-3 text-right">Stock</th>
+                  <th className="py-2 pr-3 text-right">Par</th>
+                  <th className="py-2 pr-3 text-right">Order Qty</th>
+                  <th className="py-2 pr-3 text-right">Unit Cost</th>
+                  <th className="py-2 text-right">Est. Cost</th>
+                </tr>
+              </thead>
+              <tbody
+                className="divide-y"
+                style={{ borderColor: "var(--border-rule)" }}
+              >
+                {lowStockItems.map((item) => (
+                  <tr key={item.id}>
+                    <td className="py-2.5 pr-3 font-ui text-sm font-semibold">
+                      {item.name}
+                    </td>
+                    <td
+                      className="py-2.5 pr-3"
+                      style={{ color: "var(--text-secondary)" }}
+                    >
+                      {item.category}
+                    </td>
+                    <td
+                      className="py-2.5 pr-3 text-right font-tech font-bold"
+                      style={{ color: "var(--brand-scarlet)" }}
+                    >
+                      {item.stock_quantity}
+                    </td>
+                    <td className="py-2.5 pr-3 text-right font-tech">
+                      {item.par}
+                    </td>
+                    <td className="py-2.5 pr-3 text-right font-tech font-bold">
+                      {item.suggestedQty}
+                    </td>
+                    <td className="py-2.5 pr-3 text-right font-tech">
+                      {item.unitCostCents > 0
+                        ? formatPriceCents(item.unitCostCents)
+                        : "—"}
+                    </td>
+                    <td className="py-2.5 text-right font-tech font-bold">
+                      {item.estimatedCostCents > 0
+                        ? formatPriceCents(item.estimatedCostCents)
+                        : "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
       {/* Hours Manager */}
       <div className="grid gap-8 lg:grid-cols-12">
@@ -481,7 +782,7 @@ export function DbCafeManager({
                 <div className="space-y-0.5 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className="font-tech text-[11px] uppercase"
+                      className="font-tech text-xs uppercase"
                       style={{ color: "var(--brand-ieee-blue)" }}
                     >
                       {item.category}
@@ -492,6 +793,31 @@ export function DbCafeManager({
                     <span className="font-tech text-xs font-bold">
                       {formatPriceCents(item.price_cents)}
                     </span>
+                    <span
+                      className="border px-1.5 py-0.5 font-tech text-xs"
+                      style={{
+                        borderColor:
+                          item.is_active &&
+                          item.stock_quantity <= (item.par_level ?? 5)
+                            ? "var(--brand-scarlet)"
+                            : "var(--border-rule)",
+                        color:
+                          item.is_active &&
+                          item.stock_quantity <= (item.par_level ?? 5)
+                            ? "var(--brand-scarlet)"
+                            : "var(--text-secondary)",
+                      }}
+                    >
+                      Stock: {item.stock_quantity} / Par: {item.par_level ?? 5}
+                    </span>
+                    {item.unit_cost_cents > 0 && (
+                      <span
+                        className="font-tech text-xs"
+                        style={{ color: "var(--text-muted)" }}
+                      >
+                        Cost: {formatPriceCents(item.unit_cost_cents)}
+                      </span>
+                    )}
                     {!item.in_stock && (
                       <StatusLabel tone="neutral" label="Out of Stock" />
                     )}
@@ -504,14 +830,76 @@ export function DbCafeManager({
                       {item.description}
                     </div>
                   )}
+                  {editingRestockId === item.id && canEdit && (
+                    <div className="mt-2 flex flex-wrap items-end gap-2 pt-1">
+                      <label className="space-y-1">
+                        <span className="block font-tech text-xs uppercase">
+                          Par Level
+                        </span>
+                        <input
+                          type="number"
+                          min="0"
+                          value={restockParInput}
+                          onChange={(e) => setRestockParInput(e.target.value)}
+                          className="min-h-[44px] w-20 border px-2 font-tech text-xs"
+                          style={{
+                            borderColor: "var(--border-input)",
+                            backgroundColor: "var(--bg-canvas)",
+                          }}
+                        />
+                      </label>
+                      <label className="space-y-1">
+                        <span className="block font-tech text-xs uppercase">
+                          Unit Cost ($)
+                        </span>
+                        <input
+                          type="text"
+                          placeholder="0.00"
+                          value={restockCostInput}
+                          onChange={(e) => setRestockCostInput(e.target.value)}
+                          className="min-h-[44px] w-24 border px-2 font-tech text-xs"
+                          style={{
+                            borderColor: "var(--border-input)",
+                            backgroundColor: "var(--bg-canvas)",
+                          }}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        disabled={isPending}
+                        onClick={() => saveRestockSettings(item.id)}
+                        className="min-h-[44px] bg-[#002855] px-3 font-tech text-xs font-bold uppercase text-white disabled:opacity-50"
+                      >
+                        Save
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingRestockId(null)}
+                        className="min-h-[44px] border px-3 font-tech text-xs uppercase"
+                        style={{ borderColor: "var(--border-rule)" }}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  )}
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  {canEdit && (
+                    <button
+                      type="button"
+                      onClick={() => startRestockEdit(item)}
+                      className="min-h-[44px] border px-2.5 font-tech text-xs font-semibold uppercase"
+                      style={{ borderColor: "var(--border-rule)" }}
+                    >
+                      Par / Cost
+                    </button>
+                  )}
                   {canEdit && (
                     <button
                       type="button"
                       onClick={() => toggleStock(item)}
-                      className="min-h-[40px] border px-2.5 font-tech text-[11px] font-semibold uppercase"
+                      className="min-h-[44px] border px-2.5 font-tech text-xs font-semibold uppercase"
                       style={{ borderColor: "var(--border-rule)" }}
                     >
                       {item.in_stock ? "Mark Out" : "Restock"}

@@ -31,6 +31,7 @@ import {
   savePosMenuItemAction,
   voidDbCafeTransactionAction,
 } from "@/app/db-cafe/pos/actions";
+import { useFocusTrap } from "@/lib/a11y/use-focus-trap";
 
 interface DbCafePosClientProps {
   items: DbCafeMenuItemRow[];
@@ -153,6 +154,9 @@ export function DbCafePosClient({
   const [itemBarcodes, setItemBarcodes] = React.useState("");
   const [itemDesc, setItemDesc] = React.useState("");
   const [itemActive, setItemActive] = React.useState(true);
+  const itemModalRef = React.useRef<HTMLDivElement | null>(null);
+  const closeItemModal = React.useCallback(() => setModalOpen(false), []);
+  useFocusTrap(modalOpen && canManage, itemModalRef, closeItemModal);
 
   // Log & Analytics state
   const [timeframe, setTimeframe] = React.useState<Timeframe>("today");
@@ -625,7 +629,7 @@ export function DbCafePosClient({
           <button
             type="button"
             onClick={() => setSoundOn((prev) => !prev)}
-            className="inline-flex min-h-[40px] items-center gap-1.5 border px-3 font-tech text-xs font-semibold uppercase"
+            className="inline-flex min-h-[44px] items-center gap-1.5 border px-3 font-tech text-xs font-semibold uppercase"
             style={{
               borderColor: "var(--border-rule)",
               backgroundColor: "var(--bg-canvas)",
@@ -641,7 +645,7 @@ export function DbCafePosClient({
           <button
             type="button"
             onClick={() => router.refresh()}
-            className="inline-flex min-h-[40px] items-center gap-1.5 border px-3 font-tech text-xs font-semibold uppercase"
+            className="inline-flex min-h-[44px] items-center gap-1.5 border px-3 font-tech text-xs font-semibold uppercase"
             style={{
               borderColor: "var(--border-rule)",
               backgroundColor: "var(--bg-canvas)",
@@ -773,7 +777,7 @@ export function DbCafePosClient({
                                   >
                                     {isHknPrice
                                       ? `Reg ${formatPriceCents(item.price_cents)}`
-                                      : `HKN ${formatPriceCents(item.hkn_price_cents)}`}
+                                      : `IEEE-HKN ${formatPriceCents(item.hkn_price_cents)}`}
                                   </span>
                                 )}
                               </div>
@@ -954,7 +958,7 @@ export function DbCafePosClient({
                     onChange={(e) => setIsHknPrice(e.target.checked)}
                     className="h-4 w-4"
                   />
-                  <span>HKN Member Price</span>
+                  <span>IEEE-HKN Member Price</span>
                 </label>
 
                 <label className="inline-flex items-center gap-2 font-ui font-semibold cursor-pointer">
@@ -1060,7 +1064,7 @@ export function DbCafePosClient({
                         onClick={() =>
                           setCashGiven((cartSubtotalCents / 100).toFixed(2))
                         }
-                        className="min-h-[30px] border px-2 font-tech text-[11px] font-bold uppercase hover:bg-[var(--bg-surface)]"
+                        className="min-h-[44px] border px-2 font-tech text-xs font-bold uppercase hover:bg-[var(--bg-surface)]"
                         style={{
                           borderColor: "var(--brand-gold)",
                           color: "var(--brand-gold-ink)",
@@ -1073,7 +1077,7 @@ export function DbCafePosClient({
                           key={amt}
                           type="button"
                           onClick={() => setCashGiven(String(amt))}
-                          className="min-h-[30px] border px-2 font-tech text-[11px] font-bold hover:bg-[var(--bg-surface)]"
+                          className="min-h-[44px] border px-2 font-tech text-xs font-bold hover:bg-[var(--bg-surface)]"
                           style={{ borderColor: "var(--border-rule)" }}
                         >
                           ${amt}
@@ -1128,7 +1132,7 @@ export function DbCafePosClient({
                 onChange={(e) => setOrderNote(e.target.value)}
                 placeholder="Optional note (e.g., customer name, event)..."
                 aria-label="Order note"
-                className="min-h-[40px] w-full border px-3 text-xs"
+                className="min-h-[44px] w-full border px-3 text-xs"
                 style={{
                   backgroundColor: "var(--bg-canvas)",
                   borderColor: "var(--border-rule)",
@@ -1409,7 +1413,7 @@ export function DbCafePosClient({
                       <td className="px-4 py-3">
                         <div className="font-ui font-bold">{item.name}</div>
                         {!item.is_active && (
-                          <span className="font-tech text-[10px] uppercase text-slate-500">
+                          <span className="font-tech text-xs uppercase text-[var(--text-muted)]">
                             Inactive
                           </span>
                         )}
@@ -1424,7 +1428,7 @@ export function DbCafePosClient({
                             className="ml-1.5"
                             style={{ color: "var(--brand-ieee-blue)" }}
                           >
-                            / {formatPriceCents(item.hkn_price_cents)} HKN
+                            / {formatPriceCents(item.hkn_price_cents)} IEEE-HKN
                           </span>
                         )}
                       </td>
@@ -1536,7 +1540,7 @@ export function DbCafePosClient({
                   key={tf.key}
                   type="button"
                   onClick={() => setTimeframe(tf.key)}
-                  className="min-h-[40px] px-3.5 font-tech text-xs font-bold uppercase"
+                  className="min-h-[44px] px-3.5 font-tech text-xs font-bold uppercase"
                   style={{
                     backgroundColor:
                       timeframe === tf.key ? "#002855" : "var(--bg-canvas)",
@@ -1558,7 +1562,7 @@ export function DbCafePosClient({
                   )
                 }
                 aria-label="Filter activity type"
-                className="min-h-[40px] border px-3 font-tech text-xs uppercase"
+                className="min-h-[44px] border px-3 font-tech text-xs uppercase"
                 style={{
                   backgroundColor: "var(--bg-canvas)",
                   borderColor: "var(--border-rule)",
@@ -1575,7 +1579,7 @@ export function DbCafePosClient({
               <button
                 type="button"
                 onClick={exportCsv}
-                className="inline-flex min-h-[40px] items-center gap-1.5 border px-3 font-tech text-xs font-bold uppercase"
+                className="inline-flex min-h-[44px] items-center gap-1.5 border px-3 font-tech text-xs font-bold uppercase"
                 style={{
                   borderColor: "var(--border-rule)",
                   backgroundColor: "var(--bg-canvas)",
@@ -1681,7 +1685,7 @@ export function DbCafePosClient({
                         ? "—"
                         : `${tx.payment_method === "venmo" ? "Venmo" : "Cash"}${
                             tx.price_tier === "hkn"
-                              ? " (HKN)"
+                              ? " (IEEE-HKN)"
                               : tx.price_tier === "custom"
                                 ? " (Custom)"
                                 : ""
@@ -1776,12 +1780,15 @@ export function DbCafePosClient({
       {/* ================================================================== */}
       {modalOpen && canManage && (
         <div
+          ref={itemModalRef}
           role="dialog"
           aria-modal="true"
           aria-label={editingItem ? "Edit dB Cafe Item" : "New dB Cafe Item"}
+          onClick={() => setModalOpen(false)}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
         >
           <div
+            onClick={(e) => e.stopPropagation()}
             className="max-h-[90dvh] w-full max-w-lg overflow-y-auto border p-6 space-y-5"
             style={{
               backgroundColor: "var(--bg-canvas)",
@@ -1797,7 +1804,7 @@ export function DbCafePosClient({
                 type="button"
                 onClick={() => setModalOpen(false)}
                 aria-label="Close modal"
-                className="inline-flex h-10 w-10 items-center justify-center border"
+                className="inline-flex h-11 w-11 items-center justify-center border"
                 style={{ borderColor: "var(--border-rule)" }}
               >
                 <X className="h-4 w-4" aria-hidden="true" />
@@ -1807,10 +1814,14 @@ export function DbCafePosClient({
             <form onSubmit={handleSaveItemModal} className="space-y-4">
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1 sm:col-span-2">
-                  <label className="block font-tech text-xs font-bold uppercase">
+                  <label
+                    htmlFor="pos-item-name"
+                    className="block font-tech text-xs font-bold uppercase"
+                  >
                     Item Name *
                   </label>
                   <input
+                    id="pos-item-name"
                     type="text"
                     required
                     value={itemName}
@@ -1824,10 +1835,14 @@ export function DbCafePosClient({
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block font-tech text-xs font-bold uppercase">
+                  <label
+                    htmlFor="pos-item-category"
+                    className="block font-tech text-xs font-bold uppercase"
+                  >
                     Category
                   </label>
                   <select
+                    id="pos-item-category"
                     value={itemCategory}
                     onChange={(e) => setItemCategory(e.target.value)}
                     className="min-h-[44px] w-full border px-3 text-sm"
@@ -1845,10 +1860,14 @@ export function DbCafePosClient({
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block font-tech text-xs font-bold uppercase">
+                  <label
+                    htmlFor="pos-item-price"
+                    className="block font-tech text-xs font-bold uppercase"
+                  >
                     Regular Price ($) *
                   </label>
                   <input
+                    id="pos-item-price"
                     type="number"
                     step="0.05"
                     min="0"
@@ -1864,10 +1883,14 @@ export function DbCafePosClient({
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block font-tech text-xs font-bold uppercase">
-                    HKN Member Price ($)
+                  <label
+                    htmlFor="pos-item-hkn-price"
+                    className="block font-tech text-xs font-bold uppercase"
+                  >
+                    IEEE-HKN Member Price ($)
                   </label>
                   <input
+                    id="pos-item-hkn-price"
                     type="number"
                     step="0.05"
                     min="0"
@@ -1883,10 +1906,14 @@ export function DbCafePosClient({
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block font-tech text-xs font-bold uppercase">
+                  <label
+                    htmlFor="pos-item-unit-cost"
+                    className="block font-tech text-xs font-bold uppercase"
+                  >
                     Unit Cost ($)
                   </label>
                   <input
+                    id="pos-item-unit-cost"
                     type="number"
                     step="0.01"
                     min="0"
@@ -1902,10 +1929,14 @@ export function DbCafePosClient({
 
                 {!editingItem && (
                   <div className="space-y-1 sm:col-span-2">
-                    <label className="block font-tech text-xs font-bold uppercase">
+                    <label
+                      htmlFor="pos-item-starting-stock"
+                      className="block font-tech text-xs font-bold uppercase"
+                    >
                       Starting Stock
                     </label>
                     <input
+                      id="pos-item-starting-stock"
                       type="number"
                       min="0"
                       value={itemStartingStock}
@@ -1920,10 +1951,14 @@ export function DbCafePosClient({
                 )}
 
                 <div className="space-y-1 sm:col-span-2">
-                  <label className="block font-tech text-xs font-bold uppercase">
+                  <label
+                    htmlFor="pos-item-barcodes"
+                    className="block font-tech text-xs font-bold uppercase"
+                  >
                     Barcodes (comma-separated)
                   </label>
                   <textarea
+                    id="pos-item-barcodes"
                     rows={2}
                     value={itemBarcodes}
                     onChange={(e) => setItemBarcodes(e.target.value)}
@@ -1937,10 +1972,14 @@ export function DbCafePosClient({
                 </div>
 
                 <div className="space-y-1 sm:col-span-2">
-                  <label className="block font-tech text-xs font-bold uppercase">
+                  <label
+                    htmlFor="pos-item-desc"
+                    className="block font-tech text-xs font-bold uppercase"
+                  >
                     Public Menu Description
                   </label>
                   <input
+                    id="pos-item-desc"
                     type="text"
                     value={itemDesc}
                     onChange={(e) => setItemDesc(e.target.value)}
@@ -1954,8 +1993,12 @@ export function DbCafePosClient({
                 </div>
               </div>
 
-              <label className="inline-flex items-center gap-2 text-xs font-ui font-semibold">
+              <label
+                htmlFor="pos-item-active"
+                className="inline-flex min-h-[44px] items-center gap-2 text-xs font-ui font-semibold"
+              >
                 <input
+                  id="pos-item-active"
                   type="checkbox"
                   checked={itemActive}
                   onChange={(e) => setItemActive(e.target.checked)}

@@ -18,7 +18,11 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function ReimbursementsPage() {
+export default async function ReimbursementsPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ event?: string | string[] }>;
+}) {
   const profile = await getCurrentProfile();
   if (!profile) {
     redirect("/login?next=/reimbursements");
@@ -53,6 +57,12 @@ export default async function ReimbursementsPage() {
       </div>
     );
   }
+
+  const resolvedSearchParams = searchParams ? await searchParams : undefined;
+  const rawEvent = resolvedSearchParams?.event;
+  const initialEventId = Array.isArray(rawEvent)
+    ? rawEvent[0]?.trim() || undefined
+    : rawEvent?.trim() || undefined;
 
   const data = await getMemberReimbursementsData(profile.id);
   const isOfficer = Boolean(
@@ -109,6 +119,7 @@ export default async function ReimbursementsPage() {
           reimbursements={data.reimbursements}
           events={data.events}
           isOfficer={isOfficer}
+          initialEventId={initialEventId}
         />
       </div>
     </div>

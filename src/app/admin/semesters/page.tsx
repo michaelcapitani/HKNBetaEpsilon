@@ -4,7 +4,6 @@ import { canEditSiteContent, canManageProgress } from "@/lib/auth/policy";
 import { loadAwardTracks, loadSemesters } from "@/lib/progress/queries";
 import type { RequirementCategoryRow } from "@/lib/progress/types";
 import { HairlineSection } from "@/components/ui/hairline-section";
-import { AdminSubnav } from "@/components/admin/admin-subnav";
 import { SemestersConsole } from "@/components/admin/semesters-console";
 
 export const dynamic = "force-dynamic";
@@ -74,8 +73,6 @@ export default async function AdminSemestersPage() {
           </p>
         </div>
       </section>
-
-      <AdminSubnav activePath="/admin/semesters" />
 
       <div className="mx-auto w-full max-w-[1680px] px-4 py-10 sm:px-6 lg:px-10">
         <SemestersConsole

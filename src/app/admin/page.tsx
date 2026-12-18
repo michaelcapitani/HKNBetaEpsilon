@@ -63,6 +63,7 @@ export default async function AdminOverviewPage() {
     dbCafe: canManageDbCafe(profile),
     photocomp: canManagePhotocomp(profile),
     nationals: canManageNationals(profile),
+    officer: Boolean(profile.is_admin || profile.is_officer),
   };
 
   const summary = await getAdminSummaryCounts(profile);
@@ -70,6 +71,8 @@ export default async function AdminOverviewPage() {
   const pendingSubmissions = summary.badges.pendingSubmissions;
   const pendingAttendance = summary.badges.pendingAttendance;
   const openVotes = summary.badges.openVotes;
+  const pendingReimbursements = summary.badges.pendingReimbursements ?? 0;
+  const openFeedback = summary.badges.openFeedback ?? 0;
   const activeSemesterName = summary.activeSemesterName ?? "Current Term";
 
   const attentionItems = [
@@ -109,6 +112,24 @@ export default async function AdminOverviewPage() {
           tone: "var(--brand-ieee-blue)",
         }
       : null,
+    perms.officer && pendingReimbursements > 0
+      ? {
+          href: "/admin/finance",
+          label: "Pending Reimbursements",
+          count: pendingReimbursements,
+          cta: "Review Treasury →",
+          tone: "var(--brand-gold)",
+        }
+      : null,
+    perms.officer && openFeedback > 0
+      ? {
+          href: "/admin/feedback",
+          label: "Open Feedback & Issues",
+          count: openFeedback,
+          cta: "Triage Submissions →",
+          tone: "var(--brand-scarlet)",
+        }
+      : null,
   ].filter(Boolean) as Array<{
     href: string;
     label: string;
@@ -131,7 +152,7 @@ export default async function AdminOverviewPage() {
           title: "Progress Matrix",
           desc: "Electee & active credit matrix, PDF verification & CSV export.",
         },
-        perms.progress && {
+        (perms.progress || perms.content) && {
           href: "/admin/semesters",
           title: "Semesters & Rules",
           desc: "Active semester, requirement categories & award tracks.",
@@ -171,6 +192,11 @@ export default async function AdminOverviewPage() {
           title: "dB Cafe & POS",
           desc: "Edit cafe hours, menu pricing, inventory & register access.",
         },
+        perms.officer && {
+          href: "/admin/finance",
+          title: "Treasury & Finance",
+          desc: "Budgets, ledger, event actuals, dB Cafe revenue & reimbursements.",
+        },
         perms.photocomp && {
           href: "/admin/photocomp",
           title: "Photocomp",
@@ -200,6 +226,11 @@ export default async function AdminOverviewPage() {
           href: "/admin/leadership",
           title: "Leadership Roster",
           desc: "Update Executive Board, committee chairs & advisors.",
+        },
+        perms.officer && {
+          href: "/admin/feedback",
+          title: "Feedback & Issues",
+          desc: "Triage bug reports, site feedback & feature requests.",
         },
       ].filter(Boolean) as Array<{ href: string; title: string; desc: string }>,
     },

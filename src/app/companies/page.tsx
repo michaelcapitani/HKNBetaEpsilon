@@ -54,6 +54,13 @@ const TIER_LABELS: Record<SponsorTier, string> = {
   bronze: "Bronze Partner",
 };
 
+function safeJsonLd(value: unknown): string {
+  return JSON.stringify(value)
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/&/g, "\\u0026");
+}
+
 export default async function CompaniesPage() {
   const [content, sponsors] = await Promise.all([
     getSiteContentMap([
@@ -85,7 +92,7 @@ export default async function CompaniesPage() {
     <div>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
       />
       <section
         className="border-b"

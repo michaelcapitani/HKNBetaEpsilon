@@ -20,6 +20,19 @@ function revalidatePhotocomp() {
   revalidatePath("/admin/photocomp");
 }
 
+function sanitizeFileName(raw: string, fallback = "photo.jpg"): string {
+  const base = raw
+    .replace(/[\x00-\x1f\x7f]/g, "")
+    .split(/[/\\]/)
+    .pop() ?? "";
+  const cleaned = base
+    .replace(/\.\.+/g, "_")
+    .replace(/[^a-zA-Z0-9._-]+/g, "_")
+    .replace(/^[._-]+/, "")
+    .slice(0, 180);
+  return cleaned || fallback;
+}
+
 export async function registerPhotocompSubmissionAction(payload: {
   round_id: string;
   storage_path: string;
@@ -79,7 +92,7 @@ export async function registerPhotocompSubmissionAction(payload: {
     round_id: payload.round_id,
     submitted_by: profile.id,
     storage_path: payload.storage_path,
-    file_name: payload.file_name.slice(0, 180),
+    file_name: sanitizeFileName(payload.file_name),
     mime_type: payload.mime_type || "image/jpeg",
     file_size_bytes: sizeBytes,
     caption: payload.caption.trim().slice(0, 500),

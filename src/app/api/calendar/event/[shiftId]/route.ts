@@ -4,11 +4,17 @@ import { buildIcsCalendar } from "@/lib/events/calendar";
 
 export const dynamic = "force-dynamic";
 
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export async function GET(
   _request: Request,
   context: { params: Promise<{ shiftId: string }> }
 ) {
   const { shiftId } = await context.params;
+  if (!UUID_RE.test(shiftId)) {
+    return NextResponse.json({ error: "Invalid shift ID" }, { status: 400 });
+  }
   const supabase = await createServerSupabaseClient();
   if (!supabase) {
     return NextResponse.json({ error: "Not configured" }, { status: 503 });

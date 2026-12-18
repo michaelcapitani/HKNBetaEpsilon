@@ -7,6 +7,9 @@ import {
   type UserProfile,
 } from "@/lib/auth/policy";
 import type { ElecteeRequestRow } from "@/lib/members/types";
+import type { SemesterRow } from "@/lib/progress/types";
+import type { ElecteeInvitationRow } from "@/app/admin/members/invite-actions";
+import { loadSemesters } from "@/lib/progress/queries";
 import { HairlineSection } from "@/components/ui/hairline-section";
 import { AdminSubnav } from "@/components/admin/admin-subnav";
 import { MembersConsole } from "@/components/admin/members-console";
@@ -42,10 +45,13 @@ export default async function AdminMembersPage() {
   }
 
   const supabase = await createServerSupabaseClient();
+  const semesters: SemesterRow[] = await loadSemesters();
   let profiles: UserProfile[] = [];
   let electeeRequests: ElecteeRequestRow[] = [];
   let memberAwards: AdminAwardRow[] = [];
   let memberOfficerHistory: AdminOfficerHistoryRow[] = [];
+  let electeeInvitations: ElecteeInvitationRow[] = [];
+  let invitationsTableReady = true;
 
   if (supabase) {
     const [
@@ -53,6 +59,7 @@ export default async function AdminMembersPage() {
       { data: requestRows },
       { data: awardRows },
       { data: historyRows },
+      { data: invitationRows, error: invitationError },
     ] = await Promise.all([
       supabase
         .from("profiles")
@@ -74,12 +81,30 @@ export default async function AdminMembersPage() {
         .from("member_officer_history")
         .select("id, profile_id, role_title, term, notes")
         .order("created_at", { ascending: false }),
+      supabase
+        .from("electee_invitations")
+        .select("*")
+        .order("invited_at", { ascending: false }),
     ]);
 
     profiles = (profileRows ?? []) as UserProfile[];
     electeeRequests = (requestRows ?? []) as ElecteeRequestRow[];
     memberAwards = (awardRows ?? []) as AdminAwardRow[];
     memberOfficerHistory = (historyRows ?? []) as AdminOfficerHistoryRow[];
+
+    if (invitationError) {
+      const msg = (invitationError.message ?? "").toLowerCase();
+      if (
+        invitationError.code === "42P01" ||
+        invitationError.code === "PGRST205" ||
+        (msg.includes("electee_invitations") &&
+          (msg.includes("does not exist") || msg.includes("schema cache")))
+      ) {
+        invitationsTableReady = false;
+      }
+    } else {
+      electeeInvitations = (invitationRows ?? []) as ElecteeInvitationRow[];
+    }
   }
 
   return (
@@ -106,6 +131,9 @@ export default async function AdminMembersPage() {
         <MembersConsole
           profiles={profiles}
           electeeRequests={electeeRequests}
+          semesters={semesters}
+          invitations={electeeInvitations}
+          invitationsTableReady={invitationsTableReady}
           canEditMembers={canManageMembers(profile)}
           canEditAdminFlags={canManageAdminFlags(profile)}
         />

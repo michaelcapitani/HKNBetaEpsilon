@@ -12,6 +12,9 @@ import type {
   RsvpStatus,
 } from "./types";
 
+const EVENT_COLUMNS =
+  "id, semester_id, requirement_category_id, requirement_category_slugs, title, description, location, event_type, visibility, default_credit_value, created_by, is_published, qr_checkin_enabled, expected_revenue_cents, expected_cost_cents, actual_revenue_cents, actual_cost_cents, finance_confirmed_at, created_at, updated_at";
+
 export async function getVisibleEventsWithShifts(
   profile: UserProfile | null
 ): Promise<EventWithShifts[]> {
@@ -20,7 +23,7 @@ export async function getVisibleEventsWithShifts(
 
   const { data: eventRows } = await supabase
     .from("events")
-    .select("*")
+    .select(EVENT_COLUMNS)
     .order("created_at", { ascending: false });
 
   const events = (eventRows ?? []) as ChapterEventRow[];
@@ -116,7 +119,7 @@ export const getVisibleEventById = cache(
 
     const { data: evt } = await supabase
       .from("events")
-      .select("*")
+      .select(EVENT_COLUMNS)
       .eq("id", eventId)
       .maybeSingle<ChapterEventRow>();
 
@@ -216,7 +219,7 @@ export async function getUpcomingPublicEvents(
   const eventIds = Array.from(new Set(shifts.map((s) => s.event_id)));
   const { data: eventRows } = await supabase
     .from("events")
-    .select("*")
+    .select(EVENT_COLUMNS)
     .in("id", eventIds)
     .eq("visibility", "public")
     .eq("is_published", true);

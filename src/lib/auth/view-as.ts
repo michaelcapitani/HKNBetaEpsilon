@@ -78,9 +78,10 @@ export function getViewAsLabel(role: ViewAsRole): string {
 }
 
 /**
- * Applies an admin-only "View As" role override to a real profile.
- * Strictly requires `realProfile.is_admin === true`; for non-admins or
- * unauthenticated callers, always returns `realProfile` unchanged.
+ * Applies a "View As" role override to a real profile when allowed by
+ * `isViewAsRoleAllowedForProfile`: admins may preview any role, while officers
+ * may preview `electee_undergrad` and `electee_grad`. For disallowed or
+ * unauthenticated callers, returns `realProfile` unchanged.
  */
 export function applyViewAsProfile(
   realProfile: UserProfile | null,

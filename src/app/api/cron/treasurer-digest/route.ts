@@ -2,6 +2,7 @@ import { timingSafeEqual } from "crypto";
 import { NextResponse } from "next/server";
 import { createServiceRoleClient } from "@/lib/supabase/admin";
 import { sendEmail } from "@/lib/email/mailer";
+import { escapeEmailHtml, getPortalBaseUrl } from "@/lib/email/templates";
 import { isValidEmailFormat } from "@/lib/auth/policy";
 import { getFinanceDashboardData } from "@/lib/finance/queries";
 import {
@@ -18,15 +19,6 @@ function constantTimeEquals(a: string, b: string): boolean {
   const bufB = Buffer.from(b);
   if (bufA.length !== bufB.length) return false;
   return timingSafeEqual(bufA, bufB);
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
 }
 
 function formatDateEt(iso: string | null): string {
@@ -114,8 +106,9 @@ function buildTreasurerDigestEmail(params: {
     }
   }
 
+  const financeUrl = `${getPortalBaseUrl()}/admin/finance`;
   textLines.push("");
-  textLines.push("Review and approve in the Admin Console: /admin/finance");
+  textLines.push(`Review and approve in the Admin Console: ${financeUrl}`);
 
   const reimbHtml =
     pendingReimbursements.length === 0
@@ -125,18 +118,18 @@ function buildTreasurerDigestEmail(params: {
             (r) => `
           <div style="border:1px solid #CBD5E1;padding:12px 14px;margin-bottom:10px;background:#FFFFFF;">
             <div style="font-size:14px;font-weight:700;color:#0F172A;">
-              ${escapeHtml(r.title)} — <span style="color:#002855;">${escapeHtml(formatCents(r.amount_cents))}</span>
+              ${escapeEmailHtml(r.title)} — <span style="color:#002855;">${escapeEmailHtml(formatCents(r.amount_cents))}</span>
             </div>
             <div style="font-size:12px;color:#475569;margin-top:4px;">
-              ${escapeHtml(r.category)} · ${escapeHtml(
+              ${escapeEmailHtml(r.category)} · ${escapeEmailHtml(
                 r.requester_name || r.requester_email || "HKN Member"
-              )} · ${escapeHtml(PAYMENT_METHOD_LABELS[r.payment_method])}${
-                r.payment_handle ? ` (${escapeHtml(r.payment_handle)})` : ""
-              } · Purchased ${escapeHtml(r.purchase_date)}
+              )} · ${escapeEmailHtml(PAYMENT_METHOD_LABELS[r.payment_method])}${
+                r.payment_handle ? ` (${escapeEmailHtml(r.payment_handle)})` : ""
+              } · Purchased ${escapeEmailHtml(r.purchase_date)}
             </div>
             ${
               r.event_title
-                ? `<div style="font-size:12px;color:#334155;margin-top:3px;">Event: ${escapeHtml(
+                ? `<div style="font-size:12px;color:#334155;margin-top:3px;">Event: ${escapeEmailHtml(
                     r.event_title
                   )}</div>`
                 : ""
@@ -152,11 +145,11 @@ function buildTreasurerDigestEmail(params: {
           .map(
             (e) => `
           <div style="border:1px solid #CBD5E1;padding:10px 14px;margin-bottom:8px;background:#FFFFFF;font-size:13px;">
-            <strong>${escapeHtml(e.title)}</strong>
-            <span style="color:#475569;"> · Ended ${escapeHtml(formatDateEt(e.latest_end_time))}</span><br/>
-            Expected Revenue: ${escapeHtml(
+            <strong>${escapeEmailHtml(e.title)}</strong>
+            <span style="color:#475569;"> · Ended ${escapeEmailHtml(formatDateEt(e.latest_end_time))}</span><br/>
+            Expected Revenue: ${escapeEmailHtml(
               formatCents(e.expected_revenue_cents)
-            )} &nbsp;|&nbsp; Expected Cost: ${escapeHtml(
+            )} &nbsp;|&nbsp; Expected Cost: ${escapeEmailHtml(
               formatCents(e.expected_cost_cents)
             )}
           </div>`
@@ -170,7 +163,7 @@ function buildTreasurerDigestEmail(params: {
           IEEE-Eta Kappa Nu · Beta Epsilon Treasury
         </div>
         <h1 style="margin:6px 0 0;font-size:20px;font-weight:600;">
-          Weekly Finance Digest (${escapeHtml(semesterName)})
+          Weekly Finance Digest (${escapeEmailHtml(semesterName)})
         </h1>
       </div>
       <div style="padding:18px 20px;background:#F8FAFC;">
@@ -178,16 +171,16 @@ function buildTreasurerDigestEmail(params: {
           <tr>
             <td style="padding:10px 12px;border-right:1px solid #E2E8F0;">
               <div style="font-size:11px;text-transform:uppercase;color:#475569;">Confirmed Revenue</div>
-              <div style="font-size:18px;font-weight:700;color:#002855;">${escapeHtml(
+              <div style="font-size:18px;font-weight:700;color:#002855;">${escapeEmailHtml(
                 formatCents(confirmedRevenueCents)
               )}</div>
-              <div style="font-size:11px;color:#64748B;">incl. dB Cafe ${escapeHtml(
+              <div style="font-size:11px;color:#64748B;">incl. dB Cafe ${escapeEmailHtml(
                 formatCents(dbCafeRevenueCents)
               )}</div>
             </td>
             <td style="padding:10px 12px;border-right:1px solid #E2E8F0;">
               <div style="font-size:11px;text-transform:uppercase;color:#475569;">Confirmed Costs</div>
-              <div style="font-size:18px;font-weight:700;color:#BA0C2F;">${escapeHtml(
+              <div style="font-size:18px;font-weight:700;color:#BA0C2F;">${escapeEmailHtml(
                 formatCents(confirmedExpenseCents)
               )}</div>
             </td>
@@ -195,13 +188,13 @@ function buildTreasurerDigestEmail(params: {
               <div style="font-size:11px;text-transform:uppercase;color:#475569;">Net P&amp;L</div>
               <div style="font-size:18px;font-weight:700;color:${
                 netCents >= 0 ? "#00629B" : "#BA0C2F"
-              };">${escapeHtml(formatCents(netCents))}</div>
+              };">${escapeEmailHtml(formatCents(netCents))}</div>
             </td>
           </tr>
         </table>
 
         <h2 style="font-size:15px;margin:0 0 10px;color:#002855;">
-          Pending Reimbursements (${pendingReimbursements.length} · ${escapeHtml(
+          Pending Reimbursements (${pendingReimbursements.length} · ${escapeEmailHtml(
             formatCents(pendingTotalCents)
           )})
         </h2>
@@ -211,6 +204,14 @@ function buildTreasurerDigestEmail(params: {
           Past Events Awaiting Financial Confirmation (${unconfirmedPastEvents.length})
         </h2>
         ${eventsHtml}
+
+        <div style="margin:24px 0 4px 0;">
+          <a href="${escapeEmailHtml(
+            financeUrl
+          )}" style="display:inline-block;background-color:#002855;color:#FFFFFF;text-decoration:none;font-family:Arial,sans-serif;font-size:13px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;padding:12px 22px;border-bottom:3px solid #FFC72C;">
+            Open Admin Finance Console
+          </a>
+        </div>
       </div>
     </div>
   `;
@@ -245,7 +246,16 @@ export async function GET(request: Request) {
     );
   }
 
-  const dashboard = await getFinanceDashboardData();
+  let dashboard;
+  try {
+    dashboard = await getFinanceDashboardData();
+  } catch (err) {
+    console.error("[treasurer-digest] failed to load finance dashboard:", err);
+    return NextResponse.json(
+      { ok: false, error: "Failed to load finance dashboard data" },
+      { status: 500 }
+    );
+  }
   const nowMs = Date.now();
 
   const pendingReimbursements = dashboard.reimbursements.filter(

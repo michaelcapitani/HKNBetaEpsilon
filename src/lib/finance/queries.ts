@@ -50,7 +50,10 @@ export async function getDbCafeFinanceRollup(
   }
 
   const { data, error } = await query;
-  if (error || !data) return EMPTY_DB_CAFE_ROLLUP;
+  if (error) {
+    throw new Error(`Failed to query db_cafe_transactions: ${error.message}`);
+  }
+  if (!data) return EMPTY_DB_CAFE_ROLLUP;
 
   let netRevenueCents = 0;
   let cashRevenueCents = 0;
@@ -81,13 +84,22 @@ export async function getDbCafeFinanceRollup(
  * Generates short-lived signed URLs for private reimbursement receipts.
  */
 async function attachReceiptSignedUrls(
-  rows: ReimbursementRequestRow[]
+  rows: ReimbursementRequestRow[],
+  ownerProfileId?: string
 ): Promise<ReimbursementRequestRow[]> {
+  const allowedPrefix = ownerProfileId ? `receipts/${ownerProfileId}/` : null;
+  const isAllowedPath = (p: string): boolean => {
+    const trimmed = p.trim();
+    if (!trimmed) return false;
+    if (allowedPrefix && !trimmed.startsWith(allowedPrefix)) return false;
+    return true;
+  };
+
   const paths = Array.from(
     new Set(
       rows
         .map((r) => r.receipt_path)
-        .filter((p): p is string => Boolean(p && p.trim()))
+        .filter((p): p is string => Boolean(p && isAllowedPath(p)))
     )
   );
   if (paths.length === 0) return rows;
@@ -95,9 +107,17 @@ async function attachReceiptSignedUrls(
   const client = await getFinanceClient();
   if (!client) return rows;
 
-  const { data } = await client.storage
+  const { data, error } = await client.storage
     .from(REIMBURSEMENT_RECEIPTS_BUCKET)
     .createSignedUrls(paths, 60 * 60);
+
+  if (error) {
+    console.error(
+      "[finance] createSignedUrls failed for reimbursement receipts:",
+      error.message
+    );
+    return rows;
+  }
 
   if (!data) return rows;
   const urlByPath = new Map<string, string>();
@@ -109,9 +129,10 @@ async function attachReceiptSignedUrls(
 
   return rows.map((r) => ({
     ...r,
-    receipt_signed_url: r.receipt_path
-      ? (urlByPath.get(r.receipt_path) ?? null)
-      : null,
+    receipt_signed_url:
+      r.receipt_path && isAllowedPath(r.receipt_path)
+        ? (urlByPath.get(r.receipt_path) ?? null)
+        : null,
   }));
 }
 
@@ -135,10 +156,14 @@ export async function getFinanceDashboardData(
     };
   }
 
-  const { data: semRows } = await client
+  const { data: semRows, error: semError } = await client
     .from("semesters")
     .select("id, name, slug, starts_on, ends_on, is_active")
     .order("starts_on", { ascending: false, nullsFirst: false });
+
+  if (semError) {
+    throw new Error(`Failed to load semesters: ${semError.message}`);
+  }
 
   const semesters = (semRows ?? []) as FinanceSemester[];
   const activeSemester =
@@ -159,7 +184,7 @@ export async function getFinanceDashboardData(
             )
             .eq("semester_id", activeId)
             .order("category", { ascending: true })
-        : Promise.resolve({ data: [] }),
+        : Promise.resolve({ data: [], error: null }),
       activeId
         ? client
             .from("finance_transactions")
@@ -206,6 +231,19 @@ export async function getFinanceDashboardData(
             .limit(100),
       getDbCafeFinanceRollup(activeSemester),
     ]);
+
+  if (budgetsRes.error) {
+    throw new Error(`Failed to load finance_budgets: ${budgetsRes.error.message}`);
+  }
+  if (txRes.error) {
+    throw new Error(`Failed to load finance_transactions: ${txRes.error.message}`);
+  }
+  if (reimbRes.error) {
+    throw new Error(`Failed to load reimbursement_requests: ${reimbRes.error.message}`);
+  }
+  if (eventsRes.error) {
+    throw new Error(`Failed to load finance events: ${eventsRes.error.message}`);
+  }
 
   const budgets = (budgetsRes.data ?? []) as FinanceBudgetRow[];
 
@@ -310,10 +348,14 @@ export async function getMemberReimbursementsData(profileId: string): Promise<{
     return { activeSemester: null, reimbursements: [], events: [] };
   }
 
-  const { data: semRows } = await client
+  const { data: semRows, error: semError } = await client
     .from("semesters")
     .select("id, name, slug, starts_on, ends_on, is_active")
     .order("starts_on", { ascending: false, nullsFirst: false });
+
+  if (semError) {
+    throw new Error(`Failed to load semesters: ${semError.message}`);
+  }
 
   const semesters = (semRows ?? []) as FinanceSemester[];
   const activeSemester =
@@ -344,6 +386,13 @@ export async function getMemberReimbursementsData(profileId: string): Promise<{
           .limit(60),
   ]);
 
+  if (reimbRes.error) {
+    throw new Error(`Failed to load reimbursement_requests: ${reimbRes.error.message}`);
+  }
+  if (eventsRes.error) {
+    throw new Error(`Failed to load finance events: ${eventsRes.error.message}`);
+  }
+
   const rawReimbursements: ReimbursementRequestRow[] = (reimbRes.data ?? []).map(
     (row: Record<string, unknown>) => {
       const evt = Array.isArray(row.event) ? row.event[0] : row.event;
@@ -357,7 +406,7 @@ export async function getMemberReimbursementsData(profileId: string): Promise<{
     }
   );
 
-  const reimbursements = await attachReceiptSignedUrls(rawReimbursements);
+  const reimbursements = await attachReceiptSignedUrls(rawReimbursements, profileId);
 
   const events: EventFinanceRow[] = (eventsRes.data ?? []).map(
     (row: Record<string, unknown>) => {

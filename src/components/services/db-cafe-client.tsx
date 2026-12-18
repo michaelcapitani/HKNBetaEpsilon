@@ -335,7 +335,7 @@ export function DbCafeClient({
                                 className="font-tech text-[11px]"
                                 style={{ color: "var(--text-muted)" }}
                               >
-                                {formatPriceCents(hknPrice)} HKN
+                                {formatPriceCents(hknPrice)} IEEE-HKN
                               </div>
                             )}
                           </div>

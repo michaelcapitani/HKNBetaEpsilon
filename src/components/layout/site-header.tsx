@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { ChapterLockup } from "@/components/ui/chapter-lockup";
 import { ThemeToggle } from "./theme-toggle";
+import { NotificationBell } from "./notification-bell";
 import { useShortcutOverlay } from "./keyboard-shortcuts";
 import { useAuthProfile } from "@/components/providers/auth-profile-provider";
 import type { UserProfile } from "@/lib/auth/policy";
@@ -146,6 +147,54 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
         const trigger = menuTriggerRefs.current[openMenu];
         setOpenMenu(null);
         trigger?.focus();
+        return;
+      }
+
+      if (
+        event.key === "ArrowDown" ||
+        event.key === "ArrowUp" ||
+        event.key === "Home" ||
+        event.key === "End"
+      ) {
+        const trigger = menuTriggerRefs.current[openMenu];
+        const container = trigger?.parentElement;
+        const menuEl = container?.querySelector<HTMLElement>('[role="menu"]');
+        if (!menuEl) return;
+
+        const items = Array.from(
+          menuEl.querySelectorAll<HTMLElement>('[role="menuitem"]')
+        ).filter((el) => el.offsetParent !== null);
+        if (items.length === 0) return;
+
+        const target = event.target as HTMLElement | null;
+        if (
+          target &&
+          (target.tagName === "INPUT" ||
+            target.tagName === "SELECT" ||
+            target.tagName === "TEXTAREA")
+        ) {
+          return;
+        }
+
+        event.preventDefault();
+        const currentIndex = items.indexOf(
+          document.activeElement as HTMLElement
+        );
+
+        let nextIndex = 0;
+        if (event.key === "Home") {
+          nextIndex = 0;
+        } else if (event.key === "End") {
+          nextIndex = items.length - 1;
+        } else if (event.key === "ArrowDown") {
+          nextIndex =
+            currentIndex === -1 ? 0 : (currentIndex + 1) % items.length;
+        } else if (event.key === "ArrowUp") {
+          nextIndex =
+            currentIndex <= 0 ? items.length - 1 : currentIndex - 1;
+        }
+
+        items[nextIndex]?.focus();
       }
     };
 
@@ -415,10 +464,12 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
             }}
           >
             <Search className="h-3.5 w-3.5" aria-hidden={true} />
-            <kbd className="font-tech text-[11px] font-semibold">⌘K</kbd>
+            <kbd className="font-tech text-xs font-semibold">⌘K</kbd>
           </button>
 
           <ThemeToggle compact={true} />
+
+          {profile && <NotificationBell />}
 
           {profile ? (
             <div className="relative">
@@ -465,13 +516,13 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
                       {profile.full_name || profile.uniqname || profile.email}
                     </div>
                     <div
-                      className="truncate font-tech text-[11px]"
+                      className="truncate font-tech text-xs"
                       style={{ color: "var(--text-muted)" }}
                     >
                       {profile.email}
                     </div>
                     <div
-                      className="mt-1 inline-block font-tech text-[10px] font-bold uppercase tracking-widest"
+                      className="mt-1 inline-block font-tech text-xs font-bold uppercase tracking-widest"
                       style={{ color: "var(--brand-ieee-blue)" }}
                     >
                       {getRoleSummary(profile)}
@@ -530,7 +581,7 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
                         <span>Shortcuts</span>
                       </span>
                       <kbd
-                        className="border px-1.5 py-0.5 font-tech text-[10px]"
+                        className="border px-1.5 py-0.5 font-tech text-xs"
                         style={{
                           borderColor: "var(--border-rule)",
                           color: "var(--text-muted)",
@@ -548,7 +599,7 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
                     >
                       <label
                         htmlFor="header-view-as-select"
-                        className="flex items-center gap-1.5 font-tech text-[10px] font-bold uppercase tracking-wider"
+                        className="flex items-center gap-1.5 font-tech text-xs font-bold uppercase tracking-wider"
                         style={{ color: "var(--text-muted)" }}
                       >
                         <Eye className="h-3.5 w-3.5" aria-hidden={true} />
@@ -622,6 +673,7 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
             <Search className="h-4 w-4" aria-hidden={true} />
           </button>
           <ThemeToggle compact={true} />
+          {profile && <NotificationBell />}
           <button
             ref={mobileToggleRef}
             type="button"
@@ -703,7 +755,7 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
             ].map((section) => (
               <React.Fragment key={section.label}>
                 <div
-                  className="px-4 py-2 font-tech text-[11px] font-bold uppercase tracking-widest sm:px-6"
+                  className="px-4 py-2 font-tech text-xs font-bold uppercase tracking-widest sm:px-6"
                   style={{
                     backgroundColor: "var(--bg-surface)",
                     color: "var(--text-muted)",
@@ -746,7 +798,7 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
             {profile && (
               <>
                 <div
-                  className="px-4 py-2 font-tech text-[11px] font-bold uppercase tracking-widest sm:px-6"
+                  className="px-4 py-2 font-tech text-xs font-bold uppercase tracking-widest sm:px-6"
                   style={{
                     backgroundColor: "var(--bg-surface)",
                     color: "var(--text-muted)",

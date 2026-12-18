@@ -197,6 +197,41 @@ export async function updateOwnProfileAction(
     .slice(0, 24);
   const ieeeMemberNumber = rawIeeeMember || null;
 
+  // Email notification preferences (default all true)
+  const EMAIL_PREF_KEYS = [
+    "reimbursements",
+    "requirements",
+    "events",
+    "elections",
+    "announcements",
+  ] as const;
+  const emailPrefs: Record<(typeof EMAIL_PREF_KEYS)[number], boolean> = {
+    reimbursements: true,
+    requirements: true,
+    events: true,
+    elections: true,
+    announcements: true,
+  };
+  const rawEmailPrefsJson = formData.get("email_prefs");
+  if (typeof rawEmailPrefsJson === "string" && rawEmailPrefsJson.trim()) {
+    try {
+      const parsed = JSON.parse(rawEmailPrefsJson) as Record<string, unknown>;
+      for (const key of EMAIL_PREF_KEYS) {
+        if (typeof parsed[key] === "boolean") {
+          emailPrefs[key] = parsed[key] as boolean;
+        }
+      }
+    } catch {
+      // Keep defaults on malformed payload
+    }
+  } else if (formData.get("email_prefs_present") === "true") {
+    for (const key of EMAIL_PREF_KEYS) {
+      emailPrefs[key] =
+        formData.get(`email_pref_${key}`) === "on" ||
+        formData.get(`email_pref_${key}`) === "true";
+    }
+  }
+
   const updatePayload: Record<string, unknown> = {
     full_name: fullName,
     major,
@@ -217,14 +252,31 @@ export async function updateOwnProfileAction(
     contact_visibility: contactVisibility,
     contact_topics: contactTopics,
     contact_methods: contactMethods,
+    email_prefs: emailPrefs,
     profile_completed: markCompleted,
     electee_level: rawElecteeLevel,
   };
 
-  const { error } = await supabase
+  let { error } = await supabase
     .from("profiles")
     .update(updatePayload)
     .eq("id", profile.id);
+
+  // Gracefully retry without email_prefs if migration hasn't been applied yet
+  if (
+    error &&
+    (error.code === "42703" ||
+      error.code === "PGRST204" ||
+      error.message.toLowerCase().includes("email_prefs"))
+  ) {
+    const fallbackPayload = { ...updatePayload };
+    delete fallbackPayload.email_prefs;
+    const retry = await supabase
+      .from("profiles")
+      .update(fallbackPayload)
+      .eq("id", profile.id);
+    error = retry.error;
+  }
 
   if (error) {
     return { ok: false, message: `Could not save profile: ${error.message}` };

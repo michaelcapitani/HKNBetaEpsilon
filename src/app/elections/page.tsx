@@ -62,15 +62,17 @@ export default async function ElectionsPage({
   const pastPollItems: PollViewItem[] = [];
 
   if (supabase) {
-    // Load visible polls for any authenticated user (RLS scopes all_umich vs HKN-only)
-    const { data: pollRows } = await supabase
-      .from("polls")
-      .select("*")
-      .neq("status", "draft")
-      .order("created_at", { ascending: false });
+    // Load polls and officer elections in parallel (RLS scopes visibility)
+    const loadPolls = async () => {
+      const { data: pollRows } = await supabase
+        .from("polls")
+        .select("*")
+        .neq("status", "draft")
+        .order("created_at", { ascending: false });
 
-    const polls = (pollRows ?? []) as PollRow[];
-    if (polls.length > 0) {
+      const polls = (pollRows ?? []) as PollRow[];
+      if (polls.length === 0) return;
+
       const pollIds = polls.map((p) => p.id);
       const [{ data: optRows }, { data: receiptRows }] = await Promise.all([
         supabase
@@ -125,93 +127,145 @@ export default async function ElectionsPage({
           }
         })
       );
-    }
+    };
 
-    // Load officer elections for HKN members
-    if (memberIsHkn) {
+    const loadElections = async (): Promise<{
+      allElections: ElectionRow[];
+      selectedElection: ElectionRow | null;
+      positions: ElectionPositionRow[];
+      nominations: ElectionNominationRow[];
+      nomineeOptions: Array<{ id: string; full_name: string }>;
+      votedPositionIds: string[];
+      tallies: Record<string, TallySummary>;
+    }> => {
+      if (!memberIsHkn) {
+        return {
+          allElections: [],
+          selectedElection: null,
+          positions: [],
+          nominations: [],
+          nomineeOptions: [],
+          votedPositionIds: [],
+          tallies: {},
+        };
+      }
       const { data: elections } = await supabase
         .from("elections")
         .select("*")
         .neq("status", "draft")
         .order("created_at", { ascending: false });
 
-      allElections = (elections ?? []) as ElectionRow[];
+      const loadedElections = (elections ?? []) as ElectionRow[];
 
-      const openElections = allElections.filter((e) => e.status !== "closed");
-      selectedElection =
-        allElections.find((e) => e.id === requestedElectionId) ??
-        openElections[0] ??
-        allElections[0] ??
+      const openElectionsList = loadedElections.filter(
+        (e) => e.status !== "closed"
+      );
+      const chosen =
+        loadedElections.find((e) => e.id === requestedElectionId) ??
+        openElectionsList[0] ??
+        loadedElections[0] ??
         null;
 
-      if (selectedElection) {
-        const [{ data: posRows }, { data: nomRows }, { data: dirRows }] =
-          await Promise.all([
-            supabase
-              .from("election_positions")
-              .select("*")
-              .eq("election_id", selectedElection.id)
-              .order("sort_order", { ascending: true }),
-            supabase
-              .from("election_nominations")
-              .select(
-                "id, election_id, position_id, nominee_profile_id, nominated_by_profile_id, status, statement, notified_at, responded_at"
-              )
-              .eq("election_id", selectedElection.id),
-            supabase.rpc("get_directory_members"),
-          ]);
-
-        positions = (posRows ?? []) as ElectionPositionRow[];
-        nomineeOptions = (
-          (dirRows ?? []) as Array<{ id: string; full_name: string }>
-        ).map((m) => ({ id: m.id, full_name: m.full_name }));
-
-        const dirNameMap = new Map(
-          nomineeOptions.map((m) => [m.id, m.full_name])
-        );
-        nominations = (
-          (nomRows ?? []) as Omit<ElectionNominationRow, "nominee">[]
-        ).map((n) => ({
-          ...n,
-          nominee: {
-            id: n.nominee_profile_id,
-            full_name: dirNameMap.get(n.nominee_profile_id) ?? "HKN Member",
-            email: "",
-            uniqname: null,
-          },
-        }));
-
-        if (positions.length > 0) {
-          const closedPositions = positions.filter(
-            (p) => p.voting_status === "closed"
-          );
-          const [{ data: receipts }] = await Promise.all([
-            supabase
-              .from("election_voter_receipts")
-              .select("position_id")
-              .eq("voter_profile_id", profile.id)
-              .in(
-                "position_id",
-                positions.map((p) => p.id)
-              ),
-            ...closedPositions.map(async (p) => {
-              const { data: tallyRows } = await supabase.rpc(
-                "get_position_tally",
-                {
-                  p_position_id: p.id,
-                }
-              );
-              closedTallies[p.id] = summarizePositionTally(
-                (tallyRows ?? []) as RawTallyRow[]
-              );
-            }),
-          ]);
-          votedPositionIds = (receipts ?? []).map(
-            (r) => r.position_id as string
-          );
-        }
+      if (!chosen) {
+        return {
+          allElections: loadedElections,
+          selectedElection: null,
+          positions: [],
+          nominations: [],
+          nomineeOptions: [],
+          votedPositionIds: [],
+          tallies: {},
+        };
       }
-    }
+
+      const [{ data: posRows }, { data: nomRows }, { data: dirRows }] =
+        await Promise.all([
+          supabase
+            .from("election_positions")
+            .select("*")
+            .eq("election_id", chosen.id)
+            .order("sort_order", { ascending: true }),
+          supabase
+            .from("election_nominations")
+            .select(
+              "id, election_id, position_id, nominee_profile_id, nominated_by_profile_id, status, statement, notified_at, responded_at"
+            )
+            .eq("election_id", chosen.id),
+          supabase.rpc("get_directory_members"),
+        ]);
+
+      const loadedPositions = (posRows ?? []) as ElectionPositionRow[];
+      const loadedNomineeOptions = (
+        (dirRows ?? []) as Array<{ id: string; full_name: string }>
+      ).map((m) => ({ id: m.id, full_name: m.full_name }));
+
+      const dirNameMap = new Map(
+        loadedNomineeOptions.map((m) => [m.id, m.full_name])
+      );
+      const loadedNominations = (
+        (nomRows ?? []) as Omit<ElectionNominationRow, "nominee">[]
+      ).map((n) => ({
+        ...n,
+        nominee: {
+          id: n.nominee_profile_id,
+          full_name: dirNameMap.get(n.nominee_profile_id) ?? "IEEE-HKN Member",
+          email: "",
+          uniqname: null,
+        },
+      }));
+
+      let loadedVotedIds: string[] = [];
+      const loadedTallies: Record<string, TallySummary> = {};
+
+      if (loadedPositions.length > 0) {
+        const closedPositions = loadedPositions.filter(
+          (p) => p.voting_status === "closed"
+        );
+        const [{ data: receipts }] = await Promise.all([
+          supabase
+            .from("election_voter_receipts")
+            .select("position_id")
+            .eq("voter_profile_id", profile.id)
+            .in(
+              "position_id",
+              loadedPositions.map((p) => p.id)
+            ),
+          ...closedPositions.map(async (p) => {
+            const { data: tallyRows } = await supabase.rpc(
+              "get_position_tally",
+              {
+                p_position_id: p.id,
+              }
+            );
+            loadedTallies[p.id] = summarizePositionTally(
+              (tallyRows ?? []) as RawTallyRow[]
+            );
+          }),
+        ]);
+        loadedVotedIds = (receipts ?? []).map(
+          (r) => r.position_id as string
+        );
+      }
+
+      return {
+        allElections: loadedElections,
+        selectedElection: chosen,
+        positions: loadedPositions,
+        nominations: loadedNominations,
+        nomineeOptions: loadedNomineeOptions,
+        votedPositionIds: loadedVotedIds,
+        tallies: loadedTallies,
+      };
+    };
+
+    const [, electionResult] = await Promise.all([loadPolls(), loadElections()]);
+    allElections = electionResult.allElections;
+    selectedElection = electionResult.selectedElection;
+    positions = electionResult.positions;
+    nominations = electionResult.nominations;
+    nomineeOptions = electionResult.nomineeOptions;
+    votedPositionIds = electionResult.votedPositionIds;
+    Object.assign(closedTallies, electionResult.tallies);
   }
 
   const openElections = allElections.filter((e) => e.status !== "closed");
@@ -220,7 +274,7 @@ export default async function ElectionsPage({
   if (!memberIsHkn && openPollItems.length === 0 && pastPollItems.length === 0) {
     return (
       <HairlineSection
-        eyebrow="HKN Members Only"
+        eyebrow="IEEE-HKN Members Only"
         eyebrowTone="blue"
         title="Chapter Voting & Elections"
       >

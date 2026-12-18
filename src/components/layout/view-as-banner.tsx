@@ -52,7 +52,7 @@ export function ViewAsBanner() {
           <span className="font-tech uppercase tracking-wider">
             Viewing as {getViewAsLabel(viewAs)}
           </span>
-          <span className="hidden text-[11px] font-medium opacity-80 sm:inline">
+          <span className="hidden text-xs font-medium opacity-80 sm:inline">
             · UI &amp; permission preview (database RLS unchanged)
           </span>
           {error && (

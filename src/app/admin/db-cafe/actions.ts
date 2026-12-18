@@ -14,14 +14,15 @@ async function assertContentEditor() {
   if (!profile || (!canEditSiteContent(profile) && !canManageDbCafe(profile))) {
     return {
       supabase: null,
+      profile: null,
       error: "Admin, Officer, Content Editor, or dB Cafe Manager permission required.",
     };
   }
   const supabase = await createServerSupabaseClient();
   if (!supabase) {
-    return { supabase: null, error: "Supabase is not configured." };
+    return { supabase: null, profile: null, error: "Supabase is not configured." };
   }
-  return { supabase, error: null };
+  return { supabase, profile, error: null };
 }
 
 function revalidateCafe() {
@@ -186,4 +187,114 @@ export async function deleteDbCafeMenuItemAction(
 
   revalidateCafe();
   return { ok: true, message: "Menu item deleted." };
+}
+
+export async function updateDbCafeRestockSettingsAction(input: {
+  itemId: string;
+  parLevel: number;
+  unitCostCents: number | null;
+}): Promise<DbCafeActionResult> {
+  const check = await assertContentEditor();
+  if (check.error || !check.supabase) {
+    return { ok: false, message: check.error ?? "Unauthorized." };
+  }
+
+  const itemId = input.itemId.trim();
+  if (!itemId) {
+    return { ok: false, message: "Menu item ID is required." };
+  }
+  if (!Number.isFinite(input.parLevel) || input.parLevel < 0) {
+    return { ok: false, message: "Par level must be a non-negative integer." };
+  }
+  const par_level = Math.round(input.parLevel);
+
+  let unit_cost_cents: number | null = null;
+  if (input.unitCostCents !== null && input.unitCostCents !== undefined) {
+    if (!Number.isFinite(input.unitCostCents) || input.unitCostCents < 0) {
+      return { ok: false, message: "Unit cost must be non-negative." };
+    }
+    unit_cost_cents = Math.round(input.unitCostCents);
+  }
+
+  const { error } = await check.supabase
+    .from("db_cafe_menu_items")
+    .update({
+      par_level,
+      unit_cost_cents,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", itemId);
+
+  if (error) {
+    return {
+      ok: false,
+      message: `Could not update restock settings: ${error.message}`,
+    };
+  }
+
+  revalidateCafe();
+  return { ok: true, message: "Updated par level and unit cost." };
+}
+
+export async function logDbCafeRestockToFinanceAction(input: {
+  description: string;
+  amountCents: number;
+  status: "projected" | "confirmed";
+}): Promise<DbCafeActionResult> {
+  const check = await assertContentEditor();
+  if (check.error || !check.supabase || !check.profile) {
+    return { ok: false, message: check.error ?? "Unauthorized." };
+  }
+
+  const description = input.description.trim();
+  if (!description) {
+    return { ok: false, message: "Restock description is required." };
+  }
+  if (!Number.isFinite(input.amountCents) || input.amountCents <= 0) {
+    return {
+      ok: false,
+      message: "Enter a positive estimated restock cost before logging to Treasury.",
+    };
+  }
+  const status: "projected" | "confirmed" =
+    input.status === "confirmed" ? "confirmed" : "projected";
+
+  const { data: activeSem } = await check.supabase
+    .from("semesters")
+    .select("id")
+    .eq("is_active", true)
+    .order("starts_on", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const now = new Date().toISOString();
+  const occurredOn = now.slice(0, 10);
+
+  const { error } = await check.supabase.from("finance_transactions").insert({
+    semester_id: activeSem?.id ?? null,
+    tx_type: "expense",
+    status,
+    category: "dB Cafe & Inventory",
+    description,
+    amount_cents: Math.round(input.amountCents),
+    occurred_on: occurredOn,
+    source: "db_cafe",
+    created_by: check.profile.id,
+    confirmed_by: status === "confirmed" ? check.profile.id : null,
+    confirmed_at: status === "confirmed" ? now : null,
+  });
+
+  if (error) {
+    return {
+      ok: false,
+      message: `Could not log restock expense: ${error.message}`,
+    };
+  }
+
+  revalidatePath("/admin/finance");
+  revalidatePath("/admin/db-cafe");
+  return {
+    ok: true,
+    message: `Logged ${status} dB Cafe restock expense to Treasury (/admin/finance).`,
+  };
 }

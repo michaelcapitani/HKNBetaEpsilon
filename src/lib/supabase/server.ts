@@ -6,6 +6,8 @@ import { getSupabaseConfig } from "./config";
 import type { UserProfile } from "@/lib/auth/policy";
 import {
   applyViewAsProfile,
+  canUseViewAs,
+  isViewAsRoleAllowedForProfile,
   parseViewAsRole,
   VIEW_AS_COOKIE_NAME,
   type ViewAsRole,
@@ -82,22 +84,27 @@ export const getRealCurrentProfile = cache(
 );
 
 /**
- * Returns the active Admin "View As" preview role, or null if the real user
- * is not an admin or no valid preview cookie is set.
+ * Returns the active "View As" preview role, or null if the real user
+ * is not permitted to use that preview role or no valid preview cookie is set.
  */
 export const getActiveViewAsRole = cache(
   async (): Promise<ViewAsRole | null> => {
     const realProfile = await getRealCurrentProfile();
-    if (!realProfile?.is_admin) return null;
+    if (!realProfile) return null;
 
     const cookieStore = await cookies();
-    return parseViewAsRole(cookieStore.get(VIEW_AS_COOKIE_NAME)?.value);
+    const viewAsRole = parseViewAsRole(cookieStore.get(VIEW_AS_COOKIE_NAME)?.value);
+    if (!viewAsRole || !isViewAsRoleAllowedForProfile(realProfile, viewAsRole)) {
+      return null;
+    }
+
+    return viewAsRole;
   }
 );
 
 export const getCurrentProfile = cache(async (): Promise<UserProfile | null> => {
   const realProfile = await getRealCurrentProfile();
-  if (!realProfile?.is_admin) return realProfile;
+  if (!canUseViewAs(realProfile)) return realProfile;
 
   const viewAs = await getActiveViewAsRole();
   return applyViewAsProfile(realProfile, viewAs);

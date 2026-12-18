@@ -135,9 +135,7 @@ export async function submitReimbursementAction(
       return { ok: false, message: "Session expired. Please sign in again." };
     }
 
-    const storagePath = `receipts/${user.id}/${Date.now()}-${Math.random()
-      .toString(36)
-      .slice(2, 8)}.${ext}`;
+    const storagePath = `receipts/${user.id}/${Date.now()}-${crypto.randomUUID()}.${ext}`;
     const bytes = new Uint8Array(await receiptEntry.arrayBuffer());
 
     const { error: uploadErr } = await supabase.storage
@@ -189,6 +187,80 @@ export async function submitReimbursementAction(
   return {
     ok: true,
     message: `Reimbursement "${title}" submitted for Treasurer review.`,
+  };
+}
+
+export async function withdrawReimbursementAction(
+  requestId: string
+): Promise<ReimbursementActionResult> {
+  const profile = await getCurrentProfile();
+  if (!profile || !isHknMember(profile)) {
+    return {
+      ok: false,
+      message: "IEEE-HKN member sign-in is required to withdraw reimbursements.",
+    };
+  }
+
+  if (!requestId || !UUID_RE.test(requestId)) {
+    return { ok: false, message: "Invalid reimbursement request ID." };
+  }
+
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) {
+    return { ok: false, message: "Database connection is not configured." };
+  }
+
+  const { data: existing, error: fetchErr } = await supabase
+    .from("reimbursement_requests")
+    .select("id, requester_id, status, title")
+    .eq("id", requestId)
+    .maybeSingle<{
+      id: string;
+      requester_id: string;
+      status: string;
+      title: string;
+    }>();
+
+  if (fetchErr || !existing) {
+    return { ok: false, message: "Reimbursement request not found." };
+  }
+
+  if (existing.requester_id !== profile.id) {
+    return {
+      ok: false,
+      message: "You can only withdraw your own reimbursement requests.",
+    };
+  }
+
+  if (existing.status !== "submitted") {
+    return {
+      ok: false,
+      message: "Only submitted requests that have not been reviewed can be withdrawn.",
+    };
+  }
+
+  const { error: updateErr } = await supabase
+    .from("reimbursement_requests")
+    .update({
+      status: "withdrawn",
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", requestId)
+    .eq("requester_id", profile.id)
+    .eq("status", "submitted");
+
+  if (updateErr) {
+    return {
+      ok: false,
+      message: `Could not withdraw reimbursement: ${updateErr.message}`,
+    };
+  }
+
+  revalidatePath("/reimbursements");
+  revalidatePath("/admin/finance");
+  return {
+    ok: true,
+    message: `Withdrew reimbursement request "${existing.title}".`,
   };
 }
 

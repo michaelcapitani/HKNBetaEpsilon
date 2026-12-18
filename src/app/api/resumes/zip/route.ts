@@ -7,6 +7,58 @@ import type { RecruiterResumeEntry } from "@/lib/resumes/types";
 
 export const dynamic = "force-dynamic";
 
+const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
+const RATE_LIMIT_MAX_REQUESTS = 10;
+const RATE_LIMIT_MAX_KEYS = 1000;
+const rateLimitBuckets = new Map<string, number[]>();
+
+function isRecruiterRateLimited(key: string): boolean {
+  const now = Date.now();
+  const cutoff = now - RATE_LIMIT_WINDOW_MS;
+  const recent = (rateLimitBuckets.get(key) ?? []).filter((ts) => ts > cutoff);
+  if (recent.length >= RATE_LIMIT_MAX_REQUESTS) {
+    rateLimitBuckets.set(key, recent);
+    return true;
+  }
+  recent.push(now);
+  rateLimitBuckets.set(key, recent);
+  if (rateLimitBuckets.size > RATE_LIMIT_MAX_KEYS) {
+    for (const [k, list] of rateLimitBuckets.entries()) {
+      const fresh = list.filter((ts) => ts > cutoff);
+      if (fresh.length === 0) rateLimitBuckets.delete(k);
+      else rateLimitBuckets.set(k, fresh);
+      if (rateLimitBuckets.size <= RATE_LIMIT_MAX_KEYS / 2) break;
+    }
+  }
+  return false;
+}
+
+function getClientIp(request: Request): string {
+  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  return forwarded || request.headers.get("x-real-ip")?.trim() || "unknown";
+}
+
+async function logRecruiterZipEvent(
+  adminClient: NonNullable<ReturnType<typeof createServiceRoleClient>>,
+  token: string
+): Promise<void> {
+  try {
+    const { data: linkRow } = await adminClient
+      .from("recruiter_share_links")
+      .select("id")
+      .eq("token", token)
+      .maybeSingle();
+    if (!linkRow?.id) return;
+    await adminClient.from("recruiter_link_events").insert({
+      link_id: linkRow.id,
+      event_type: "download_zip",
+      profile_id: null,
+    });
+  } catch {
+    // Best-effort analytics hook; ignore if migration is not yet applied.
+  }
+}
+
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const token = searchParams.get("token")?.trim();
@@ -23,6 +75,14 @@ export async function GET(request: Request) {
     supabase;
 
   if (token) {
+    const rateKey = `${token}:${getClientIp(request)}`;
+    if (isRecruiterRateLimited(rateKey)) {
+      return NextResponse.json(
+        { error: "Too many download requests. Please wait a few minutes and try again." },
+        { status: 429 }
+      );
+    }
+
     const { data } = await supabase.rpc("get_recruiter_resume_book", {
       p_token: token,
     });
@@ -158,6 +218,10 @@ export async function GET(request: Request) {
       { error: "Could not read resume files from storage." },
       { status: 500 }
     );
+  }
+
+  if (token && storageClient) {
+    await logRecruiterZipEvent(storageClient, token);
   }
 
   const archive = buildZipArchive(zipEntries);

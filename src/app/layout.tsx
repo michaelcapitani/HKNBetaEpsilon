@@ -59,6 +59,7 @@ const ibmPlexSans = localFont({
     },
   ],
   display: "swap",
+  preload: false,
   variable: "--font-ibm-plex-sans",
 });
 
@@ -81,6 +82,7 @@ const ibmPlexMono = localFont({
     },
   ],
   display: "swap",
+  preload: false,
   variable: "--font-ibm-plex-mono",
 });
 
@@ -98,6 +100,7 @@ const sourceSerif4 = localFont({
     },
   ],
   display: "swap",
+  preload: false,
   variable: "--font-source-serif-4",
 });
 
@@ -153,6 +156,13 @@ export const metadata: Metadata = {
 
 const organizationJsonLd = buildOrganizationJsonLd(siteUrl);
 
+function safeJsonLd(value: unknown): string {
+  return JSON.stringify(value)
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/&/g, "\\u0026");
+}
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -168,7 +178,7 @@ export default function RootLayout({
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify(organizationJsonLd),
+            __html: safeJsonLd(organizationJsonLd),
           }}
         />
         <ThemeProvider>

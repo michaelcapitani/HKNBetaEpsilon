@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createServiceRoleClient } from "@/lib/supabase/admin";
 import type {
   PublicRecruiterResumeEntry,
   RecruiterResumeEntry,
@@ -94,6 +95,19 @@ export default async function RecruiterResumeBookPage({
         </p>
       </HairlineSection>
     );
+  }
+
+  // Best-effort recruiter share-link view analytics
+  try {
+    const admin = createServiceRoleClient();
+    if (admin && meta.id) {
+      await admin.from("recruiter_link_events").insert({
+        link_id: meta.id,
+        event_type: "view",
+      });
+    }
+  } catch {
+    // Gracefully ignore if recruiter_link_events table is not yet migrated
   }
 
   return (

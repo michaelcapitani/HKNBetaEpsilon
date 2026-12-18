@@ -46,6 +46,37 @@ interface ProfileEditorFormProps {
   nextPath?: string;
 }
 
+const EMAIL_PREF_OPTIONS = [
+  {
+    key: "reimbursements",
+    label: "Reimbursements",
+    description: "Status updates when receipts are approved, paid, or need revision.",
+  },
+  {
+    key: "requirements",
+    label: "Requirement Reviews",
+    description: "Updates on submitted proofs, credits, and electing milestones.",
+  },
+  {
+    key: "events",
+    label: "Event & Waitlist Updates",
+    description: "Shift reminders, schedule changes, and waitlist promotions.",
+  },
+  {
+    key: "elections",
+    label: "Elections & Polls",
+    description: "Notifications when chapter ballots or polls open.",
+  },
+  {
+    key: "announcements",
+    label: "Chapter Announcements",
+    description: "General news and notices from IEEE-HKN Beta Epsilon officers.",
+  },
+] as const;
+
+type EmailPrefKey = (typeof EMAIL_PREF_OPTIONS)[number]["key"];
+type EmailPrefsState = Record<EmailPrefKey, boolean>;
+
 function tierBadgeStyle(code: string): React.CSSProperties {
   const tier = getEecsCourseTier(code);
   if (tier === "mde") {
@@ -181,6 +212,22 @@ export function ProfileEditorForm({
       : ["email"]
   );
 
+  // Email notification preferences (default all true)
+  const initialEmailPrefs = React.useMemo<EmailPrefsState>(() => {
+    const raw = (
+      profile as UserProfile & { email_prefs?: Partial<EmailPrefsState> | null }
+    ).email_prefs;
+    return {
+      reimbursements: raw?.reimbursements !== false,
+      requirements: raw?.requirements !== false,
+      events: raw?.events !== false,
+      elections: raw?.elections !== false,
+      announcements: raw?.announcements !== false,
+    };
+  }, [profile]);
+  const [emailPrefs, setEmailPrefs] =
+    React.useState<EmailPrefsState>(initialEmailPrefs);
+
   const [banner, setBanner] = React.useState<{
     ok: boolean;
     message: string;
@@ -309,6 +356,8 @@ export function ProfileEditorForm({
     for (const method of contactMethods) {
       formData.append("contact_methods", method);
     }
+    formData.set("email_prefs_present", "true");
+    formData.set("email_prefs", JSON.stringify(emailPrefs));
     if (mode === "onboarding") {
       formData.set("complete_onboarding", "true");
     }
@@ -381,6 +430,9 @@ export function ProfileEditorForm({
             <img
               src={avatarUrl}
               alt={profile.full_name || "Profile photo"}
+              width={64}
+              height={64}
+              loading="lazy"
               className="h-full w-full object-cover"
             />
           ) : (
@@ -391,7 +443,7 @@ export function ProfileEditorForm({
           <div className="font-ui text-sm font-bold">Profile Photo</div>
           <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
             JPEG, PNG, or WebP (automatically resized &amp; compressed for fast
-            loading). Shown in the Member Directory, on HKN Advising &amp; Peer
+            loading). Shown in the Member Directory, on IEEE-HKN Advising &amp; Peer
             Tutoring cards, and automatically synced to the Leadership page if
             you serve as an officer or advisor.
           </p>
@@ -691,7 +743,7 @@ export function ProfileEditorForm({
 
               <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
                 Select the UMich EECS courses you have taken. When you sign up
-                for an HKN Advising &amp; Peer Tutoring shift, ALL courses you
+                for an IEEE-HKN Advising &amp; Peer Tutoring shift, ALL courses you
                 list here (including 400/500-level, Special Topics, and
                 Non-EECS courses), plus your bio, interests, degree/major,
                 grad term, and advising topics, are shown on your public{" "}
@@ -1143,6 +1195,64 @@ export function ProfileEditorForm({
               </div>
               )}
             </div>
+        </div>
+
+        {/* Email Notification Preferences */}
+        <div
+          id="notifications"
+          className="scroll-mt-24 border-l-4 p-5 space-y-4"
+          style={{
+            backgroundColor: "var(--bg-surface)",
+            borderColor: "var(--brand-ieee-blue)",
+          }}
+        >
+          <div className="space-y-1">
+            <h2 className="font-ui text-sm font-bold">
+              Email Notification Preferences
+            </h2>
+            <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
+              Choose which chapter updates you receive by email. In-app
+              notifications remain available from the bell menu in the header.
+            </p>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {EMAIL_PREF_OPTIONS.map((opt) => (
+              <label
+                key={opt.key}
+                className="flex min-h-[44px] cursor-pointer items-start gap-2.5 border p-3 text-sm transition-colors hover:bg-[var(--bg-canvas)]"
+                style={{
+                  borderColor: "var(--border-rule)",
+                  backgroundColor: emailPrefs[opt.key]
+                    ? "var(--bg-canvas)"
+                    : "transparent",
+                }}
+              >
+                <input
+                  type="checkbox"
+                  name={`email_pref_${opt.key}`}
+                  checked={emailPrefs[opt.key]}
+                  onChange={() =>
+                    setEmailPrefs((prev) => ({
+                      ...prev,
+                      [opt.key]: !prev[opt.key],
+                    }))
+                  }
+                  className="mt-0.5 h-4 w-4 shrink-0"
+                />
+                <span className="space-y-0.5">
+                  <span className="block font-ui text-xs font-semibold">
+                    {opt.label}
+                  </span>
+                  <span
+                    className="block text-xs"
+                    style={{ color: "var(--text-muted)" }}
+                  >
+                    {opt.description}
+                  </span>
+                </span>
+              </label>
+            ))}
+          </div>
         </div>
 
         <div className="flex items-center justify-end gap-3">

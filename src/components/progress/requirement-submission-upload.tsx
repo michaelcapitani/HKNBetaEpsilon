@@ -125,7 +125,7 @@ export function RequirementSubmissionUpload({
               href={`/api/requirements/submission?id=${encodeURIComponent(submission.id)}`}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex min-h-[40px] items-center gap-1.5 border px-3 font-tech text-[11px] font-bold uppercase tracking-wider hover:opacity-80"
+              className="inline-flex min-h-[44px] items-center gap-1.5 border px-3 font-tech text-xs font-bold uppercase tracking-wider hover:opacity-80"
               style={{
                 borderColor: "var(--brand-ieee-blue)",
                 color: "var(--brand-ieee-blue)",
@@ -147,7 +147,7 @@ export function RequirementSubmissionUpload({
           />
           <label
             htmlFor={`pdf-upload-${categoryId}`}
-            className={`inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 px-3 font-ui text-[11px] font-bold uppercase tracking-wider text-white ${
+            className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 px-3 font-ui text-xs font-bold uppercase tracking-wider text-white ${
               isPending ? "opacity-50 pointer-events-none" : "hover:opacity-90"
             }`}
             style={{
@@ -171,7 +171,7 @@ export function RequirementSubmissionUpload({
               disabled={isPending}
               onClick={handleDelete}
               aria-label={`Remove uploaded PDF for ${categoryName}`}
-              className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center border disabled:opacity-50"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border disabled:opacity-50"
               style={{
                 borderColor: "var(--brand-scarlet)",
                 color: "var(--brand-scarlet)",

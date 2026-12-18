@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Award, ExternalLink, GraduationCap, Users } from "lucide-react";
@@ -5,14 +6,28 @@ import { HairlineSection } from "@/components/ui/hairline-section";
 import { DisclosureRow } from "@/components/ui/disclosure-row";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { getChapterAwards, getSiteContentMap } from "@/lib/cms/queries";
+import { createPublicSupabaseClient } from "@/lib/supabase/server";
+import type { ChapterAward } from "@/lib/cms/types";
 
 export const revalidate = 300;
 
-export const metadata = {
+export const metadata: Metadata = {
   title: "Awards & Traditions",
   description:
     "IEEE-HKN Key Chapter & Outstanding Chapter Awards, the annual HKN Professor of the Year Awards (ECE & CSE), and the IEEE-HKN Student-Faculty Mixer at the University of Michigan.",
   alternates: { canonical: "/awards" },
+  openGraph: {
+    title: "Awards & Traditions | IEEE-HKN Beta Epsilon",
+    description:
+      "Key Chapter & Outstanding Chapter Awards, Professor of the Year Awards (ECE & CSE), and the IEEE-HKN Student-Faculty Mixer at UMich.",
+    url: "/awards",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Awards & Traditions | IEEE-HKN Beta Epsilon",
+    description:
+      "National IEEE-HKN chapter honors and annual EECS teaching awards at the University of Michigan.",
+  },
 };
 
 const KEY_CHAPTER_YEARS = [
@@ -37,126 +52,385 @@ const OUTSTANDING_CHAPTER_YEARS = [
   "2023–2024",
 ];
 
-interface ProfAwardYear {
-  year: string;
-  eceName: string;
-  eceUrl: string;
-  cseName: string;
-  cseUrl: string;
+interface ProfAwardEntry {
+  id: string;
+  academic_year: string;
+  professor_name: string;
+  department: string | null;
+  citation: string | null;
+  story_url: string | null;
+  sort_order: number;
 }
 
-const PROFESSOR_OF_THE_YEAR_ARCHIVE: readonly ProfAwardYear[] = [
+interface ProfAwardYear {
+  year: string;
+  ece?: ProfAwardEntry;
+  cse?: ProfAwardEntry;
+  others: ProfAwardEntry[];
+}
+
+interface ChapterAwardWithStory extends ChapterAward {
+  story_url?: string | null;
+}
+
+function groupProfessorAwardsByYear(entries: ProfAwardEntry[]): ProfAwardYear[] {
+  const map = new Map<string, ProfAwardYear>();
+  for (const entry of entries) {
+    const year = entry.academic_year.trim();
+    if (!map.has(year)) {
+      map.set(year, { year, others: [] });
+    }
+    const bucket = map.get(year)!;
+    const dept = (entry.department ?? "").trim().toUpperCase();
+    if (dept === "ECE" && !bucket.ece) {
+      bucket.ece = entry;
+    } else if (dept === "CSE" && !bucket.cse) {
+      bucket.cse = entry;
+    } else {
+      bucket.others.push(entry);
+    }
+  }
+  return Array.from(map.values()).sort((a, b) =>
+    b.year.localeCompare(a.year, undefined, { numeric: true })
+  );
+}
+
+const FALLBACK_PROF_ARCHIVE_ROWS: readonly ProfAwardEntry[] = [
   {
-    year: "2026",
-    eceName: "David Wentzloff",
-    eceUrl:
+    id: "fallback-2026-ece",
+    academic_year: "2026",
+    professor_name: "David Wentzloff",
+    department: "ECE",
+    citation: null,
+    story_url:
       "https://ece.engin.umich.edu/stories/david-wentzloff-voted-2026-hkn-professor-of-the-year-in-ece",
-    cseName: "Marcus Darden",
-    cseUrl:
+    sort_order: 1,
+  },
+  {
+    id: "fallback-2026-cse",
+    academic_year: "2026",
+    professor_name: "Marcus Darden",
+    department: "CSE",
+    citation: null,
+    story_url:
       "https://cse.engin.umich.edu/stories/marcus-darden-voted-2026-hkn-professor-of-the-year-in-cse",
+    sort_order: 2,
   },
   {
-    year: "2025",
-    eceName: "Leland Pierce",
-    eceUrl:
+    id: "fallback-2025-ece",
+    academic_year: "2025",
+    professor_name: "Leland Pierce",
+    department: "ECE",
+    citation: null,
+    story_url:
       "https://ece.engin.umich.edu/stories/leland-pierce-receives-2025-hkn-professor-of-the-year-award-for-ece",
-    cseName: "Mark Brehob",
-    cseUrl:
+    sort_order: 3,
+  },
+  {
+    id: "fallback-2025-cse",
+    academic_year: "2025",
+    professor_name: "Mark Brehob",
+    department: "CSE",
+    citation: null,
+    story_url:
       "https://cse.engin.umich.edu/stories/mark-brehob-voted-2025-hkn-professor-of-the-year-in-cse",
+    sort_order: 4,
   },
   {
-    year: "2024",
-    eceName: "Stéphane Lafortune",
-    eceUrl:
+    id: "fallback-2024-ece",
+    academic_year: "2024",
+    professor_name: "Stéphane Lafortune",
+    department: "ECE",
+    citation: null,
+    story_url:
       "https://ece.engin.umich.edu/stories/stephane-lafortune-voted-2024-hkn-professor-of-the-year",
-    cseName: "James Juett",
-    cseUrl:
+    sort_order: 5,
+  },
+  {
+    id: "fallback-2024-cse",
+    academic_year: "2024",
+    professor_name: "James Juett",
+    department: "CSE",
+    citation: null,
+    story_url:
       "https://cse.engin.umich.edu/stories/james-juett-voted-2024-hkn-professor-of-the-year",
+    sort_order: 6,
   },
   {
-    year: "2023",
-    eceName: "Peter Seiler",
-    eceUrl:
+    id: "fallback-2023-ece",
+    academic_year: "2023",
+    professor_name: "Peter Seiler",
+    department: "ECE",
+    citation: null,
+    story_url:
       "https://ece.engin.umich.edu/stories/peter-seiler-voted-2023-hkn-professor-of-the-year",
-    cseName: "Andrew DeOrio",
-    cseUrl:
+    sort_order: 7,
+  },
+  {
+    id: "fallback-2023-cse",
+    academic_year: "2023",
+    professor_name: "Andrew DeOrio",
+    department: "CSE",
+    citation: null,
+    story_url:
       "https://cse.engin.umich.edu/stories/andrew-deorio-voted-2023-hkn-professor-of-the-year-in-cse",
+    sort_order: 8,
   },
   {
-    year: "2022",
-    eceName: "Jeffrey Fessler",
-    eceUrl:
+    id: "fallback-2022-ece",
+    academic_year: "2022",
+    professor_name: "Jeffrey Fessler",
+    department: "ECE",
+    citation: null,
+    story_url:
       "https://ece.engin.umich.edu/stories/jeffrey-fessler-voted-2022-hkn-professor-of-the-year-for-ece",
-    cseName: "David Paoletti",
-    cseUrl:
+    sort_order: 9,
+  },
+  {
+    id: "fallback-2022-cse",
+    academic_year: "2022",
+    professor_name: "David Paoletti",
+    department: "CSE",
+    citation: null,
+    story_url:
       "https://cse.engin.umich.edu/stories/david-paoletti-voted-2022-hkn-professor-of-the-year-in-cse",
+    sort_order: 10,
   },
   {
-    year: "2021",
-    eceName: "Sandeep Pradhan",
-    eceUrl:
+    id: "fallback-2021-ece",
+    academic_year: "2021",
+    professor_name: "Sandeep Pradhan",
+    department: "ECE",
+    citation: null,
+    story_url:
       "https://ece.engin.umich.edu/stories/sandeep-pradhan-named-eces-2021-hkn-professor-of-the-year",
-    cseName: "Jonathan Beaumont",
-    cseUrl:
+    sort_order: 11,
+  },
+  {
+    id: "fallback-2021-cse",
+    academic_year: "2021",
+    professor_name: "Jonathan Beaumont",
+    department: "CSE",
+    citation: null,
+    story_url:
       "https://cse.engin.umich.edu/stories/jonathan-beaumont-named-cses-hkn-professor-of-the-year",
+    sort_order: 12,
   },
   {
-    year: "2020",
-    eceName: "Fred Terry",
-    eceUrl:
+    id: "fallback-2020-ece",
+    academic_year: "2020",
+    professor_name: "Fred Terry",
+    department: "ECE",
+    citation: null,
+    story_url:
       "https://ece.engin.umich.edu/stories/prof-fred-terry-voted-2020-hkn-professor-of-the-year-in-ece",
-    cseName: "Westley Weimer",
-    cseUrl:
+    sort_order: 13,
+  },
+  {
+    id: "fallback-2020-cse",
+    academic_year: "2020",
+    professor_name: "Westley Weimer",
+    department: "CSE",
+    citation: null,
+    story_url:
       "https://cse.engin.umich.edu/stories/westley-weimer-voted-2020-hkn-professor-of-the-year-in-cse",
+    sort_order: 14,
   },
   {
-    year: "2019",
-    eceName: "Stéphane Lafortune",
-    eceUrl:
+    id: "fallback-2019-ece",
+    academic_year: "2019",
+    professor_name: "Stéphane Lafortune",
+    department: "ECE",
+    citation: null,
+    story_url:
       "https://ece.engin.umich.edu/stories/stephane-lafortune-voted-hkn-2019-professor-of-the-year-in-ece",
-    cseName: "Peter Chen",
-    cseUrl:
+    sort_order: 15,
+  },
+  {
+    id: "fallback-2019-cse",
+    academic_year: "2019",
+    professor_name: "Peter Chen",
+    department: "CSE",
+    citation: null,
+    story_url:
       "https://cse.engin.umich.edu/stories/peter-chen-voted-2019-hkn-professor-of-the-year-in-cse",
+    sort_order: 16,
   },
   {
-    year: "2018",
-    eceName: "Fawwaz Ulaby",
-    eceUrl:
+    id: "fallback-2018-ece",
+    academic_year: "2018",
+    professor_name: "Fawwaz Ulaby",
+    department: "ECE",
+    citation: null,
+    story_url:
       "https://ece.engin.umich.edu/stories/fawwaz-ulaby-voted-2018-hkn-ece-professor-of-the-year",
-    cseName: "Andrew DeOrio",
-    cseUrl:
+    sort_order: 17,
+  },
+  {
+    id: "fallback-2018-cse",
+    academic_year: "2018",
+    professor_name: "Andrew DeOrio",
+    department: "CSE",
+    citation: null,
+    story_url:
       "https://cse.engin.umich.edu/stories/andrew-deorio-voted-hkn-professor-of-the-year-for-cse",
+    sort_order: 18,
   },
   {
-    year: "2017",
-    eceName: "Parag Deotare",
-    eceUrl:
+    id: "fallback-2017-ece",
+    academic_year: "2017",
+    professor_name: "Parag Deotare",
+    department: "ECE",
+    citation: null,
+    story_url:
       "https://ece.engin.umich.edu/stories/parag-deotare-voted-hkn-professor-of-the-year-for-ece",
-    cseName: "James Juett",
-    cseUrl:
-      "https://cse.engin.umich.edu/stories/james-juett-voted-hkn-professor-of-the-year-for-cse",
+    sort_order: 19,
   },
   {
-    year: "2016",
-    eceName: "Jeffrey Fessler",
-    eceUrl:
+    id: "fallback-2017-cse",
+    academic_year: "2017",
+    professor_name: "James Juett",
+    department: "CSE",
+    citation: null,
+    story_url:
+      "https://cse.engin.umich.edu/stories/james-juett-voted-hkn-professor-of-the-year-for-cse",
+    sort_order: 20,
+  },
+  {
+    id: "fallback-2016-ece",
+    academic_year: "2016",
+    professor_name: "Jeffrey Fessler",
+    department: "ECE",
+    citation: null,
+    story_url:
       "https://ece.engin.umich.edu/stories/jeff-fessler-voted-hkn-professor-of-the-year-for-ece",
-    cseName: "Marcus Darden",
-    cseUrl:
+    sort_order: 21,
+  },
+  {
+    id: "fallback-2016-cse",
+    academic_year: "2016",
+    professor_name: "Marcus Darden",
+    department: "CSE",
+    citation: null,
+    story_url:
       "https://cse.engin.umich.edu/stories/marcus-darden-voted-hkn-professor-of-the-year-for-cse",
+    sort_order: 22,
   },
 ];
 
+async function getProfessorAwards(): Promise<ProfAwardEntry[]> {
+  try {
+    const supabase = createPublicSupabaseClient();
+    if (!supabase) return [...FALLBACK_PROF_ARCHIVE_ROWS];
+
+    const { data, error } = await supabase
+      .from("professor_of_the_year_awards")
+      .select(
+        "id, academic_year, professor_name, department, citation, story_url, sort_order"
+      )
+      .order("academic_year", { ascending: false })
+      .order("sort_order", { ascending: true });
+
+    if (error || !data || data.length === 0) {
+      return [...FALLBACK_PROF_ARCHIVE_ROWS];
+    }
+    return data as ProfAwardEntry[];
+  } catch {
+    return [...FALLBACK_PROF_ARCHIVE_ROWS];
+  }
+}
+
+async function getChapterAwardsWithStory(): Promise<ChapterAwardWithStory[]> {
+  try {
+    const supabase = createPublicSupabaseClient();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from("chapter_awards")
+        .select(
+          "id, title, award_year, category, description, story_url, sort_order, is_active"
+        )
+        .eq("is_active", true)
+        .order("sort_order", { ascending: true });
+      if (!error && data && data.length > 0) {
+        return data as ChapterAwardWithStory[];
+      }
+    }
+  } catch {
+    // Fall back to shared CMS helper if story_url column is not migrated yet
+  }
+  return getChapterAwards();
+}
+
+function ProfAwardLink({
+  entry,
+  prefix,
+}: {
+  entry?: ProfAwardEntry;
+  prefix?: string;
+}) {
+  if (!entry) {
+    return (
+      <span className="text-xs" style={{ color: "var(--text-muted)" }}>
+        —
+      </span>
+    );
+  }
+  const label = prefix ? `${prefix}: ${entry.professor_name}` : entry.professor_name;
+  return (
+    <div className="space-y-0.5">
+      {entry.story_url ? (
+        <a
+          href={entry.story_url}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex min-h-[44px] items-center gap-1.5 font-ui text-sm font-semibold hover:underline"
+          style={{ color: "var(--brand-ieee-blue)" }}
+        >
+          <GraduationCap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>{label}</span>
+          <ExternalLink className="h-3 w-3 opacity-70" aria-hidden="true" />
+        </a>
+      ) : (
+        <span className="inline-flex min-h-[44px] items-center gap-1.5 font-ui text-sm font-semibold">
+          <GraduationCap
+            className="h-3.5 w-3.5 shrink-0"
+            style={{ color: "var(--brand-ieee-blue)" }}
+            aria-hidden="true"
+          />
+          <span>{label}</span>
+        </span>
+      )}
+      {entry.citation && (
+        <p className="text-xs leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+          {entry.citation}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export default async function AwardsAndTraditionsPage() {
-  const [content, awards] = await Promise.all([
+  const [content, awards, profEntries] = await Promise.all([
     getSiteContentMap(["awards_faculty_mixer", "awards_prof_of_year"]),
-    getChapterAwards(),
+    getChapterAwardsWithStory(),
+    getProfessorAwards(),
   ]);
 
   const mixer = content.awards_faculty_mixer;
   const profIntro = content.awards_prof_of_year;
-  const recentProfRows = PROFESSOR_OF_THE_YEAR_ARCHIVE.slice(0, 3);
-  const earlierProfRows = PROFESSOR_OF_THE_YEAR_ARCHIVE.slice(3);
+  const groupedProfRows = groupProfessorAwardsByYear(profEntries);
+  const recentProfRows = groupedProfRows.slice(0, 3);
+  const earlierProfRows = groupedProfRows.slice(3);
+  const keyAward = awards.find((a) => a.title.toLowerCase().includes("key"));
+  const outstandingAward = awards.find((a) =>
+    a.title.toLowerCase().includes("outstanding")
+  );
+  const earliestYear =
+    earlierProfRows.length > 0
+      ? earlierProfRows[earlierProfRows.length - 1]?.year
+      : undefined;
+  const latestEarlierYear =
+    earlierProfRows.length > 0 ? earlierProfRows[0]?.year : undefined;
 
   return (
     <div>
@@ -254,8 +528,7 @@ export default async function AwardsAndTraditionsPage() {
                 className="text-sm leading-relaxed"
                 style={{ color: "var(--text-secondary)" }}
               >
-                {awards.find((a) => a.title.toLowerCase().includes("key"))
-                  ?.description ||
+                {keyAward?.description ||
                   "Awarded to chapters that maintain strong governance, consistent reporting, regular inductions, and active student engagement."}
               </p>
               <div className="flex flex-wrap gap-1.5 pt-1">
@@ -272,6 +545,20 @@ export default async function AwardsAndTraditionsPage() {
                   </span>
                 ))}
               </div>
+              {keyAward?.story_url && (
+                <div className="flex flex-wrap gap-4 pt-1 text-xs font-tech">
+                  <a
+                    href={keyAward.story_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex min-h-[44px] items-center gap-1 uppercase font-bold hover:underline"
+                    style={{ color: "var(--brand-ieee-blue)" }}
+                  >
+                    <span>Read Story</span>
+                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  </a>
+                </div>
+              )}
             </div>
 
             <div
@@ -302,9 +589,7 @@ export default async function AwardsAndTraditionsPage() {
                 className="text-sm leading-relaxed"
                 style={{ color: "var(--text-secondary)" }}
               >
-                {awards.find((a) =>
-                  a.title.toLowerCase().includes("outstanding")
-                )?.description ||
+                {outstandingAward?.description ||
                   "IEEE-HKN's highest chapter distinction, recognizing Beta Epsilon among the top chapters worldwide for tutoring, community service, and leadership."}
               </p>
               <div className="flex flex-wrap gap-1.5 pt-1">
@@ -322,11 +607,23 @@ export default async function AwardsAndTraditionsPage() {
                 ))}
               </div>
               <div className="flex flex-wrap gap-4 pt-1 text-xs font-tech">
+                {outstandingAward?.story_url && (
+                  <a
+                    href={outstandingAward.story_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex min-h-[44px] items-center gap-1 uppercase font-bold hover:underline"
+                    style={{ color: "var(--brand-ieee-blue)" }}
+                  >
+                    <span>Award Feature</span>
+                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  </a>
+                )}
                 <a
                   href="https://ece.engin.umich.edu/stories/hkn-earns-outstanding-chapter-award"
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 uppercase font-bold hover:underline"
+                  className="inline-flex min-h-[44px] items-center gap-1 uppercase font-bold hover:underline"
                   style={{ color: "var(--brand-ieee-blue)" }}
                 >
                   <span>U-M ECE Feature</span>
@@ -336,7 +633,7 @@ export default async function AwardsAndTraditionsPage() {
                   href="https://cse.engin.umich.edu/stories/outstanding-chapter-award-for-michigans-ieee-hkn-honor-society"
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 uppercase font-bold hover:underline"
+                  className="inline-flex min-h-[44px] items-center gap-1 uppercase font-bold hover:underline"
                   style={{ color: "var(--brand-ieee-blue)" }}
                 >
                   <span>U-M CSE Feature</span>
@@ -361,7 +658,7 @@ export default async function AwardsAndTraditionsPage() {
           </div>
 
           <div className="lg:col-span-8 space-y-5">
-            {/* Mobile Stacked Recent Recipients (2024–2026) */}
+            {/* Mobile Stacked Recent Recipients */}
             <div
               className="divide-y border-t border-b md:hidden"
               style={{ borderColor: "var(--border-rule)" }}
@@ -379,39 +676,27 @@ export default async function AwardsAndTraditionsPage() {
                     <div className="text-xs" style={{ color: "var(--text-muted)" }}>
                       ECE Professor of the Year
                     </div>
-                    <a
-                      href={row.eceUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex min-h-[44px] items-center gap-1.5 font-ui text-sm font-semibold hover:underline"
-                      style={{ color: "var(--brand-ieee-blue)" }}
-                    >
-                      <GraduationCap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span>{row.eceName}</span>
-                      <ExternalLink className="h-3 w-3 opacity-70" aria-hidden="true" />
-                    </a>
+                    <ProfAwardLink entry={row.ece} />
                   </div>
                   <div className="space-y-1">
                     <div className="text-xs" style={{ color: "var(--text-muted)" }}>
                       CSE Professor of the Year
                     </div>
-                    <a
-                      href={row.cseUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex min-h-[44px] items-center gap-1.5 font-ui text-sm font-semibold hover:underline"
-                      style={{ color: "var(--brand-ieee-blue)" }}
-                    >
-                      <GraduationCap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span>{row.cseName}</span>
-                      <ExternalLink className="h-3 w-3 opacity-70" aria-hidden="true" />
-                    </a>
+                    <ProfAwardLink entry={row.cse} />
                   </div>
+                  {row.others.map((other) => (
+                    <div key={other.id} className="space-y-1">
+                      <div className="text-xs" style={{ color: "var(--text-muted)" }}>
+                        {other.department || "EECS"} Professor of the Year
+                      </div>
+                      <ProfAwardLink entry={other} />
+                    </div>
+                  ))}
                 </div>
               ))}
             </div>
 
-            {/* Desktop Tabular Recent Recipients (2024–2026) */}
+            {/* Desktop Tabular Recent Recipients */}
             <div
               className="hidden md:block border"
               style={{ borderColor: "var(--border-rule)" }}
@@ -437,46 +722,22 @@ export default async function AwardsAndTraditionsPage() {
                 >
                   {recentProfRows.map((row) => (
                     <tr key={row.year}>
-                      <td className="px-4 py-3 font-tech font-bold tabular-nums">
+                      <td className="px-4 py-3 font-tech font-bold tabular-nums align-top">
                         {row.year}
                       </td>
-                      <td className="px-4 py-3">
-                        <a
-                          href={row.eceUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex min-h-[44px] items-center gap-1.5 font-ui font-semibold hover:underline"
-                          style={{ color: "var(--brand-ieee-blue)" }}
-                        >
-                          <GraduationCap
-                            className="h-3.5 w-3.5 shrink-0"
-                            aria-hidden="true"
-                          />
-                          <span>{row.eceName}</span>
-                          <ExternalLink
-                            className="h-3 w-3 opacity-70"
-                            aria-hidden="true"
-                          />
-                        </a>
+                      <td className="px-4 py-3 align-top">
+                        <ProfAwardLink entry={row.ece} />
                       </td>
-                      <td className="px-4 py-3">
-                        <a
-                          href={row.cseUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex min-h-[44px] items-center gap-1.5 font-ui font-semibold hover:underline"
-                          style={{ color: "var(--brand-ieee-blue)" }}
-                        >
-                          <GraduationCap
-                            className="h-3.5 w-3.5 shrink-0"
-                            aria-hidden="true"
-                          />
-                          <span>{row.cseName}</span>
-                          <ExternalLink
-                            className="h-3 w-3 opacity-70"
-                            aria-hidden="true"
-                          />
-                        </a>
+                      <td className="px-4 py-3 align-top">
+                        <ProfAwardLink entry={row.cse} />
+                        {row.others.map((other) => (
+                          <div key={other.id} className="mt-1">
+                            <ProfAwardLink
+                              entry={other}
+                              prefix={other.department || undefined}
+                            />
+                          </div>
+                        ))}
                       </td>
                     </tr>
                   ))}
@@ -484,102 +745,83 @@ export default async function AwardsAndTraditionsPage() {
               </table>
             </div>
 
-            {/* Progressive Disclosure: Earlier Recipients (2016–2023) */}
-            <DisclosureRow
-              label="View Earlier Recipients (2016–2023)"
-              badge={`${earlierProfRows.length} years`}
-            >
-              <div className="divide-y md:hidden" style={{ borderColor: "var(--border-rule)" }}>
-                {earlierProfRows.map((row) => (
-                  <div
-                    key={row.year}
-                    className="py-3 first:pt-0 last:pb-0 space-y-1.5"
-                    style={{ borderColor: "var(--border-rule)" }}
-                  >
-                    <div className="font-tech text-xs font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
-                      {row.year}
+            {/* Progressive Disclosure: Earlier Recipients */}
+            {earlierProfRows.length > 0 && (
+              <DisclosureRow
+                label={
+                  earliestYear && latestEarlierYear
+                    ? `View Earlier Recipients (${earliestYear}–${latestEarlierYear})`
+                    : "View Earlier Recipients"
+                }
+                badge={`${earlierProfRows.length} years`}
+              >
+                <div className="divide-y md:hidden" style={{ borderColor: "var(--border-rule)" }}>
+                  {earlierProfRows.map((row) => (
+                    <div
+                      key={row.year}
+                      className="py-3 first:pt-0 last:pb-0 space-y-1.5"
+                      style={{ borderColor: "var(--border-rule)" }}
+                    >
+                      <div className="font-tech text-xs font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
+                        {row.year}
+                      </div>
+                      <div className="flex flex-col gap-1">
+                        {row.ece && <ProfAwardLink entry={row.ece} prefix="ECE" />}
+                        {row.cse && <ProfAwardLink entry={row.cse} prefix="CSE" />}
+                        {row.others.map((other) => (
+                          <ProfAwardLink
+                            key={other.id}
+                            entry={other}
+                            prefix={other.department || "EECS"}
+                          />
+                        ))}
+                      </div>
                     </div>
-                    <div className="flex flex-col gap-1">
-                      <a
-                        href={row.eceUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex min-h-[44px] items-center gap-1.5 font-ui text-sm font-semibold hover:underline"
-                        style={{ color: "var(--brand-ieee-blue)" }}
-                      >
-                        <GraduationCap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        <span>ECE: {row.eceName}</span>
-                        <ExternalLink className="h-3 w-3 opacity-70" aria-hidden="true" />
-                      </a>
-                      <a
-                        href={row.cseUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex min-h-[44px] items-center gap-1.5 font-ui text-sm font-semibold hover:underline"
-                        style={{ color: "var(--brand-ieee-blue)" }}
-                      >
-                        <GraduationCap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        <span>CSE: {row.cseName}</span>
-                        <ExternalLink className="h-3 w-3 opacity-70" aria-hidden="true" />
-                      </a>
-                    </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
 
-              <div className="hidden md:block">
-                <table className="w-full text-left text-sm">
-                  <thead
-                    className="border-b font-tech text-xs uppercase tracking-wider"
-                    style={{
-                      borderColor: "var(--border-rule)",
-                      color: "var(--text-muted)",
-                    }}
-                  >
-                    <tr>
-                      <th className="py-2 pr-4">Year</th>
-                      <th className="py-2 px-4">ECE Professor of the Year</th>
-                      <th className="py-2 pl-4">CSE Professor of the Year</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y" style={{ borderColor: "var(--border-rule)" }}>
-                    {earlierProfRows.map((row) => (
-                      <tr key={row.year}>
-                        <td className="py-2.5 pr-4 font-tech font-bold tabular-nums">
-                          {row.year}
-                        </td>
-                        <td className="py-2.5 px-4">
-                          <a
-                            href={row.eceUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex min-h-[44px] items-center gap-1.5 font-ui font-semibold hover:underline"
-                            style={{ color: "var(--brand-ieee-blue)" }}
-                          >
-                            <GraduationCap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                            <span>{row.eceName}</span>
-                            <ExternalLink className="h-3 w-3 opacity-70" aria-hidden="true" />
-                          </a>
-                        </td>
-                        <td className="py-2.5 pl-4">
-                          <a
-                            href={row.cseUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex min-h-[44px] items-center gap-1.5 font-ui font-semibold hover:underline"
-                            style={{ color: "var(--brand-ieee-blue)" }}
-                          >
-                            <GraduationCap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                            <span>{row.cseName}</span>
-                            <ExternalLink className="h-3 w-3 opacity-70" aria-hidden="true" />
-                          </a>
-                        </td>
+                <div className="hidden md:block">
+                  <table className="w-full text-left text-sm">
+                    <thead
+                      className="border-b font-tech text-xs uppercase tracking-wider"
+                      style={{
+                        borderColor: "var(--border-rule)",
+                        color: "var(--text-muted)",
+                      }}
+                    >
+                      <tr>
+                        <th className="py-2 pr-4">Year</th>
+                        <th className="py-2 px-4">ECE Professor of the Year</th>
+                        <th className="py-2 pl-4">CSE Professor of the Year</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </DisclosureRow>
+                    </thead>
+                    <tbody className="divide-y" style={{ borderColor: "var(--border-rule)" }}>
+                      {earlierProfRows.map((row) => (
+                        <tr key={row.year}>
+                          <td className="py-2.5 pr-4 font-tech font-bold tabular-nums align-top">
+                            {row.year}
+                          </td>
+                          <td className="py-2.5 px-4 align-top">
+                            <ProfAwardLink entry={row.ece} />
+                          </td>
+                          <td className="py-2.5 pl-4 align-top">
+                            <ProfAwardLink entry={row.cse} />
+                            {row.others.map((other) => (
+                              <div key={other.id} className="mt-1">
+                                <ProfAwardLink
+                                  entry={other}
+                                  prefix={other.department || undefined}
+                                />
+                              </div>
+                            ))}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </DisclosureRow>
+            )}
           </div>
         </div>
       </HairlineSection>

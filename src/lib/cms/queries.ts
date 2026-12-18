@@ -27,36 +27,58 @@ import type {
   SponsorEntry,
 } from "./types";
 
+const SITE_CONTENT_COLUMNS =
+  "slug, title, section_group, eyebrow, body_md, updated_at";
+const REQUIREMENT_CATEGORY_COLUMNS =
+  "id, semester_id, track, slug, name, description, unit, target_value, sort_order";
+const LEADERSHIP_COLUMNS =
+  "id, full_name, role_title, role_group, role_description, email, photo_url, semester_id, sort_order, is_active";
+const SPONSOR_COLUMNS =
+  "id, name, tier, logo_url, website_url, description, is_active, sort_order";
+const IMPACT_METRIC_COLUMNS =
+  "id, label, value, detail, sort_order, is_active";
+const CHAPTER_AWARD_COLUMNS =
+  "id, title, award_year, category, description, sort_order, is_active";
+
+const getSiteContentMapCached = cache(
+  async (slugsKey: string): Promise<Record<string, SiteContentEntry>> => {
+    const slugs = slugsKey ? slugsKey.split(",") : undefined;
+    const result: Record<string, SiteContentEntry> = {};
+    const targetSlugs = slugs ?? Object.keys(DEFAULT_SITE_CONTENT);
+    for (const slug of targetSlugs) {
+      if (DEFAULT_SITE_CONTENT[slug]) {
+        result[slug] = DEFAULT_SITE_CONTENT[slug];
+      }
+    }
+
+    try {
+      const supabase = createPublicSupabaseClient();
+      if (!supabase) return result;
+
+      let query = supabase.from("site_content").select(SITE_CONTENT_COLUMNS);
+      if (slugs && slugs.length > 0) {
+        query = query.in("slug", slugs);
+      }
+
+      const { data, error } = await query;
+      if (error || !data) return result;
+
+      for (const row of data as SiteContentEntry[]) {
+        result[row.slug] = row;
+      }
+      return result;
+    } catch {
+      return result;
+    }
+  }
+);
+
 export async function getSiteContentMap(
   slugs?: string[]
 ): Promise<Record<string, SiteContentEntry>> {
-  const result: Record<string, SiteContentEntry> = {};
-  const targetSlugs = slugs ?? Object.keys(DEFAULT_SITE_CONTENT);
-  for (const slug of targetSlugs) {
-    if (DEFAULT_SITE_CONTENT[slug]) {
-      result[slug] = DEFAULT_SITE_CONTENT[slug];
-    }
-  }
-
-  try {
-    const supabase = createPublicSupabaseClient();
-    if (!supabase) return result;
-
-    let query = supabase.from("site_content").select("*");
-    if (slugs && slugs.length > 0) {
-      query = query.in("slug", slugs);
-    }
-
-    const { data, error } = await query;
-    if (error || !data) return result;
-
-    for (const row of data as SiteContentEntry[]) {
-      result[row.slug] = row;
-    }
-    return result;
-  } catch {
-    return result;
-  }
+  const key =
+    slugs && slugs.length > 0 ? [...new Set(slugs)].sort().join(",") : "";
+  return getSiteContentMapCached(key);
 }
 
 export async function getAllSiteContent(): Promise<SiteContentEntry[]> {
@@ -106,7 +128,7 @@ export async function getRequirementCategories(
 
     let query = supabase
       .from("requirement_categories")
-      .select("*")
+      .select(REQUIREMENT_CATEGORY_COLUMNS)
       .eq("semester_id", semester.id)
       .order("sort_order", { ascending: true });
 
@@ -131,105 +153,119 @@ export async function getRequirementCategories(
   }
 }
 
-export async function getLeadershipEntries(
-  includeInactive = false
-): Promise<LeadershipEntry[]> {
-  try {
-    const supabase = includeInactive
-      ? await createServerSupabaseClient()
-      : createPublicSupabaseClient();
-    if (!supabase) return DEFAULT_LEADERSHIP_ENTRIES;
-
-    let query = supabase
-      .from("leadership_entries")
-      .select("*")
-      .order("role_group", { ascending: true })
-      .order("sort_order", { ascending: true });
-
-    if (!includeInactive) {
-      query = query.eq("is_active", true);
-    }
-
-    const { data, error } = await query;
-    if (error || !data || data.length === 0) {
-      return includeInactive ? [] : DEFAULT_LEADERSHIP_ENTRIES;
-    }
-
-    const entries = data as LeadershipEntry[];
-
+export const getLeadershipEntries = cache(
+  async (includeInactive = false): Promise<LeadershipEntry[]> => {
     try {
-      const profileClient = createServiceRoleClient();
-      if (profileClient) {
-        const officerEmails = Array.from(
-          new Set(
-            entries
-              .map((e) => e.email?.trim().toLowerCase())
-              .filter(
-                (email): email is string =>
-                  Boolean(email) && email !== "hkn-officers@umich.edu"
-              )
-          )
-        );
-        const officerNames = Array.from(
-          new Set(entries.map((e) => e.full_name?.trim()).filter(Boolean))
-        );
+      const supabase = includeInactive
+        ? await createServerSupabaseClient()
+        : createPublicSupabaseClient();
+      if (!supabase) return DEFAULT_LEADERSHIP_ENTRIES;
 
-        if (officerEmails.length > 0 || officerNames.length > 0) {
-          let profQuery = profileClient
-            .from("profiles")
-            .select("full_name, email, avatar_url, major, grad_term");
+      let query = supabase
+        .from("leadership_entries")
+        .select(LEADERSHIP_COLUMNS)
+        .order("role_group", { ascending: true })
+        .order("sort_order", { ascending: true });
 
-          if (officerEmails.length > 0 && officerNames.length === 0) {
-            profQuery = profQuery.in("email", officerEmails);
-          }
+      if (!includeInactive) {
+        query = query.eq("is_active", true);
+      }
 
-          const { data: profiles } = await profQuery;
-          if (profiles && profiles.length > 0) {
-            return attachProfileAvatars(
-              entries,
-              profiles as ProfileAvatarLookupRow[]
-            );
+      const { data, error } = await query;
+      if (error || !data || data.length === 0) {
+        return includeInactive ? [] : DEFAULT_LEADERSHIP_ENTRIES;
+      }
+
+      const entries = data as LeadershipEntry[];
+
+      try {
+        const profileClient = createServiceRoleClient();
+        if (profileClient) {
+          const officerEmails = Array.from(
+            new Set(
+              entries
+                .map((e) => e.email?.trim().toLowerCase())
+                .filter(
+                  (email): email is string =>
+                    Boolean(email) && email !== "hkn-officers@umich.edu"
+                )
+            )
+          );
+          const officerNames = Array.from(
+            new Set(
+              entries
+                .map((e) => e.full_name?.trim())
+                .filter((name): name is string => Boolean(name))
+            )
+          );
+
+          if (officerEmails.length > 0 || officerNames.length > 0) {
+            const orParts: string[] = [];
+            if (officerEmails.length > 0) {
+              const quotedEmails = officerEmails
+                .map((e) => JSON.stringify(e))
+                .join(",");
+              orParts.push(`email.in.(${quotedEmails})`);
+            }
+            if (officerNames.length > 0) {
+              const quotedNames = officerNames
+                .map((n) => JSON.stringify(n))
+                .join(",");
+              orParts.push(`full_name.in.(${quotedNames})`);
+            }
+
+            const { data: profiles } = await profileClient
+              .from("profiles")
+              .select("full_name, email, avatar_url, major, grad_term")
+              .or(orParts.join(","));
+
+            if (profiles && profiles.length > 0) {
+              return attachProfileAvatars(
+                entries,
+                profiles as ProfileAvatarLookupRow[]
+              );
+            }
           }
         }
+      } catch {
+        // Fall back to leadership entries without profile avatars if lookup fails
       }
+
+      return entries;
     } catch {
-      // Fall back to leadership entries without profile avatars if lookup fails
+      return includeInactive ? [] : DEFAULT_LEADERSHIP_ENTRIES;
     }
-
-    return entries;
-  } catch {
-    return includeInactive ? [] : DEFAULT_LEADERSHIP_ENTRIES;
   }
-}
+);
 
-export async function getSponsors(
-  includeInactive = false
-): Promise<SponsorEntry[]> {
-  try {
-    const supabase = includeInactive
-      ? await createServerSupabaseClient()
-      : createPublicSupabaseClient();
-    if (!supabase) return [];
+export const getSponsors = cache(
+  async (includeInactive = false): Promise<SponsorEntry[]> => {
+    try {
+      const supabase = includeInactive
+        ? await createServerSupabaseClient()
+        : createPublicSupabaseClient();
+      if (!supabase) return [];
 
-    let query = supabase
-      .from("sponsors")
-      .select("*")
-      .order("sort_order", { ascending: true });
+      let query = supabase
+        .from("sponsors")
+        .select(SPONSOR_COLUMNS)
+        .order("sort_order", { ascending: true });
 
-    if (!includeInactive) {
-      query = query.eq("is_active", true);
-    }
+      if (!includeInactive) {
+        query = query.eq("is_active", true);
+      }
 
-    const { data, error } = await query;
-    if (error || !data) {
+      const { data, error } = await query;
+      if (error || !data) {
+        return [];
+      }
+
+      return data as SponsorEntry[];
+    } catch {
       return [];
     }
-
-    return data as SponsorEntry[];
-  } catch {
-    return [];
   }
-}
+);
 
 export async function getImpactMetrics(
   includeInactive = false
@@ -242,7 +278,7 @@ export async function getImpactMetrics(
 
     let query = supabase
       .from("impact_metrics")
-      .select("*")
+      .select(IMPACT_METRIC_COLUMNS)
       .order("sort_order", { ascending: true });
     if (!includeInactive) {
       query = query.eq("is_active", true);
@@ -256,27 +292,27 @@ export async function getImpactMetrics(
   }
 }
 
-export async function getChapterAwards(
-  includeInactive = false
-): Promise<ChapterAward[]> {
-  try {
-    const supabase = includeInactive
-      ? await createServerSupabaseClient()
-      : createPublicSupabaseClient();
-    if (!supabase) return DEFAULT_CHAPTER_AWARDS;
+export const getChapterAwards = cache(
+  async (includeInactive = false): Promise<ChapterAward[]> => {
+    try {
+      const supabase = includeInactive
+        ? await createServerSupabaseClient()
+        : createPublicSupabaseClient();
+      if (!supabase) return DEFAULT_CHAPTER_AWARDS;
 
-    let query = supabase
-      .from("chapter_awards")
-      .select("*")
-      .order("sort_order", { ascending: true });
-    if (!includeInactive) {
-      query = query.eq("is_active", true);
+      let query = supabase
+        .from("chapter_awards")
+        .select(CHAPTER_AWARD_COLUMNS)
+        .order("sort_order", { ascending: true });
+      if (!includeInactive) {
+        query = query.eq("is_active", true);
+      }
+
+      const { data, error } = await query;
+      if (error || !data || data.length === 0) return DEFAULT_CHAPTER_AWARDS;
+      return data as ChapterAward[];
+    } catch {
+      return DEFAULT_CHAPTER_AWARDS;
     }
-
-    const { data, error } = await query;
-    if (error || !data || data.length === 0) return DEFAULT_CHAPTER_AWARDS;
-    return data as ChapterAward[];
-  } catch {
-    return DEFAULT_CHAPTER_AWARDS;
   }
-}
+);

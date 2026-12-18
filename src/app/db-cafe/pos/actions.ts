@@ -37,8 +37,24 @@ export async function recordDbCafeOrderAction(payload: {
     };
   }
 
-  if (!payload.items || payload.items.length === 0) {
+  if (!Array.isArray(payload.items) || payload.items.length === 0) {
     return { ok: false, message: "Add at least one item to the order." };
+  }
+
+  if (payload.payment_method !== "cash" && payload.payment_method !== "venmo") {
+    return { ok: false, message: "Invalid payment method." };
+  }
+
+  for (const item of payload.items) {
+    if (typeof item?.menu_item_id !== "string" || !item.menu_item_id.trim()) {
+      return { ok: false, message: "Invalid menu item ID in order." };
+    }
+    if (!Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 99) {
+      return { ok: false, message: "Item quantity must be an integer between 1 and 99." };
+    }
+    if (!Number.isInteger(item.unit_price_cents) || item.unit_price_cents < 0) {
+      return { ok: false, message: "Item unit price must be a non-negative integer." };
+    }
   }
 
   const supabase = await createServerSupabaseClient();

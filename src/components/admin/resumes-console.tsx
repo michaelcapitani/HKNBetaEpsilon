@@ -2,11 +2,15 @@
 
 import * as React from "react";
 import {
+  Archive,
   Check,
   CheckCircle2,
+  Clock,
   Copy,
   Download,
   ExternalLink,
+  Eye,
+  FileDown,
   Link2,
   XCircle,
 } from "lucide-react";
@@ -22,12 +26,31 @@ import {
   revokeRecruiterLinkAction,
 } from "@/app/admin/resumes/actions";
 
+export interface RecruiterLinkAnalytics {
+  views: number;
+  singleDownloads: number;
+  zipDownloads: number;
+  lastActivityAt: string | null;
+}
+
 interface ResumesConsoleProps {
   resumes: RecruiterResumeEntry[];
   shareLinks: RecruiterShareLinkRow[];
+  analyticsByLinkId?: Record<string, RecruiterLinkAnalytics>;
 }
 
-export function ResumesConsole({ resumes, shareLinks }: ResumesConsoleProps) {
+const EMPTY_ANALYTICS: RecruiterLinkAnalytics = {
+  views: 0,
+  singleDownloads: 0,
+  zipDownloads: 0,
+  lastActivityAt: null,
+};
+
+export function ResumesConsole({
+  resumes,
+  shareLinks,
+  analyticsByLinkId = {},
+}: ResumesConsoleProps) {
   const [majorFilter, setMajorFilter] = React.useState("all");
   const [seekingFilter, setSeekingFilter] = React.useState("all");
   const [copiedId, setCopiedId] = React.useState<string | null>(null);
@@ -86,6 +109,83 @@ export function ResumesConsole({ resumes, shareLinks }: ResumesConsoleProps) {
       setBanner({ ok: false, message: "Could not copy link automatically." });
     }
   }
+
+  function escapeCsvCell(value: string | number | null | undefined): string {
+    let str = String(value ?? "");
+    if (/^[=+\-@\t\r]/.test(str)) {
+      str = `'${str}`;
+    }
+    if (/[",\r\n]/.test(str)) {
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+    return str;
+  }
+
+  function handleExportMetadataCsv() {
+    const headers = [
+      "Full Name",
+      "Email",
+      "Membership Status",
+      "Major",
+      "Graduation Term",
+      "Seeking Type",
+      "GPA",
+      "Focus Areas",
+      "LinkedIn URL",
+      "GitHub URL",
+      "Resume File",
+      "Updated At",
+    ];
+    const lines = [headers.map(escapeCsvCell).join(",")];
+    for (const r of filteredResumes) {
+      lines.push(
+        [
+          r.full_name,
+          r.email,
+          r.membership_status,
+          r.major ?? "",
+          r.grad_term ?? "",
+          SEEKING_LABELS[r.seeking_type],
+          r.gpa_display ?? "",
+          (r.focus_areas ?? []).join("; "),
+          r.linkedin_url ?? "",
+          r.github_url ?? "",
+          r.file_name,
+          r.updated_at,
+        ]
+          .map(escapeCsvCell)
+          .join(",")
+      );
+    }
+    const csv = `${lines.join("\r\n")}\r\n`;
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "hkn-resume-book-metadata.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  const engagementTotals = React.useMemo(() => {
+    let views = 0;
+    let singleDownloads = 0;
+    let zipDownloads = 0;
+    let activeLinks = 0;
+    const now = Date.now();
+    for (const link of shareLinks) {
+      const isRevoked = Boolean(link.revoked_at);
+      const isExpired = new Date(link.expires_at).getTime() <= now;
+      if (!isRevoked && !isExpired) activeLinks += 1;
+      const stats = analyticsByLinkId[link.id];
+      if (stats) {
+        views += stats.views;
+        singleDownloads += stats.singleDownloads;
+        zipDownloads += stats.zipDownloads;
+      }
+    }
+    return { views, singleDownloads, zipDownloads, activeLinks };
+  }, [shareLinks, analyticsByLinkId]);
 
   const zipHref = `/api/resumes/zip?major=${encodeURIComponent(majorFilter)}&seeking=${encodeURIComponent(seekingFilter)}`;
 
@@ -232,9 +332,93 @@ export function ResumesConsole({ resumes, shareLinks }: ResumesConsoleProps) {
         </form>
 
         <div className="space-y-3">
-          <h2 className="font-editorial text-2xl">
-            Issued Recruiter Links ({shareLinks.length})
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-editorial text-2xl">
+              Issued Recruiter Links ({shareLinks.length})
+            </h2>
+          </div>
+
+          <div
+            className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+            aria-label="Total recruiter engagement metrics"
+          >
+            <div
+              className="border px-3 py-2.5"
+              style={{
+                borderColor: "var(--border-rule)",
+                backgroundColor: "var(--bg-surface)",
+              }}
+            >
+              <div
+                className="flex items-center gap-1.5 font-tech text-xs font-bold uppercase tracking-wider"
+                style={{ color: "var(--text-muted)" }}
+              >
+                <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Views</span>
+              </div>
+              <div className="font-tech text-lg font-bold tabular-nums">
+                {engagementTotals.views}
+              </div>
+            </div>
+
+            <div
+              className="border px-3 py-2.5"
+              style={{
+                borderColor: "var(--border-rule)",
+                backgroundColor: "var(--bg-surface)",
+              }}
+            >
+              <div
+                className="flex items-center gap-1.5 font-tech text-xs font-bold uppercase tracking-wider"
+                style={{ color: "var(--text-muted)" }}
+              >
+                <FileDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>PDFs</span>
+              </div>
+              <div className="font-tech text-lg font-bold tabular-nums">
+                {engagementTotals.singleDownloads}
+              </div>
+            </div>
+
+            <div
+              className="border px-3 py-2.5"
+              style={{
+                borderColor: "var(--border-rule)",
+                backgroundColor: "var(--bg-surface)",
+              }}
+            >
+              <div
+                className="flex items-center gap-1.5 font-tech text-xs font-bold uppercase tracking-wider"
+                style={{ color: "var(--text-muted)" }}
+              >
+                <Archive className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>ZIPs</span>
+              </div>
+              <div className="font-tech text-lg font-bold tabular-nums">
+                {engagementTotals.zipDownloads}
+              </div>
+            </div>
+
+            <div
+              className="border px-3 py-2.5"
+              style={{
+                borderColor: "var(--border-rule)",
+                backgroundColor: "var(--bg-surface)",
+              }}
+            >
+              <div
+                className="flex items-center gap-1.5 font-tech text-xs font-bold uppercase tracking-wider"
+                style={{ color: "var(--text-muted)" }}
+              >
+                <Link2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Active</span>
+              </div>
+              <div className="font-tech text-lg font-bold tabular-nums">
+                {engagementTotals.activeLinks}
+              </div>
+            </div>
+          </div>
+
           <div
             className="divide-y border"
             style={{ borderColor: "var(--border-rule)" }}
@@ -243,9 +427,18 @@ export function ResumesConsole({ resumes, shareLinks }: ResumesConsoleProps) {
               const isRevoked = Boolean(link.revoked_at);
               const isExpired = new Date(link.expires_at).getTime() <= Date.now();
               const isActive = !isRevoked && !isExpired;
+              const stats = analyticsByLinkId[link.id] ?? EMPTY_ANALYTICS;
+              const lastActiveLabel = stats.lastActivityAt
+                ? new Date(stats.lastActivityAt).toLocaleString("en-US", {
+                    month: "short",
+                    day: "numeric",
+                    hour: "numeric",
+                    minute: "2-digit",
+                  })
+                : "No activity yet";
 
               return (
-                <div key={link.id} className="p-4 space-y-2">
+                <div key={link.id} className="p-4 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <div className="font-semibold text-sm">
@@ -271,6 +464,48 @@ export function ResumesConsole({ resumes, shareLinks }: ResumesConsoleProps) {
                             : "Active"
                       }
                     />
+                  </div>
+
+                  {/* Per-link Engagement / ROI Summary */}
+                  <div
+                    className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border px-3 py-2 font-tech text-xs"
+                    style={{
+                      borderColor: "var(--border-rule)",
+                      backgroundColor: "var(--bg-surface)",
+                      color: "var(--text-secondary)",
+                    }}
+                  >
+                    <span className="inline-flex items-center gap-1 tabular-nums">
+                      <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <strong>{stats.views}</strong>{" "}
+                      {stats.views === 1 ? "view" : "views"}
+                    </span>
+                    <span className="inline-flex items-center gap-1 tabular-nums">
+                      <FileDown
+                        className="h-3.5 w-3.5 shrink-0"
+                        aria-hidden="true"
+                      />
+                      <strong>{stats.singleDownloads}</strong> PDF{" "}
+                      {stats.singleDownloads === 1 ? "dl" : "dls"}
+                    </span>
+                    <span className="inline-flex items-center gap-1 tabular-nums">
+                      <Archive
+                        className="h-3.5 w-3.5 shrink-0"
+                        aria-hidden="true"
+                      />
+                      <strong>{stats.zipDownloads}</strong> ZIP{" "}
+                      {stats.zipDownloads === 1 ? "dl" : "dls"}
+                    </span>
+                    <span
+                      className="inline-flex items-center gap-1"
+                      style={{ color: "var(--text-muted)" }}
+                    >
+                      <Clock
+                        className="h-3.5 w-3.5 shrink-0"
+                        aria-hidden="true"
+                      />
+                      <span>{lastActiveLabel}</span>
+                    </span>
                   </div>
 
                   {isActive && (
@@ -386,17 +621,31 @@ export function ResumesConsole({ resumes, shareLinks }: ResumesConsoleProps) {
             </select>
 
             {filteredResumes.length > 0 && (
-              <a
-                href={zipHref}
-                className="inline-flex min-h-[44px] items-center gap-2 px-4 font-ui text-xs font-bold uppercase tracking-wider text-white"
-                style={{
-                  backgroundColor: "#002855",
-                  borderBottom: "3px solid #FFC72C",
-                }}
-              >
-                <Download className="h-4 w-4" aria-hidden="true" />
-                <span>Download ZIP ({filteredResumes.length})</span>
-              </a>
+              <>
+                <button
+                  type="button"
+                  onClick={handleExportMetadataCsv}
+                  className="inline-flex min-h-[44px] items-center gap-2 border px-4 font-ui text-xs font-bold uppercase tracking-wider hover:bg-[var(--bg-surface)]"
+                  style={{
+                    borderColor: "var(--border-rule)",
+                    color: "var(--text-primary)",
+                  }}
+                >
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                  <span>Export Metadata CSV</span>
+                </button>
+                <a
+                  href={zipHref}
+                  className="inline-flex min-h-[44px] items-center gap-2 px-4 font-ui text-xs font-bold uppercase tracking-wider text-white"
+                  style={{
+                    backgroundColor: "#002855",
+                    borderBottom: "3px solid #FFC72C",
+                  }}
+                >
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                  <span>Download ZIP ({filteredResumes.length})</span>
+                </a>
+              </>
             )}
           </div>
         </div>

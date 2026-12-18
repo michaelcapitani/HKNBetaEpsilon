@@ -77,8 +77,8 @@ export default async function FeedbackPage({
             hkn-officers@umich.edu
           </a>{" "}
           or visit our{" "}
-          <Link href="/contact" className="font-semibold underline underline-offset-2">
-            Contact page
+          <Link href="/leadership" className="font-semibold underline underline-offset-2">
+            Officer Leadership page
           </Link>
           .
         </div>

@@ -1,8 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
-import { createServiceRoleClient } from "@/lib/supabase/admin";
-import { createPublicSupabaseClient } from "@/lib/supabase/server";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { isValidEmailFormat, normalizeEmail } from "@/lib/auth/policy";
 
 export interface StudentTutoringSignupResult {
@@ -77,24 +76,29 @@ export async function submitStudentTutoringSignupAction(
   const hdrs = await headers();
   const forwarded = hdrs.get("x-forwarded-for")?.split(",")[0]?.trim();
   const clientIp = forwarded || hdrs.get("x-real-ip")?.trim() || "unknown";
-  if (clientIp !== "unknown" && isIpRateLimited(clientIp)) {
+  if (isIpRateLimited(clientIp)) {
     return {
       ok: false,
       message: "Too many sign-up attempts. Please wait a few minutes and try again.",
     };
   }
 
-  const client = createServiceRoleClient() ?? createPublicSupabaseClient();
+  const client = await createServerSupabaseClient();
   if (!client) {
     return { ok: false, message: "Sign-ups are temporarily unavailable. Please try again later." };
   }
 
   // Confirm the shift is an upcoming public tutoring shift.
-  const { data: shift } = await client
+  const { data: shift, error: shiftError } = await client
     .from("event_shifts")
     .select("id, end_time, events!inner(event_type, is_published, visibility)")
     .eq("id", shiftId)
     .maybeSingle();
+
+  if (shiftError) {
+    console.error("[tutoring-signup] shift lookup failed:", shiftError.code, shiftError.message);
+    return { ok: false, message: "We couldn't verify that shift right now. Please try again." };
+  }
   const evtRaw = (shift as { events?: unknown } | null)?.events;
   const evt = (Array.isArray(evtRaw) ? evtRaw[0] : evtRaw) as
     | { event_type: string; is_published: boolean; visibility: string }

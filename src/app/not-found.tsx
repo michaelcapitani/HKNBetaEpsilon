@@ -24,7 +24,7 @@ export default function NotFound() {
           className="text-sm leading-relaxed"
           style={{ color: "var(--text-secondary)" }}
         >
-          The link may have moved, expired, or require an HKN Beta Epsilon
+          The link may have moved, expired, or require an IEEE-HKN Beta Epsilon
           member sign-in. Use the links below to get back on track.
         </p>
         <div className="flex flex-wrap gap-3 pt-2">

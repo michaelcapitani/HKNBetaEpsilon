@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { BookOpen, ExternalLink, Mail } from "lucide-react";
 import { HairlineSection } from "@/components/ui/hairline-section";
@@ -20,11 +21,23 @@ import type { LeadershipEntry } from "@/lib/cms/types";
 
 export const revalidate = 300;
 
-export const metadata = {
+export const metadata: Metadata = {
   title: "Leadership & Bylaws",
   description:
     "Executive Board, Committee Chairs, Advisors, and Chapter Bylaws of the IEEE-Eta Kappa Nu Beta Epsilon Chapter at the University of Michigan.",
   alternates: { canonical: "/leadership" },
+  openGraph: {
+    title: "Leadership & Bylaws | IEEE-HKN Beta Epsilon",
+    description:
+      "Meet the Executive Board, Committee Chairs, and Advisors guiding IEEE-Eta Kappa Nu (IEEE-HKN) Beta Epsilon at the University of Michigan.",
+    url: "/leadership",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Leadership & Bylaws | IEEE-HKN Beta Epsilon",
+    description:
+      "Student officers, faculty advisors, and chapter bylaws of IEEE-HKN Beta Epsilon at UMich.",
+  },
 };
 
 function getInitials(name: string): string {

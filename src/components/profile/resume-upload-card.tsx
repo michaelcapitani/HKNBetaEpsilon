@@ -251,7 +251,7 @@ export function ResumeUploadCard({ profileId, resume }: ResumeUploadCardProps) {
             className="mt-1 h-4 w-4 shrink-0"
           />
           <span className="text-xs leading-relaxed">
-            <strong>Include my résumé in the HKN Corporate Résumé Book.</strong>{" "}
+            <strong>Include my résumé in the IEEE-HKN Corporate Résumé Book.</strong>{" "}
             Sponsoring companies with an officer-issued expiring link will be
             able to view and download my PDF.
           </span>

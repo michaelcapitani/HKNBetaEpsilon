@@ -44,6 +44,26 @@ export async function loadRecognitionForProfiles(
 
     const profileIds = profiles.map((p) => p.id);
 
+    let leadershipQuery = client
+      .from("leadership_entries")
+      .select("id, full_name, role_title, role_description, email, semester_id");
+
+    if (profiles.length === 1) {
+      const target = profiles[0];
+      const filters: string[] = [];
+      const email = target.email?.trim();
+      const name = target.full_name?.trim();
+      if (email) {
+        filters.push(`email.ilike.${JSON.stringify(email)}`);
+      }
+      if (name) {
+        filters.push(`full_name.ilike.${JSON.stringify(name)}`);
+      }
+      if (filters.length > 0) {
+        leadershipQuery = leadershipQuery.or(filters.join(","));
+      }
+    }
+
     const [
       { data: awardRows },
       { data: manualHistoryRows },
@@ -60,9 +80,7 @@ export async function loadRecognitionForProfiles(
         .select("id, profile_id, role_title, term, notes, created_at")
         .in("profile_id", profileIds)
         .order("created_at", { ascending: false }),
-      client
-        .from("leadership_entries")
-        .select("id, full_name, role_title, role_description, email, semester_id"),
+      leadershipQuery,
       client.from("semesters").select("id, name"),
     ]);
 

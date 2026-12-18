@@ -2,7 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient, getCurrentProfile } from "@/lib/supabase/server";
-import { canEditSiteContent, canManageProgress } from "@/lib/auth/policy";
+import {
+  canEditSiteContent,
+  canManageMembers,
+  canManageProgress,
+} from "@/lib/auth/policy";
 import {
   isBaseRequirementTrack,
   isRequirementTrack,
@@ -14,6 +18,33 @@ import {
 export interface SemesterActionResult {
   ok: boolean;
   message: string;
+}
+
+export interface TransitionElecteeItem {
+  id: string;
+  full_name: string;
+  email: string;
+  uniqname: string | null;
+  electee_level: "undergrad" | "grad" | null;
+  major: string | null;
+  grad_term: string | null;
+  initiation_term: string | null;
+}
+
+export interface TransitionOfficerItem {
+  id: string;
+  full_name: string;
+  email: string;
+  officer_title: string | null;
+  officer_description: string | null;
+}
+
+export interface SemesterTransitionDataResult {
+  ok: boolean;
+  electees: TransitionElecteeItem[];
+  officers: TransitionOfficerItem[];
+  archivedOfficerCount: number;
+  error?: string;
 }
 
 function slugify(raw: string): string {
@@ -421,27 +452,37 @@ export async function cloneSemesterRequirementsAction(
     };
   }
 
-  const [{ data: sourceCats }, { data: targetCats }, { data: sourceAwards }, { data: targetAwards }] =
-    await Promise.all([
-      check.supabase
-        .from("requirement_categories")
-        .select("*")
-        .eq("semester_id", sourceSemesterId)
-        .order("sort_order", { ascending: true }),
-      check.supabase
-        .from("requirement_categories")
-        .select("track, slug")
-        .eq("semester_id", targetSemesterId),
-      check.supabase
-        .from("award_tracks")
-        .select("*")
-        .eq("semester_id", sourceSemesterId)
-        .order("sort_order", { ascending: true }),
-      check.supabase
-        .from("award_tracks")
-        .select("slug")
-        .eq("semester_id", targetSemesterId),
-    ]);
+  const [
+    { data: sourceCats, error: sourceCatsError },
+    { data: targetCats, error: targetCatsError },
+    { data: sourceAwards, error: sourceAwardsError },
+    { data: targetAwards, error: targetAwardsError },
+  ] = await Promise.all([
+    check.supabase
+      .from("requirement_categories")
+      .select("*")
+      .eq("semester_id", sourceSemesterId)
+      .order("sort_order", { ascending: true }),
+    check.supabase
+      .from("requirement_categories")
+      .select("track, slug")
+      .eq("semester_id", targetSemesterId),
+    check.supabase
+      .from("award_tracks")
+      .select("*")
+      .eq("semester_id", sourceSemesterId)
+      .order("sort_order", { ascending: true }),
+    check.supabase
+      .from("award_tracks")
+      .select("slug")
+      .eq("semester_id", targetSemesterId),
+  ]);
+
+  const loadError =
+    sourceCatsError ?? targetCatsError ?? sourceAwardsError ?? targetAwardsError;
+  if (loadError) {
+    return { ok: false, message: `Clone failed: ${loadError.message}` };
+  }
 
   const existingAwardSlugs = new Set((targetAwards ?? []).map((a) => String(a.slug)));
   const newAwards = (sourceAwards ?? [])
@@ -457,7 +498,15 @@ export async function cloneSemesterRequirementsAction(
     }));
 
   if (newAwards.length > 0) {
-    await check.supabase.from("award_tracks").insert(newAwards);
+    const { error: awardInsertError } = await check.supabase
+      .from("award_tracks")
+      .insert(newAwards);
+    if (awardInsertError) {
+      return {
+        ok: false,
+        message: `Award track clone failed: ${awardInsertError.message}`,
+      };
+    }
   }
 
   const existingCatKeys = new Set(
@@ -499,5 +548,290 @@ export async function cloneSemesterRequirementsAction(
   return {
     ok: true,
     message: `Copied ${newCats.length} requirement rule(s) and ${newAwards.length} award track(s).`,
+  };
+}
+
+function inferLeadershipRoleGroup(
+  title: string | null | undefined,
+  isAdvisor: boolean
+): "executive_board" | "committee_chairs" | "faculty_advisors" {
+  if (isAdvisor) return "faculty_advisors";
+  const t = (title ?? "").toLowerCase();
+  if (
+    t.includes("president") ||
+    t.includes("treasurer") ||
+    t.includes("secretary") ||
+    t.includes("vp")
+  ) {
+    return "executive_board";
+  }
+  return "committee_chairs";
+}
+
+export async function loadSemesterTransitionDataAction(
+  semesterId: string
+): Promise<SemesterTransitionDataResult> {
+  const check = await assertCanManageSemesters();
+  if (check.error || !check.supabase) {
+    return {
+      ok: false,
+      electees: [],
+      officers: [],
+      archivedOfficerCount: 0,
+      error: check.error ?? "Unauthorized.",
+    };
+  }
+
+  const [
+    { data: electeeRows, error: electeeErr },
+    { data: officerRows, error: officerErr },
+    archivedRes,
+  ] = await Promise.all([
+    check.supabase
+      .from("profiles")
+      .select(
+        "id, full_name, email, uniqname, electee_level, major, grad_term, initiation_term"
+      )
+      .eq("membership_status", "electee")
+      .order("full_name", { ascending: true }),
+    check.supabase
+      .from("profiles")
+      .select("id, full_name, email, officer_title, officer_description")
+      .eq("is_officer", true)
+      .order("officer_title", { ascending: true }),
+    semesterId
+      ? check.supabase
+          .from("leadership_entries")
+          .select("id", { count: "exact", head: true })
+          .eq("semester_id", semesterId)
+      : Promise.resolve({ count: 0, error: null }),
+  ]);
+
+  const err = electeeErr ?? officerErr ?? archivedRes.error;
+  if (err) {
+    return {
+      ok: false,
+      electees: [],
+      officers: [],
+      archivedOfficerCount: 0,
+      error: err.message,
+    };
+  }
+
+  return {
+    ok: true,
+    electees: (electeeRows ?? []) as TransitionElecteeItem[],
+    officers: (officerRows ?? []) as TransitionOfficerItem[],
+    archivedOfficerCount: archivedRes.count ?? 0,
+  };
+}
+
+export async function graduateCompletedElecteesAction(
+  semesterId: string,
+  profileIds: string[]
+): Promise<SemesterActionResult> {
+  const caller = await getCurrentProfile();
+  if (
+    !caller ||
+    (!canManageMembers(caller) && !canManageProgress(caller) && !caller.is_admin)
+  ) {
+    return {
+      ok: false,
+      message: "Member management or progress permission required to graduate electees.",
+    };
+  }
+
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) {
+    return { ok: false, message: "Supabase not configured." };
+  }
+
+  const cleanedIds = Array.from(
+    new Set(profileIds.map((id) => id.trim()).filter(Boolean))
+  );
+  if (cleanedIds.length === 0) {
+    return { ok: false, message: "Select at least one electee to graduate." };
+  }
+
+  let semesterName: string | null = null;
+  if (semesterId.trim()) {
+    const { data: semRow } = await supabase
+      .from("semesters")
+      .select("name")
+      .eq("id", semesterId.trim())
+      .maybeSingle();
+    semesterName = (semRow?.name as string | undefined) ?? null;
+  }
+
+  const updatePayload: Record<string, unknown> = {
+    membership_status: "active_member",
+  };
+  if (semesterName) {
+    updatePayload.initiation_term = semesterName;
+  }
+
+  const { data: updatedRows, error } = await supabase
+    .from("profiles")
+    .update(updatePayload)
+    .in("id", cleanedIds)
+    .eq("membership_status", "electee")
+    .select("id");
+
+  if (error) {
+    return {
+      ok: false,
+      message: `Could not graduate electees: ${error.message}`,
+    };
+  }
+
+  const count = (updatedRows ?? []).length;
+  revalidatePath("/admin/semesters");
+  revalidatePath("/admin/members");
+  revalidatePath("/admin/progress");
+  revalidatePath("/members");
+
+  if (count === 0) {
+    return {
+      ok: false,
+      message:
+        "No electees were updated. Ensure you have Admin or Advisor permissions and selected current electees.",
+    };
+  }
+
+  return {
+    ok: true,
+    message: `Graduated ${count} electee${count === 1 ? "" : "s"} to Active Member${semesterName ? ` (${semesterName})` : ""}.`,
+  };
+}
+
+export async function archiveCurrentOfficersToLeadershipAction(
+  semesterId: string
+): Promise<SemesterActionResult> {
+  const caller = await getCurrentProfile();
+  if (
+    !caller ||
+    (!canEditSiteContent(caller) &&
+      !canManageMembers(caller) &&
+      !canManageProgress(caller))
+  ) {
+    return {
+      ok: false,
+      message: "Officer or Content Editor permission required to archive leadership.",
+    };
+  }
+
+  if (!semesterId.trim()) {
+    return { ok: false, message: "Select a semester first." };
+  }
+
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) {
+    return { ok: false, message: "Supabase not configured." };
+  }
+
+  const [
+    { data: officers, error: officersErr },
+    { data: existingEntries, error: existingErr },
+  ] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select(
+        "id, full_name, email, officer_title, officer_description, avatar_url, is_advisor"
+      )
+      .eq("is_officer", true)
+      .order("officer_title", { ascending: true }),
+    supabase
+      .from("leadership_entries")
+      .select("email, full_name, sort_order")
+      .eq("semester_id", semesterId.trim()),
+  ]);
+
+  if (officersErr) {
+    return { ok: false, message: `Could not load officers: ${officersErr.message}` };
+  }
+  if (existingErr) {
+    return {
+      ok: false,
+      message: `Could not check existing leadership entries: ${existingErr.message}`,
+    };
+  }
+
+  const officerList = (officers ?? []) as Array<{
+    id: string;
+    full_name: string;
+    email: string;
+    officer_title: string | null;
+    officer_description: string | null;
+    avatar_url: string | null;
+    is_advisor: boolean;
+  }>;
+
+  if (officerList.length === 0) {
+    return { ok: true, message: "No current officer profiles found to archive." };
+  }
+
+  const existingEmails = new Set<string>();
+  const existingNames = new Set<string>();
+  let maxSortOrder = 0;
+
+  for (const row of existingEntries ?? []) {
+    if (row.email) existingEmails.add(String(row.email).trim().toLowerCase());
+    if (row.full_name) {
+      existingNames.add(String(row.full_name).trim().toLowerCase());
+    }
+    const order = Number(row.sort_order ?? 0);
+    if (order > maxSortOrder) maxSortOrder = order;
+  }
+
+  const toInsert = officerList
+    .filter((officer) => {
+      const emailKey = (officer.email ?? "").trim().toLowerCase();
+      const nameKey = (officer.full_name ?? "").trim().toLowerCase();
+      if (emailKey && existingEmails.has(emailKey)) return false;
+      if (nameKey && existingNames.has(nameKey)) return false;
+      return true;
+    })
+    .map((officer, index) => ({
+      semester_id: semesterId.trim(),
+      full_name: (officer.full_name || officer.email).trim(),
+      role_title: (officer.officer_title || "Officer").trim(),
+      role_group: inferLeadershipRoleGroup(
+        officer.officer_title,
+        Boolean(officer.is_advisor)
+      ),
+      role_description: (officer.officer_description ?? "").trim(),
+      email: officer.email.trim().toLowerCase(),
+      photo_url: officer.avatar_url ?? null,
+      sort_order: maxSortOrder + index + 1,
+      is_active: true,
+    }));
+
+  const skippedCount = officerList.length - toInsert.length;
+
+  if (toInsert.length === 0) {
+    return {
+      ok: true,
+      message: `All ${officerList.length} current officer(s) are already archived for this semester.`,
+    };
+  }
+
+  const { error: insertErr } = await supabase
+    .from("leadership_entries")
+    .insert(toInsert);
+
+  if (insertErr) {
+    return {
+      ok: false,
+      message: `Could not archive officers (Content Editor or Admin role required): ${insertErr.message}`,
+    };
+  }
+
+  revalidatePath("/admin/semesters");
+  revalidatePath("/admin/leadership");
+  revalidatePath("/leadership");
+
+  return {
+    ok: true,
+    message: `Archived ${toInsert.length} officer${toInsert.length === 1 ? "" : "s"} to leadership history${skippedCount > 0 ? ` (${skippedCount} already present)` : ""}.`,
   };
 }

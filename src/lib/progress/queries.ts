@@ -33,6 +33,17 @@ export async function loadSemesters(): Promise<SemesterRow[]> {
   return (data ?? []) as SemesterRow[];
 }
 
+const AWARD_TRACK_COLUMNS =
+  "id, semester_id, slug, name, description, applies_to_tracks, requires_base_completion, sort_order";
+const REQUIREMENT_CATEGORY_COLUMNS =
+  "id, semester_id, track, slug, name, description, unit, target_value, sort_order, requires_pdf_upload, parent_slug, feature_hook";
+const MANUAL_CHECK_COLUMNS =
+  "id, semester_id, requirement_category_id, profile_id, completed, notes, completed_at";
+const ADHOC_CREDIT_COLUMNS =
+  "id, semester_id, requirement_category_id, profile_id, credits, reason, created_at";
+const SUBMISSION_COLUMNS =
+  "id, semester_id, requirement_category_id, profile_id, storage_path, file_name, file_size_bytes, submitted_at, updated_at";
+
 export async function loadAwardTracks(
   semesterId?: string
 ): Promise<AwardTrackRow[]> {
@@ -41,7 +52,7 @@ export async function loadAwardTracks(
 
   let query = supabase
     .from("award_tracks")
-    .select("*")
+    .select(AWARD_TRACK_COLUMNS)
     .order("sort_order", { ascending: true })
     .order("name", { ascending: true });
 
@@ -65,71 +76,91 @@ export async function loadTrackProgressMatrix(options: {
   const supabase = await createServerSupabaseClient();
   if (!supabase) return { categories: [], rows: [] };
 
-  const { data: allSemCatRows } = await supabase
-    .from("requirement_categories")
-    .select("*")
-    .eq("semester_id", options.semesterId)
-    .order("sort_order", { ascending: true });
+  let allSemCatRows: RequirementCategoryRow[] | null = null;
+  let awardTrackMeta: AwardTrackRow | null = null;
+  let targetProfiles: MemberProgressRow["profile"][] = [];
 
-  const allSemCategories = (allSemCatRows ?? []) as RequirementCategoryRow[];
+  if (!options.singleProfile && !isAwardTrack(options.track)) {
+    const profQuery =
+      options.track === "electee_undergrad" || options.track === "electee_grad"
+        ? supabase
+            .from("profiles")
+            .select(
+              "id, full_name, email, uniqname, membership_status, electee_level"
+            )
+            .eq("membership_status", "electee")
+            .order("full_name", { ascending: true })
+        : supabase
+            .from("profiles")
+            .select(
+              "id, full_name, email, uniqname, membership_status, electee_level"
+            )
+            .in("membership_status", ["active_member", "inactive_member"])
+            .order("full_name", { ascending: true });
+
+    const [{ data: catRows }, { data: profRows }] = await Promise.all([
+      supabase
+        .from("requirement_categories")
+        .select(REQUIREMENT_CATEGORY_COLUMNS)
+        .eq("semester_id", options.semesterId)
+        .order("sort_order", { ascending: true }),
+      profQuery,
+    ]);
+
+    allSemCatRows = (catRows ?? []) as RequirementCategoryRow[];
+    const loadedProfiles = (profRows ?? []) as MemberProgressRow["profile"][];
+    targetProfiles =
+      options.track === "electee_undergrad" || options.track === "electee_grad"
+        ? loadedProfiles.filter((p) => {
+            const level = p.electee_level === "grad" ? "grad" : "undergrad";
+            return options.track === "electee_grad"
+              ? level === "grad"
+              : level === "undergrad";
+          })
+        : loadedProfiles;
+  } else {
+    const { data: catRows } = await supabase
+      .from("requirement_categories")
+      .select(REQUIREMENT_CATEGORY_COLUMNS)
+      .eq("semester_id", options.semesterId)
+      .order("sort_order", { ascending: true });
+    allSemCatRows = (catRows ?? []) as RequirementCategoryRow[];
+
+    if (isAwardTrack(options.track)) {
+      const slug = options.track.slice("award:".length);
+      const tracks = await loadAwardTracks(options.semesterId);
+      awardTrackMeta = tracks.find((t) => t.slug === slug) ?? null;
+    }
+
+    if (options.singleProfile) {
+      targetProfiles = [options.singleProfile];
+    } else if (isAwardTrack(options.track)) {
+      const appliesTo = new Set<BaseRequirementTrack>(
+        awardTrackMeta?.applies_to_tracks ?? [
+          "electee_undergrad",
+          "electee_grad",
+          "active_member",
+        ]
+      );
+      const { data: profRows } = await supabase
+        .from("profiles")
+        .select(
+          "id, full_name, email, uniqname, membership_status, electee_level"
+        )
+        .in("membership_status", ["electee", "active_member", "inactive_member"])
+        .order("full_name", { ascending: true });
+
+      targetProfiles = (
+        (profRows ?? []) as MemberProgressRow["profile"][]
+      ).filter((p) => appliesTo.has(resolveMemberProgressTrack(p)));
+    }
+  }
+
+  const allSemCategories = allSemCatRows ?? [];
   const categorySlugById = new Map(
     allSemCategories.map((c) => [c.id, c.slug])
   );
   const categories = allSemCategories.filter((c) => c.track === options.track);
-
-  let awardTrackMeta: AwardTrackRow | null = null;
-  if (isAwardTrack(options.track)) {
-    const slug = options.track.slice("award:".length);
-    const tracks = await loadAwardTracks(options.semesterId);
-    awardTrackMeta = tracks.find((t) => t.slug === slug) ?? null;
-  }
-
-  let targetProfiles: MemberProgressRow["profile"][] = [];
-  if (options.singleProfile) {
-    targetProfiles = [options.singleProfile];
-  } else if (isAwardTrack(options.track)) {
-    const appliesTo = new Set<BaseRequirementTrack>(
-      awardTrackMeta?.applies_to_tracks ?? [
-        "electee_undergrad",
-        "electee_grad",
-        "active_member",
-      ]
-    );
-    const { data: profRows } = await supabase
-      .from("profiles")
-      .select("id, full_name, email, uniqname, membership_status, electee_level")
-      .in("membership_status", ["electee", "active_member", "inactive_member"])
-      .order("full_name", { ascending: true });
-
-    targetProfiles = ((profRows ?? []) as MemberProgressRow["profile"][]).filter(
-      (p) => appliesTo.has(resolveMemberProgressTrack(p))
-    );
-  } else if (
-    options.track === "electee_undergrad" ||
-    options.track === "electee_grad"
-  ) {
-    const { data: profRows } = await supabase
-      .from("profiles")
-      .select("id, full_name, email, uniqname, membership_status, electee_level")
-      .eq("membership_status", "electee")
-      .order("full_name", { ascending: true });
-
-    const allElectees = (profRows ?? []) as MemberProgressRow["profile"][];
-    targetProfiles = allElectees.filter((p) => {
-      const level = p.electee_level === "grad" ? "grad" : "undergrad";
-      return options.track === "electee_grad"
-        ? level === "grad"
-        : level === "undergrad";
-    });
-  } else {
-    const { data: profRows } = await supabase
-      .from("profiles")
-      .select("id, full_name, email, uniqname, membership_status, electee_level")
-      .in("membership_status", ["active_member", "inactive_member"])
-      .order("full_name", { ascending: true });
-
-    targetProfiles = (profRows ?? []) as MemberProgressRow["profile"][];
-  }
 
   if (targetProfiles.length === 0) {
     return { categories, rows: [] };
@@ -152,18 +183,18 @@ export async function loadTrackProgressMatrix(options: {
       .eq("events.semester_id", options.semesterId),
     supabase
       .from("manual_requirement_checks")
-      .select("*")
+      .select(MANUAL_CHECK_COLUMNS)
       .eq("semester_id", options.semesterId)
       .in("profile_id", profileIds),
     supabase
       .from("adhoc_credits")
-      .select("*")
+      .select(ADHOC_CREDIT_COLUMNS)
       .eq("semester_id", options.semesterId)
       .in("profile_id", profileIds)
       .order("created_at", { ascending: false }),
     supabase
       .from("requirement_submissions")
-      .select("*")
+      .select(SUBMISSION_COLUMNS)
       .eq("semester_id", options.semesterId)
       .in("profile_id", profileIds),
   ]);
@@ -301,12 +332,12 @@ export async function loadMemberSemesterProgress(options: {
   ] = await Promise.all([
     supabase
       .from("requirement_categories")
-      .select("*")
+      .select(REQUIREMENT_CATEGORY_COLUMNS)
       .eq("semester_id", options.semesterId)
       .order("sort_order", { ascending: true }),
     supabase
       .from("award_tracks")
-      .select("*")
+      .select(AWARD_TRACK_COLUMNS)
       .eq("semester_id", options.semesterId)
       .order("sort_order", { ascending: true })
       .order("name", { ascending: true }),
@@ -319,18 +350,18 @@ export async function loadMemberSemesterProgress(options: {
       .eq("events.semester_id", options.semesterId),
     supabase
       .from("manual_requirement_checks")
-      .select("*")
+      .select(MANUAL_CHECK_COLUMNS)
       .eq("semester_id", options.semesterId)
       .eq("profile_id", options.profile.id),
     supabase
       .from("adhoc_credits")
-      .select("*")
+      .select(ADHOC_CREDIT_COLUMNS)
       .eq("semester_id", options.semesterId)
       .eq("profile_id", options.profile.id)
       .order("created_at", { ascending: false }),
     supabase
       .from("requirement_submissions")
-      .select("*")
+      .select(SUBMISSION_COLUMNS)
       .eq("semester_id", options.semesterId)
       .eq("profile_id", options.profile.id),
   ]);

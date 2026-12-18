@@ -48,7 +48,7 @@ export function ChapterLockup({
     <span className={cn("inline-flex items-center gap-3 select-none", className)}>
       <span className="sr-only">IEEE-Eta Kappa Nu</span>
 
-      {/* Compact / mobile official HKN Diamond mark */}
+      {/* Compact / mobile official IEEE-HKN Diamond mark */}
       <span
         aria-hidden="true"
         className={cn(
@@ -86,7 +86,7 @@ export function ChapterLockup({
           Beta Epsilon
         </span>
         <span
-          className="font-tech text-[11px] uppercase"
+          className="font-tech text-xs uppercase"
           style={{ color: onNavy ? "#CBD5E1" : "var(--text-muted)" }}
         >
           Ann Arbor, MI

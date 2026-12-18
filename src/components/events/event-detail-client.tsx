@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   Download,
   QrCode,
+  Receipt,
   UserPlus,
   XCircle,
 } from "lucide-react";
@@ -144,6 +145,66 @@ export function EventDetailClient({
       setBanner(res);
       if (res.ok) form.reset();
     });
+  }
+
+  function escapeCsvCell(value: string | number | null | undefined): string {
+    let str = String(value ?? "");
+    if (/^[=+\-@\t\r]/.test(str)) {
+      str = `'${str}`;
+    }
+    if (/[",\r\n]/.test(str)) {
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+    return str;
+  }
+
+  function handleExportRosterCsv() {
+    const shiftMap = new Map(event.shifts.map((s) => [s.id, s.label]));
+    const headers = [
+      "Shift",
+      "Full Name",
+      "Uniqname",
+      "Email",
+      "RSVP Status",
+      "Attendance Status",
+      "Credits Awarded",
+      "Walk-In",
+      "Notes",
+    ];
+    const rowsToExport = registrations.filter(
+      (r) => r.rsvp_status !== "cancelled"
+    );
+    const lines = [headers.map(escapeCsvCell).join(",")];
+    for (const reg of rowsToExport) {
+      lines.push(
+        [
+          shiftMap.get(reg.shift_id) ?? "",
+          reg.profile?.full_name || reg.profile?.uniqname || reg.profile?.email || "Member",
+          reg.profile?.uniqname ?? "",
+          reg.profile?.email ?? "",
+          reg.rsvp_status,
+          reg.attendance_status,
+          reg.credits_awarded ?? "",
+          reg.is_walkin ? "Yes" : "No",
+          reg.notes ?? "",
+        ]
+          .map(escapeCsvCell)
+          .join(",")
+      );
+    }
+    const csv = `${lines.join("\r\n")}\r\n`;
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    const safeSlug = event.title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 48);
+    a.download = `hkn-roster-${safeSlug || event.id}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   function handleSingleAttendance(
@@ -493,16 +554,45 @@ export function EventDetailClient({
           className="border-t-2 pt-8 space-y-6"
           style={{ borderColor: "var(--brand-gold)" }}
         >
-          <div className="space-y-1">
-            <div
-              className="font-tech text-xs font-bold uppercase tracking-widest"
-              style={{ color: "var(--brand-ieee-blue)" }}
-            >
-              Organizer Attendance Console
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="space-y-1">
+              <div
+                className="font-tech text-xs font-bold uppercase tracking-widest"
+                style={{ color: "var(--brand-ieee-blue)" }}
+              >
+                Organizer Attendance Console
+              </div>
+              <h2 className="font-editorial text-2xl sm:text-3xl font-normal">
+                Attendance Approval, Walk-Ins & Credit Overrides
+              </h2>
             </div>
-            <h2 className="font-editorial text-2xl sm:text-3xl font-normal">
-              Attendance Approval, Walk-Ins & Credit Overrides
-            </h2>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleExportRosterCsv}
+                disabled={registrations.filter((r) => r.rsvp_status !== "cancelled").length === 0}
+                className="inline-flex min-h-[44px] items-center gap-1.5 border px-3.5 font-ui text-xs font-bold uppercase tracking-wider hover:bg-[var(--bg-surface)] disabled:opacity-50"
+                style={{
+                  borderColor: "var(--border-rule)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden={true} />
+                <span>Export Roster CSV</span>
+              </button>
+              <Link
+                href={`/reimbursements?event=${encodeURIComponent(event.id)}`}
+                className="inline-flex min-h-[44px] items-center gap-1.5 border px-3.5 font-ui text-xs font-bold uppercase tracking-wider hover:bg-[var(--bg-surface)]"
+                style={{
+                  borderColor: "var(--brand-gold)",
+                  color: "var(--brand-gold-ink)",
+                }}
+              >
+                <Receipt className="h-3.5 w-3.5" aria-hidden={true} />
+                <span>Submit Reimbursement</span>
+              </Link>
+            </div>
           </div>
 
           {/* Shift Switcher for multi-shift events */}

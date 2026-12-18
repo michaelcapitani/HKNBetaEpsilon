@@ -3,7 +3,9 @@
 import * as React from "react";
 import {
   CheckCircle2,
+  Download,
   FileSpreadsheet,
+  Mail,
   Search,
   Shield,
   UserPlus,
@@ -16,6 +18,9 @@ import {
   type UserProfile,
 } from "@/lib/auth/policy";
 import type { ElecteeRequestRow } from "@/lib/members/types";
+import type { SemesterRow } from "@/lib/progress/types";
+import type { ElecteeInvitationRow } from "@/app/admin/members/invite-actions";
+import { ElecteeInvitationsPanel } from "@/components/admin/electee-invitations-panel";
 import { parseMemberRosterCsv } from "@/lib/members/csv";
 import { StatusLabel } from "@/components/ui/status-label";
 import {
@@ -28,11 +33,14 @@ import {
 interface MembersConsoleProps {
   profiles: UserProfile[];
   electeeRequests: ElecteeRequestRow[];
+  semesters?: SemesterRow[];
+  invitations?: ElecteeInvitationRow[];
+  invitationsTableReady?: boolean;
   canEditMembers: boolean;
   canEditAdminFlags: boolean;
 }
 
-type ConsoleTab = "roster" | "electees" | "csv";
+type ConsoleTab = "roster" | "electees" | "invitations" | "csv";
 
 const GRANULAR_FLAGS: ReadonlyArray<{
   key: keyof Pick<
@@ -59,6 +67,9 @@ const GRANULAR_FLAGS: ReadonlyArray<{
 export function MembersConsole({
   profiles,
   electeeRequests,
+  semesters = [],
+  invitations = [],
+  invitationsTableReady = true,
   canEditMembers,
   canEditAdminFlags,
 }: MembersConsoleProps) {
@@ -142,6 +153,65 @@ export function MembersConsole({
       }
     };
     reader.readAsText(file);
+  }
+
+  function escapeCsvCell(value: string | number | null | undefined): string {
+    let str = String(value ?? "");
+    if (/^[=+\-@\t\r]/.test(str)) {
+      str = `'${str}`;
+    }
+    if (/[",\r\n]/.test(str)) {
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+    return str;
+  }
+
+  function handleExportMembersCsv() {
+    const headers = [
+      "Full Name",
+      "Email",
+      "Uniqname",
+      "Membership Status",
+      "Role / Title",
+      "Major",
+      "Graduation Term",
+      "Initiation Term",
+      "Account Claimed",
+      "Contact Opt-In",
+    ];
+    const lines = [headers.map(escapeCsvCell).join(",")];
+    for (const member of filteredProfiles) {
+      const roleParts: string[] = [];
+      if (member.is_admin) roleParts.push("Admin");
+      if (member.is_advisor) roleParts.push("Advisor");
+      if (member.is_officer) roleParts.push(member.officer_title || "Officer");
+      const roleLabel = roleParts.length > 0 ? roleParts.join("; ") : "Member";
+
+      lines.push(
+        [
+          member.full_name || member.uniqname || member.email,
+          member.email,
+          member.uniqname ?? "",
+          formatMembershipStatus(member.membership_status),
+          roleLabel,
+          member.major ?? "",
+          member.grad_term ?? "",
+          member.initiation_term ?? "",
+          member.auth_user_id ? "Claimed" : "Pre-Seeded",
+          member.open_to_contact ? "Yes" : "No",
+        ]
+          .map(escapeCsvCell)
+          .join(",")
+      );
+    }
+    const csv = `${lines.join("\r\n")}\r\n`;
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `hkn-members-${statusFilter}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   function handleCsvImport() {
@@ -239,6 +309,25 @@ export function MembersConsole({
         <button
           type="button"
           role="tab"
+          aria-selected={activeTab === "invitations"}
+          onClick={() => setActiveTab("invitations")}
+          className="inline-flex min-h-[48px] items-center gap-2 border-b-2 font-ui text-xs font-bold uppercase tracking-wider transition-colors"
+          style={{
+            borderColor:
+              activeTab === "invitations" ? "var(--brand-gold)" : "transparent",
+            color:
+              activeTab === "invitations"
+                ? "var(--text-primary)"
+                : "var(--text-muted)",
+          }}
+        >
+          <Mail className="h-4 w-4" aria-hidden="true" />
+          Electee Invitations ({invitations.length})
+        </button>
+
+        <button
+          type="button"
+          role="tab"
           aria-selected={activeTab === "csv"}
           onClick={() => setActiveTab("csv")}
           className="inline-flex min-h-[48px] items-center gap-2 border-b-2 font-ui text-xs font-bold uppercase tracking-wider transition-colors"
@@ -277,7 +366,7 @@ export function MembersConsole({
               />
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <label
                 htmlFor="roster-status-filter"
                 className="font-tech text-xs font-bold uppercase tracking-wider"
@@ -304,6 +393,19 @@ export function MembersConsole({
                   </option>
                 ))}
               </select>
+              <button
+                type="button"
+                onClick={handleExportMembersCsv}
+                disabled={filteredProfiles.length === 0}
+                className="inline-flex min-h-[44px] items-center gap-1.5 border px-3.5 font-ui text-xs font-bold uppercase tracking-wider hover:bg-[var(--bg-surface)] disabled:opacity-50"
+                style={{
+                  borderColor: "var(--border-rule)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden={true} />
+                <span>Export Members CSV</span>
+              </button>
             </div>
           </div>
 
@@ -828,7 +930,18 @@ export function MembersConsole({
         </div>
       )}
 
-      {/* TAB 3: BULK CSV IMPORTER */}
+      {/* TAB 3: ELECTEE INVITATIONS & ONBOARDING FUNNEL */}
+      {activeTab === "invitations" && (
+        <ElecteeInvitationsPanel
+          semesters={semesters}
+          invitations={invitations}
+          tableReady={invitationsTableReady}
+          canInvite={canEditMembers}
+          onBanner={setBanner}
+        />
+      )}
+
+      {/* TAB 4: BULK CSV IMPORTER */}
       {activeTab === "csv" && (
         <div className="space-y-6">
           <div className="space-y-2">

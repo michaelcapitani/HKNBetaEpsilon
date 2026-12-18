@@ -2,8 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient, getCurrentProfile } from "@/lib/supabase/server";
+import { createServiceRoleClient } from "@/lib/supabase/admin";
+import { sendEmail } from "@/lib/email/mailer";
+import { getPortalBaseUrl, renderHknEmailLayout } from "@/lib/email/templates";
+import { createUserNotification } from "@/lib/notifications/server";
 import {
+  formatCents,
   parseDollarsToCents,
+  REIMBURSEMENT_STATUS_LABELS,
   type FinanceTxStatus,
   type FinanceTxType,
 } from "@/lib/finance/types";
@@ -48,7 +54,7 @@ export async function reviewReimbursementAction(input: {
   const { data: existing, error: fetchErr } = await auth.supabase
     .from("reimbursement_requests")
     .select(
-      "id, semester_id, event_id, title, category, amount_cents, vendor, purchase_date, status"
+      "id, semester_id, event_id, requester_id, title, category, amount_cents, vendor, purchase_date, status"
     )
     .eq("id", input.id)
     .maybeSingle();
@@ -126,6 +132,81 @@ export async function reviewReimbursementAction(input: {
     }
   }
 
+  // Best-effort in-app notification + status email to the requester
+  if (existing.requester_id) {
+    try {
+      const statusLabel = REIMBURSEMENT_STATUS_LABELS[input.nextStatus];
+      const amountFormatted = formatCents(existing.amount_cents);
+      const notifBody = trimmedNotes
+        ? `${amountFormatted} · ${statusLabel}. Treasurer note: ${trimmedNotes}`
+        : `${amountFormatted} · Status updated to ${statusLabel}.`;
+
+      await createUserNotification({
+        userId: existing.requester_id,
+        kind: "reimbursement_status",
+        title: `Reimbursement ${statusLabel}: ${existing.title}`,
+        body: notifBody,
+        href: "/reimbursements",
+      });
+
+      const reader = createServiceRoleClient() ?? auth.supabase;
+      const { data: requester } = await reader
+        .from("profiles")
+        .select("email, full_name, email_prefs")
+        .eq("id", existing.requester_id)
+        .maybeSingle<{
+          email: string | null;
+          full_name: string | null;
+          email_prefs: Record<string, boolean> | null;
+        }>();
+
+      const wantsEmails = requester?.email_prefs?.reimbursements !== false;
+      if (requester?.email && wantsEmails) {
+        const portalUrl = `${getPortalBaseUrl()}/reimbursements`;
+        const greeting = requester.full_name
+          ? `Hi ${requester.full_name},`
+          : "Hi,";
+        const statusSentence =
+          input.nextStatus === "paid"
+            ? `Your IEEE-HKN reimbursement request "${existing.title}" for ${amountFormatted} has been marked as Paid.`
+            : input.nextStatus === "approved"
+              ? `Your IEEE-HKN reimbursement request "${existing.title}" for ${amountFormatted} has been Approved and is queued for payout.`
+              : `Your IEEE-HKN reimbursement request "${existing.title}" for ${amountFormatted} was Rejected.`;
+
+        const paragraphs = [greeting, statusSentence];
+        if (trimmedNotes) {
+          paragraphs.push(`Treasurer note: ${trimmedNotes}`);
+        }
+        paragraphs.push(
+          "You can review the full status and history in the member portal."
+        );
+
+        const subject = `IEEE-HKN Reimbursement ${statusLabel}: ${existing.title}`;
+        const html = renderHknEmailLayout({
+          eyebrow: "IEEE-HKN Beta Epsilon · Chapter Treasury",
+          heading: `Reimbursement ${statusLabel}`,
+          bodyParagraphs: paragraphs,
+          ctaLabel: "View My Reimbursements",
+          ctaUrl: portalUrl,
+          footerNote:
+            "You can manage reimbursement email preferences in your IEEE-HKN profile settings.",
+        });
+
+        await sendEmail({
+          to: requester.email,
+          subject,
+          text: `${paragraphs.join("\n\n")}\n\n${portalUrl}`,
+          html,
+        });
+      }
+    } catch (notifyErr) {
+      console.error(
+        "[admin/finance] Failed to notify requester:",
+        notifyErr instanceof Error ? notifyErr.message : String(notifyErr)
+      );
+    }
+  }
+
   revalidateFinancePaths();
   const verb =
     input.nextStatus === "paid"
@@ -189,7 +270,7 @@ export async function createManualTransactionAction(input: {
     };
   }
 
-  revalidateFinancePaths();
+revalidateFinancePaths();
   return { ok: true, message: `Added ${input.status} ${input.txType}: "${description}".` };
 }
 
@@ -224,7 +305,7 @@ export async function updateTransactionStatusAction(input: {
     };
   }
 
-  revalidateFinancePaths();
+revalidateFinancePaths();
   return {
     ok: true,
     message:
@@ -272,7 +353,7 @@ export async function upsertCategoryBudgetAction(input: {
     return { ok: false, message: `Could not save budget: ${error.message}` };
   }
 
-  revalidateFinancePaths();
+revalidateFinancePaths();
   return { ok: true, message: `Saved budget for "${category}".` };
 }
 
@@ -322,6 +403,6 @@ export async function confirmEventFinancialsAction(input: {
     };
   }
 
-  revalidateFinancePaths();
+revalidateFinancePaths();
   return { ok: true, message: "Event actual financials confirmed." };
 }

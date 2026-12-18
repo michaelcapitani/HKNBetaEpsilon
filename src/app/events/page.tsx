@@ -13,6 +13,18 @@ export const metadata: Metadata = {
   description:
     "Upcoming chapter meetings, EECS tutoring sessions, tech talks, outreach, and service shifts for IEEE-Eta Kappa Nu Beta Epsilon at the University of Michigan.",
   alternates: { canonical: "/events" },
+  openGraph: {
+    title: "Events & Service Shifts | IEEE-HKN Beta Epsilon",
+    description:
+      "Upcoming chapter meetings, EECS tutoring sessions, tech talks, outreach, and service shifts for IEEE-Eta Kappa Nu (IEEE-HKN) Beta Epsilon.",
+    url: "/events",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Events & Service Shifts | IEEE-HKN Beta Epsilon",
+    description:
+      "RSVP for EECS tutoring, dB Cafe shifts, outreach, tech talks, and chapter meetings.",
+  },
 };
 
 async function EventsCatalogStream({

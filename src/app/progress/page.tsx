@@ -40,6 +40,25 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+function getCategoryEventsHref(
+  category: CategoryProgressSummary["category"]
+): string {
+  if (category.feature_hook === "tutoring") return "/events?type=tutoring";
+  if (category.feature_hook === "db_cafe") return "/events?type=db_cafe";
+
+  const key = `${category.slug} ${category.parent_slug ?? ""} ${category.name}`.toLowerCase();
+  if (/tutor|advis/.test(key)) return "/events?type=tutoring";
+  if (/db[_\s-]?cafe|cafe/.test(key)) return "/events?type=db_cafe";
+  if (/service|volunteer|outreach/.test(key)) return "/events?type=service";
+  if (/professional|corporate|career|tech\s*talk|resume|networking/.test(key)) {
+    return "/events?type=professional";
+  }
+  if (/social|mixer|banquet|game/.test(key)) return "/events?type=social";
+  if (/electee|initiation|interview/.test(key)) return "/events?type=electee";
+  if (/general|meeting|gm\b/.test(key)) return "/events?type=general";
+  return "/events";
+}
+
 function CategoryProgressRow({
   summary,
   semesterId,
@@ -75,13 +94,7 @@ function CategoryProgressRow({
         action={
           summary.category.unit !== "checklist" && !summary.isComplete ? (
             <Link
-              href={
-                summary.category.feature_hook === "tutoring"
-                  ? "/events?type=tutoring"
-                  : summary.category.feature_hook === "db_cafe"
-                    ? "/events?type=db_cafe"
-                    : "/events"
-              }
+              href={getCategoryEventsHref(summary.category)}
               className="font-ui text-xs font-bold uppercase tracking-wider hover:underline"
               style={{ color: "var(--brand-ieee-blue)" }}
             >
@@ -342,7 +355,7 @@ async function ProgressDetailsStream({
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="space-y-1">
-                      <div className="flex items-center gap-2 font-tech text-[11px] font-bold uppercase tracking-wider" style={{ color: "var(--brand-gold-ink)" }}>
+                      <div className="flex items-center gap-2 font-tech text-xs font-bold uppercase tracking-wider" style={{ color: "var(--brand-gold-ink)" }}>
                         <Award className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Distinction Track</span>
                       </div>
@@ -445,7 +458,7 @@ export default async function MyProgressPage({
   if (!isHknMember(profile)) {
     return (
       <HairlineSection
-        eyebrow="HKN Members Only"
+        eyebrow="IEEE-HKN Members Only"
         eyebrowTone="blue"
         title="Activity Progress Tracking"
       >

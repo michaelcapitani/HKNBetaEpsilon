@@ -84,6 +84,14 @@ export function getCommandItems(profile: UserProfile | null): CommandItem[] {
       keywords: ["cafe", "food", "snacks", "coffee", "ramen"],
     },
     {
+      id: "photocomp",
+      label: "Photocomp",
+      description: "Chapter photography contest gallery, voting & submissions",
+      group: "Public",
+      href: "/photocomp",
+      keywords: ["photo", "photography", "contest", "gallery", "vote"],
+    },
+    {
       id: "requirements",
       label: "Requirements",
       description: "Invitation criteria, electee tracks & active standing",
@@ -287,6 +295,46 @@ export function getCommandItems(profile: UserProfile | null): CommandItem[] {
           group: "Admin Console",
           href: "/admin/finance",
           keywords: ["treasurer", "budget", "reimbursements", "soas", "pnl"],
+        },
+        {
+          id: "db-cafe-pos",
+          label: "dB Cafe · POS Register",
+          description: "Launch point-of-sale register for cafe shifts",
+          group: "Admin Console",
+          href: "/db-cafe/pos",
+          keywords: ["pos", "register", "checkout", "cafe", "sales"],
+        },
+        {
+          id: "admin-db-cafe",
+          label: "Admin · dB Cafe & Inventory",
+          description: "Edit cafe hours, menu pricing, inventory & register settings",
+          group: "Admin Console",
+          href: "/admin/db-cafe",
+          keywords: ["cafe", "menu", "inventory", "stock", "pos"],
+        },
+        {
+          id: "admin-photocomp",
+          label: "Admin · Photocomp",
+          description: "Manage photo rounds, moderation, winners & ZIP exports",
+          group: "Admin Console",
+          href: "/admin/photocomp",
+          keywords: ["photo", "contest", "moderation", "winners"],
+        },
+        {
+          id: "admin-nationals",
+          label: "Admin · Nationals Hub",
+          description: "14-day Activity Reports, Annual Rollup, Induction CSV & vTools",
+          group: "Admin Console",
+          href: "/admin/nationals",
+          keywords: ["nationals", "vtools", "induction", "report", "activity"],
+        },
+        {
+          id: "admin-feedback",
+          label: "Admin · Feedback & Issues",
+          description: "Triage bug reports, suggestions & site feedback",
+          group: "Admin Console",
+          href: "/admin/feedback",
+          keywords: ["feedback", "issues", "bugs", "triage", "support"],
         }
       );
     }

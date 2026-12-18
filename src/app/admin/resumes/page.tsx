@@ -7,8 +7,10 @@ import type {
   SeekingType,
 } from "@/lib/resumes/types";
 import { HairlineSection } from "@/components/ui/hairline-section";
-import { AdminSubnav } from "@/components/admin/admin-subnav";
-import { ResumesConsole } from "@/components/admin/resumes-console";
+import {
+  ResumesConsole,
+  type RecruiterLinkAnalytics,
+} from "@/components/admin/resumes-console";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +39,7 @@ export default async function AdminResumesPage() {
   const supabase = await createServerSupabaseClient();
   let resumes: RecruiterResumeEntry[] = [];
   let shareLinks: RecruiterShareLinkRow[] = [];
+  const analyticsByLinkId: Record<string, RecruiterLinkAnalytics> = {};
 
   if (supabase) {
     const [{ data: resumeRows }, { data: linkRows }] = await Promise.all([
@@ -103,6 +106,57 @@ export default async function AdminResumesPage() {
     });
 
     shareLinks = (linkRows ?? []) as RecruiterShareLinkRow[];
+
+    if (shareLinks.length > 0) {
+      const linkIds = shareLinks.map((l) => l.id);
+      for (const id of linkIds) {
+        analyticsByLinkId[id] = {
+          views: 0,
+          singleDownloads: 0,
+          zipDownloads: 0,
+          lastActivityAt: null,
+        };
+      }
+
+      try {
+        const { data: eventRows, error: eventError } = await supabase
+          .from("recruiter_link_events")
+          .select("link_id, event_type, created_at")
+          .in("link_id", linkIds);
+
+        if (!eventError && Array.isArray(eventRows)) {
+          for (const ev of eventRows as Array<{
+            link_id: string;
+            event_type: string;
+            created_at: string;
+          }>) {
+            const bucket =
+              analyticsByLinkId[ev.link_id] ??
+              (analyticsByLinkId[ev.link_id] = {
+                views: 0,
+                singleDownloads: 0,
+                zipDownloads: 0,
+                lastActivityAt: null,
+              });
+            if (ev.event_type === "view") {
+              bucket.views += 1;
+            } else if (ev.event_type === "download_single") {
+              bucket.singleDownloads += 1;
+            } else if (ev.event_type === "download_zip") {
+              bucket.zipDownloads += 1;
+            }
+            if (
+              ev.created_at &&
+              (!bucket.lastActivityAt || ev.created_at > bucket.lastActivityAt)
+            ) {
+              bucket.lastActivityAt = ev.created_at;
+            }
+          }
+        }
+      } catch {
+        // Gracefully default to zero metrics if recruiter_link_events is not yet migrated
+      }
+    }
   }
 
   return (
@@ -122,10 +176,12 @@ export default async function AdminResumesPage() {
         </div>
       </section>
 
-      <AdminSubnav activePath="/admin/resumes" />
-
       <div className="mx-auto w-full max-w-[1680px] px-4 py-10 sm:px-6 lg:px-10">
-        <ResumesConsole resumes={resumes} shareLinks={shareLinks} />
+        <ResumesConsole
+          resumes={resumes}
+          shareLinks={shareLinks}
+          analyticsByLinkId={analyticsByLinkId}
+        />
       </div>
     </div>
   );

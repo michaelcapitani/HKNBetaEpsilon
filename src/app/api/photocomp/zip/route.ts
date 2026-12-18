@@ -6,6 +6,19 @@ import { buildZipArchive, type ZipFileEntry } from "@/lib/resumes/zip";
 
 export const dynamic = "force-dynamic";
 
+function sanitizeZipFileName(raw: string, fallback = "photo.jpg"): string {
+  const base = raw
+    .replace(/[\x00-\x1f\x7f]/g, "")
+    .split(/[/\\]/)
+    .pop() ?? "";
+  const cleaned = base
+    .replace(/\.\.+/g, "_")
+    .replace(/[^a-zA-Z0-9._-]+/g, "_")
+    .replace(/^[._-]+/, "")
+    .slice(0, 120);
+  return cleaned || fallback;
+}
+
 export async function GET(request: NextRequest) {
   const profile = await getCurrentProfile();
   if (!profile || !canManagePhotocomp(profile)) {
@@ -95,7 +108,7 @@ export async function GET(request: NextRequest) {
       .replace(/[^a-zA-Z0-9_-]+/g, "_")
       .slice(0, 24);
     const prefix = row.is_winner ? "WINNER_" : "";
-    const fileName = String(row.file_name || "photo.jpg");
+    const fileName = sanitizeZipFileName(String(row.file_name || "photo.jpg"));
 
     entries.push({
       name: `${prefix}${cat}_${who}_${fileName}`,

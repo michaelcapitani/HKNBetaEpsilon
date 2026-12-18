@@ -40,6 +40,7 @@ export interface AdminNavPermissions {
   canManageNationals: boolean;
   isAdmin: boolean;
   isAdvisor: boolean;
+  isOfficer?: boolean;
 }
 
 export interface AdminBadgeCounts {
@@ -47,6 +48,8 @@ export interface AdminBadgeCounts {
   pendingSubmissions: number;
   pendingAttendance: number;
   openVotes: number;
+  pendingReimbursements?: number;
+  openFeedback?: number;
 }
 
 interface SidebarItem {
@@ -106,6 +109,11 @@ export function AdminSidebar({
     setMobileOpen(false);
   }, [pathname]);
 
+  const isOfficer = Boolean(
+    permissions.isOfficer ?? (realIsOfficer && (!viewAs || viewAs === "officer"))
+  );
+  const canSeeOfficerPages = permissions.isAdmin || isOfficer;
+
   const groups: SidebarGroup[] = [
     {
       label: "Overview",
@@ -139,7 +147,7 @@ export function AdminSidebar({
           href: "/admin/semesters",
           label: "Semesters & Rules",
           icon: SlidersHorizontal,
-          visible: permissions.canManageProgress,
+          visible: permissions.canManageProgress || permissions.canEditContent,
         },
       ],
     },
@@ -190,12 +198,8 @@ export function AdminSidebar({
           href: "/admin/finance",
           label: "Treasury & Finance",
           icon: DollarSign,
-          visible:
-            permissions.isAdmin ||
-            permissions.canCreateEvents ||
-            permissions.canManageMembers ||
-            permissions.canEditContent ||
-            permissions.canManageDbCafe,
+          visible: canSeeOfficerPages,
+          badge: badges.pendingReimbursements,
         },
         {
           href: "/admin/photocomp",
@@ -236,7 +240,8 @@ export function AdminSidebar({
           href: "/admin/feedback",
           label: "Feedback & Issues",
           icon: MessageSquare,
-          visible: permissions.isAdmin || permissions.canEditContent,
+          visible: canSeeOfficerPages,
+          badge: badges.openFeedback,
         },
       ],
     },

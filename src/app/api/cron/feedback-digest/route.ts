@@ -2,6 +2,7 @@ import { timingSafeEqual } from "crypto";
 import { NextResponse } from "next/server";
 import { createServiceRoleClient } from "@/lib/supabase/admin";
 import { sendEmail } from "@/lib/email/mailer";
+import { escapeEmailHtml } from "@/lib/email/templates";
 import { isValidEmailFormat } from "@/lib/auth/policy";
 
 export const dynamic = "force-dynamic";
@@ -22,15 +23,6 @@ function constantTimeEquals(a: string, b: string): boolean {
   const bufB = Buffer.from(b);
   if (bufA.length !== bufB.length) return false;
   return timingSafeEqual(bufA, bufB);
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
 }
 
 function formatCategoryLabel(category: FeedbackRow["category"]): string {
@@ -109,21 +101,21 @@ function buildDigestContent(rows: FeedbackRow[]): {
         <div style="border:1px solid #CBD5E1;padding:14px 16px;margin-bottom:14px;background:#FFFFFF;">
           <div style="font-size:12px;margin-bottom:6px;">
             <span style="display:inline-block;background:${badgeColor};color:#FFFFFF;padding:2px 8px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;">
-              ${escapeHtml(formatCategoryLabel(row.category))}
+              ${escapeEmailHtml(formatCategoryLabel(row.category))}
             </span>
-            <span style="color:#475569;margin-left:8px;">#${idx + 1} · ${escapeHtml(
+            <span style="color:#475569;margin-left:8px;">#${idx + 1} · ${escapeEmailHtml(
               formatTimestamp(row.created_at)
             )} ET</span>
           </div>
           <div style="font-size:13px;color:#334155;margin-bottom:6px;">
-            <strong>From:</strong> ${escapeHtml(who)}${
+            <strong>From:</strong> ${escapeEmailHtml(who)}${
               row.page_url
-                ? ` &nbsp;|&nbsp; <strong>Page:</strong> ${escapeHtml(row.page_url)}`
+                ? ` &nbsp;|&nbsp; <strong>Page:</strong> ${escapeEmailHtml(row.page_url)}`
                 : ""
             }
           </div>
           <div style="font-size:14px;color:#0F172A;white-space:pre-wrap;line-height:1.5;">
-            ${escapeHtml(row.message)}
+            ${escapeEmailHtml(row.message)}
           </div>
         </div>
       `;

@@ -47,11 +47,20 @@ export interface RequirementGroupOption {
   feature_hook: RequirementFeatureHook | null;
 }
 
+export interface EventAttendanceStats {
+  registeredCount: number;
+  checkedInCount: number;
+  turnoutPercent: number | null;
+  waitlistedCount: number;
+  totalCreditsAwarded: number;
+}
+
 interface EventsAdminConsoleProps {
   events: EventWithShifts[];
   semesters: SemesterOption[];
   requirementGroups: RequirementGroupOption[];
   categorySlugById: Record<string, string>;
+  attendanceStatsByEventId?: Record<string, EventAttendanceStats>;
 }
 
 function toLocalInput(d: Date): string {
@@ -120,6 +129,7 @@ export function EventsAdminConsole({
   semesters,
   requirementGroups,
   categorySlugById,
+  attendanceStatsByEventId = {},
 }: EventsAdminConsoleProps) {
   const router = useRouter();
   const activeSemesterId =
@@ -430,6 +440,30 @@ export function EventsAdminConsole({
       }
     });
   }
+
+  const attendanceSummary = React.useMemo(() => {
+    let registered = 0;
+    let checkedIn = 0;
+    let waitlisted = 0;
+    let credits = 0;
+    for (const evt of events) {
+      const s = attendanceStatsByEventId[evt.id];
+      if (!s) continue;
+      registered += s.registeredCount;
+      checkedIn += s.checkedInCount;
+      waitlisted += s.waitlistedCount;
+      credits += s.totalCreditsAwarded;
+    }
+    const avgTurnout =
+      registered > 0 ? Math.round((checkedIn / registered) * 100) : null;
+    return {
+      registered,
+      checkedIn,
+      avgTurnout,
+      waitlisted,
+      credits: Math.round(credits * 100) / 100,
+    };
+  }, [events, attendanceStatsByEventId]);
 
   const filteredEvents = React.useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -1199,6 +1233,83 @@ export function EventsAdminConsole({
         )}
       </section>
 
+      {/* Attendance Analytics Summary Bar */}
+      <section
+        aria-label="Attendance Analytics"
+        className="border p-5"
+        style={{
+          borderColor: "var(--border-rule)",
+          backgroundColor: "var(--bg-surface)",
+          borderTop: "3px solid var(--brand-ieee-blue)",
+        }}
+      >
+        <div
+          className="mb-3 font-tech text-xs font-bold uppercase tracking-widest"
+          style={{ color: "var(--brand-ieee-blue)" }}
+        >
+          Attendance Analytics
+        </div>
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+          <div>
+            <div
+              className="font-tech text-xs uppercase tracking-wider"
+              style={{ color: "var(--text-muted)" }}
+            >
+              Registered
+            </div>
+            <div className="font-editorial text-2xl">
+              {attendanceSummary.registered}
+            </div>
+          </div>
+          <div>
+            <div
+              className="font-tech text-xs uppercase tracking-wider"
+              style={{ color: "var(--text-muted)" }}
+            >
+              Checked-In
+            </div>
+            <div className="font-editorial text-2xl">
+              {attendanceSummary.checkedIn}
+            </div>
+          </div>
+          <div>
+            <div
+              className="font-tech text-xs uppercase tracking-wider"
+              style={{ color: "var(--text-muted)" }}
+            >
+              Turnout %
+            </div>
+            <div className="font-editorial text-2xl">
+              {attendanceSummary.avgTurnout !== null
+                ? `${attendanceSummary.avgTurnout}%`
+                : "—"}
+            </div>
+          </div>
+          <div>
+            <div
+              className="font-tech text-xs uppercase tracking-wider"
+              style={{ color: "var(--text-muted)" }}
+            >
+              Waitlisted
+            </div>
+            <div className="font-editorial text-2xl">
+              {attendanceSummary.waitlisted}
+            </div>
+          </div>
+          <div>
+            <div
+              className="font-tech text-xs uppercase tracking-wider"
+              style={{ color: "var(--text-muted)" }}
+            >
+              Credits Awarded
+            </div>
+            <div className="font-editorial text-2xl">
+              {attendanceSummary.credits.toFixed(2).replace(/\.00$/, "")}
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Published Events Filter Bar & List */}
       <section className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -1274,13 +1385,26 @@ export function EventsAdminConsole({
                       categorySlugById[evt.requirement_category_id]
                     ? [categorySlugById[evt.requirement_category_id]]
                     : [];
+              const stats = attendanceStatsByEventId[evt.id] ?? {
+                registeredCount: evt.shifts.reduce(
+                  (sum, s) => sum + s.registered_count,
+                  0
+                ),
+                checkedInCount: 0,
+                turnoutPercent: null,
+                waitlistedCount: evt.shifts.reduce(
+                  (sum, s) => sum + s.waitlisted_count,
+                  0
+                ),
+                totalCreditsAwarded: 0,
+              };
               return (
                 <div
                   key={evt.id}
                   className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2 font-tech text-[11px] uppercase tracking-wider">
+                    <div className="flex flex-wrap items-center gap-2 font-tech text-xs uppercase tracking-wider">
                       <span
                         className="border px-1.5 py-0.5 font-bold"
                         style={{
@@ -1297,6 +1421,41 @@ export function EventsAdminConsole({
                         · {evt.shifts.length} shift
                         {evt.shifts.length === 1 ? "" : "s"}
                       </span>
+                      <span
+                        className="border px-1.5 py-0.5 font-semibold"
+                        style={{
+                          borderColor:
+                            stats.turnoutPercent !== null &&
+                            stats.turnoutPercent >= 70
+                              ? "var(--status-approved)"
+                              : "var(--border-rule)",
+                          color:
+                            stats.turnoutPercent !== null &&
+                            stats.turnoutPercent >= 70
+                              ? "var(--status-approved)"
+                              : "var(--text-secondary)",
+                        }}
+                      >
+                        {stats.turnoutPercent !== null
+                          ? `Turnout: ${stats.turnoutPercent}% (${stats.checkedInCount}/${stats.registeredCount})`
+                          : `${stats.registeredCount} Registered`}
+                      </span>
+                      {stats.waitlistedCount > 0 && (
+                        <span
+                          className="border px-1.5 py-0.5 font-semibold"
+                          style={{
+                            borderColor: "var(--brand-gold)",
+                            color: "var(--brand-gold-ink)",
+                          }}
+                        >
+                          {stats.waitlistedCount} Waitlisted
+                        </span>
+                      )}
+                      {stats.totalCreditsAwarded > 0 && (
+                        <span style={{ color: "var(--text-muted)" }}>
+                          · {stats.totalCreditsAwarded.toFixed(2).replace(/\.00$/, "")} cr
+                        </span>
+                      )}
                       {slugs.map((slug) => (
                         <span
                           key={slug}

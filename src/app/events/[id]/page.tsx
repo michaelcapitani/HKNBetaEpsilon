@@ -54,6 +54,13 @@ export async function generateMetadata({
   };
 }
 
+function safeJsonLd(value: unknown): string {
+  return JSON.stringify(value)
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/&/g, "\\u0026");
+}
+
 export default async function EventDetailPage({
   params,
   searchParams,
@@ -144,7 +151,7 @@ export default async function EventDetailPage({
       {eventJsonLd && (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(eventJsonLd) }}
+          dangerouslySetInnerHTML={{ __html: safeJsonLd(eventJsonLd) }}
         />
       )}
       <section className="bg-[#002855] text-white">
@@ -208,7 +215,7 @@ export default async function EventDetailPage({
                 Student Sign-ups
               </h2>
               <p className="text-sm" style={{ color: "var(--text-muted)" }}>
-                Students who signed up to attend. Visible to HKN members only — please
+                Students who signed up to attend. Visible to IEEE-HKN members only — please
                 keep their contact details private.
               </p>
             </div>

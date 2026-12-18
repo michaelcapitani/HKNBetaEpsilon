@@ -23,14 +23,20 @@ import {
 import {
   confirmEventFinancialsAction,
   submitReimbursementAction,
+  withdrawReimbursementAction,
   type ReimbursementActionResult,
 } from "@/app/reimbursements/actions";
+import {
+  compressReceiptFile,
+  formatFileSize,
+} from "@/lib/finance/receipt-compression";
 
 interface ReimbursementPortalClientProps {
   activeSemester: FinanceSemester | null;
   reimbursements: ReimbursementRequestRow[];
   events: EventFinanceRow[];
   isOfficer: boolean;
+  initialEventId?: string;
 }
 
 const INPUT_CLASS =
@@ -81,6 +87,11 @@ function StatusBadge({ status }: { status: ReimbursementStatus }) {
       fg: "var(--brand-scarlet)",
       border: "var(--brand-scarlet)",
     },
+    withdrawn: {
+      bg: "var(--bg-surface)",
+      fg: "var(--text-muted)",
+      border: "var(--border-rule)",
+    },
   };
   const style = palette[status];
   return (
@@ -122,6 +133,7 @@ export function ReimbursementPortalClient({
   reimbursements,
   events,
   isOfficer,
+  initialEventId,
 }: ReimbursementPortalClientProps) {
   const router = useRouter();
   const formRef = React.useRef<HTMLFormElement | null>(null);
@@ -132,10 +144,26 @@ export function ReimbursementPortalClient({
     FormData
   >(submitReimbursementAction, null);
 
-  // Controlled fields so officer pre-fill works seamlessly
-  const [selectedEventId, setSelectedEventId] = React.useState("");
-  const [title, setTitle] = React.useState("");
-  const [category, setCategory] = React.useState<string>(FINANCE_CATEGORIES[0]);
+  const matchedInitialEvent = React.useMemo(
+    () =>
+      initialEventId
+        ? events.find((e) => e.id === initialEventId) ?? null
+        : null,
+    [events, initialEventId]
+  );
+
+  // Controlled fields so officer pre-fill and ?event=<id> pre-selection work seamlessly
+  const [selectedEventId, setSelectedEventId] = React.useState(
+    () => matchedInitialEvent?.id ?? ""
+  );
+  const [title, setTitle] = React.useState(() =>
+    matchedInitialEvent ? `${matchedInitialEvent.title} Expenses` : ""
+  );
+  const [category, setCategory] = React.useState<string>(() =>
+    matchedInitialEvent
+      ? guessCategoryForEventType(matchedInitialEvent.event_type)
+      : FINANCE_CATEGORIES[0]
+  );
   const [amount, setAmount] = React.useState("");
   const [vendor, setVendor] = React.useState("");
   const [purchaseDate, setPurchaseDate] = React.useState(() =>
@@ -148,6 +176,14 @@ export function ReimbursementPortalClient({
   const [receiptFileName, setReceiptFileName] = React.useState<string | null>(
     null
   );
+  const [compressedReceipt, setCompressedReceipt] = React.useState<File | null>(
+    null
+  );
+  const [receiptCompressing, setReceiptCompressing] = React.useState(false);
+  const [receiptError, setReceiptError] = React.useState<string | null>(null);
+  const [withdrawingId, setWithdrawingId] = React.useState<string | null>(null);
+  const [withdrawResult, setWithdrawResult] =
+    React.useState<ReimbursementActionResult | null>(null);
 
   // Reset form after successful submission
   const lastStateRef = React.useRef<ReimbursementActionResult | null>(null);
@@ -161,11 +197,77 @@ export function ReimbursementPortalClient({
         setVendor("");
         setNotes("");
         setReceiptFileName(null);
+        setCompressedReceipt(null);
+        setReceiptError(null);
         formRef.current?.reset();
         router.refresh();
       }
     }
   }, [state, router]);
+
+  const handleReceiptChange = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    setReceiptError(null);
+    if (!file) {
+      setCompressedReceipt(null);
+      setReceiptFileName(null);
+      return;
+    }
+
+    if (file.type === "application/pdf") {
+      setCompressedReceipt(file);
+      setReceiptFileName(`${file.name} (${formatFileSize(file.size)})`);
+      return;
+    }
+
+    setReceiptCompressing(true);
+    setReceiptFileName(`Compressing ${file.name}…`);
+    try {
+      const processed = await compressReceiptFile(file);
+      setCompressedReceipt(processed);
+      if (processed.size < file.size) {
+        setReceiptFileName(
+          `${processed.name} (${formatFileSize(processed.size)}, compressed from ${formatFileSize(file.size)})`
+        );
+      } else {
+        setReceiptFileName(
+          `${processed.name} (${formatFileSize(processed.size)})`
+        );
+      }
+    } catch (err) {
+      setCompressedReceipt(null);
+      setReceiptFileName(null);
+      setReceiptError(
+        err instanceof Error ? err.message : "Could not process receipt file."
+      );
+      e.target.value = "";
+    } finally {
+      setReceiptCompressing(false);
+    }
+  };
+
+  const handleWithdraw = async (req: ReimbursementRequestRow) => {
+    if (
+      !window.confirm(
+        `Withdraw your reimbursement request "${req.title}" (${formatCents(req.amount_cents)})?`
+      )
+    ) {
+      return;
+    }
+    setWithdrawingId(req.id);
+    setWithdrawResult(null);
+    try {
+      const res = await withdrawReimbursementAction(req.id);
+      setWithdrawResult(res);
+      if (res.ok) {
+        router.refresh();
+      }
+    } finally {
+      setWithdrawingId(null);
+    }
+  };
 
   const selectedEvent = React.useMemo(
     () => events.find((e) => e.id === selectedEventId) ?? null,
@@ -462,7 +564,16 @@ export function ReimbursementPortalClient({
           </p>
         </div>
 
-        <form ref={formRef} action={formAction} className="space-y-4">
+        <form
+          ref={formRef}
+          action={(fd) => {
+            if (compressedReceipt) {
+              fd.set("receipt", compressedReceipt);
+            }
+            formAction(fd);
+          }}
+          className="space-y-4"
+        >
           {activeSemester && (
             <input type="hidden" name="semester_id" value={activeSemester.id} />
           )}
@@ -514,6 +625,7 @@ export function ReimbursementPortalClient({
                 id="reimb-title"
                 name="title"
                 required
+                minLength={2}
                 maxLength={160}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
@@ -658,14 +770,8 @@ export function ReimbursementPortalClient({
                   name="receipt"
                   type="file"
                   accept="image/png,image/jpeg,image/webp,application/pdf"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    setReceiptFileName(
-                      file
-                        ? `${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`
-                        : null
-                    );
-                  }}
+                  disabled={receiptCompressing}
+                  onChange={handleReceiptChange}
                   className="min-h-[44px] flex-1 py-2 text-xs file:mr-3 file:border file:px-3 file:py-1.5 file:font-tech file:text-xs file:font-bold file:uppercase"
                 />
                 {receiptFileName && (
@@ -677,9 +783,19 @@ export function ReimbursementPortalClient({
                   </span>
                 )}
               </div>
+              {receiptError && (
+                <p
+                  role="alert"
+                  className="text-xs font-medium"
+                  style={{ color: "var(--brand-scarlet)" }}
+                >
+                  {receiptError}
+                </p>
+              )}
               <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-                Accepted: PNG, JPEG, WebP, or PDF up to 5 MB. Receipts are stored
-                privately for Treasurer &amp; SOAS review.
+                Accepted: PNG, JPEG, WebP, or PDF up to 5 MB. Phone photos are
+                automatically resized and compressed before upload. Receipts are
+                stored privately for Treasurer &amp; SOAS review.
               </p>
             </div>
 
@@ -721,11 +837,15 @@ export function ReimbursementPortalClient({
 
           <button
             type="submit"
-            disabled={pending}
+            disabled={pending || receiptCompressing}
             className="min-h-[44px] bg-[#002855] px-6 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-60"
             style={{ borderBottom: "3px solid #FFC72C" }}
           >
-            {pending ? "Submitting…" : "Submit Reimbursement Request"}
+            {pending
+              ? "Submitting…"
+              : receiptCompressing
+                ? "Compressing receipt…"
+                : "Submit Reimbursement Request"}
           </button>
         </form>
       </section>
@@ -753,6 +873,24 @@ export function ReimbursementPortalClient({
             </span>
           )}
         </div>
+
+        {withdrawResult && (
+          <div
+            role={withdrawResult.ok ? "status" : "alert"}
+            className="border-l-4 px-4 py-3 text-sm font-medium"
+            style={{
+              backgroundColor: "var(--bg-surface)",
+              borderColor: withdrawResult.ok
+                ? "var(--status-approved)"
+                : "var(--brand-scarlet)",
+              color: withdrawResult.ok
+                ? "var(--status-approved)"
+                : "var(--brand-scarlet)",
+            }}
+          >
+            {withdrawResult.message}
+          </div>
+        )}
 
         {reimbursements.length === 0 ? (
           <div
@@ -868,18 +1006,34 @@ export function ReimbursementPortalClient({
                       : ""}
                   </span>
 
-                  {req.receipt_signed_url && (
-                    <a
-                      href={req.receipt_signed_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex min-h-[44px] items-center gap-1.5 font-tech text-xs font-bold uppercase hover:underline"
-                      style={{ color: "var(--brand-ieee-blue)" }}
-                    >
-                      <span>View Receipt</span>
-                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                    </a>
-                  )}
+                  <div className="flex flex-wrap items-center gap-3">
+                    {req.receipt_signed_url && (
+                      <a
+                        href={req.receipt_signed_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-[44px] items-center gap-1.5 font-tech text-xs font-bold uppercase hover:underline"
+                        style={{ color: "var(--brand-ieee-blue)" }}
+                      >
+                        <span>View Receipt</span>
+                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                      </a>
+                    )}
+                    {req.status === "submitted" && (
+                      <button
+                        type="button"
+                        disabled={withdrawingId === req.id}
+                        onClick={() => handleWithdraw(req)}
+                        className="inline-flex min-h-[44px] items-center border px-3.5 font-tech text-xs font-bold uppercase tracking-wider hover:bg-[var(--bg-surface)] disabled:opacity-60"
+                        style={{
+                          borderColor: "var(--border-rule)",
+                          color: "var(--brand-scarlet)",
+                        }}
+                      >
+                        {withdrawingId === req.id ? "Withdrawing…" : "Withdraw"}
+                      </button>
+                    )}
+                  </div>
                 </div>
               </article>
             ))}

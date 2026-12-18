@@ -11,6 +11,7 @@ import { HairlineSection } from "@/components/ui/hairline-section";
 import { AdminSubnav } from "@/components/admin/admin-subnav";
 import {
   EventsAdminConsole,
+  type EventAttendanceStats,
   type RequirementGroupOption,
 } from "@/components/admin/events-admin-console";
 
@@ -45,18 +46,58 @@ export default async function AdminEventsPage() {
   let semesters: Array<{ id: string; name: string; is_active: boolean }> = [];
   let requirementGroups: RequirementGroupOption[] = [];
   let categorySlugById: Record<string, string> = {};
+  const attendanceStatsByEventId: Record<string, EventAttendanceStats> = {};
 
   if (supabase) {
-    const [{ data: semRows }, { data: catRows }] = await Promise.all([
-      supabase
-        .from("semesters")
-        .select("id, name, is_active")
-        .order("starts_on", { ascending: false }),
-      supabase
-        .from("requirement_categories")
-        .select("id, semester_id, slug, name, track, parent_slug, feature_hook")
-        .order("sort_order", { ascending: true }),
-    ]);
+    const eventIds = events.map((e) => e.id);
+    const [{ data: semRows }, { data: catRows }, { data: regRows }] =
+      await Promise.all([
+        supabase
+          .from("semesters")
+          .select("id, name, is_active")
+          .order("starts_on", { ascending: false }),
+        supabase
+          .from("requirement_categories")
+          .select("id, semester_id, slug, name, track, parent_slug, feature_hook")
+          .order("sort_order", { ascending: true }),
+        eventIds.length > 0
+          ? supabase
+              .from("event_registrations")
+              .select("event_id, rsvp_status, attendance_status, credits_awarded")
+              .in("event_id", eventIds)
+          : Promise.resolve({ data: [] }),
+      ]);
+
+    for (const r of regRows ?? []) {
+      const eventId = String(r.event_id ?? "");
+      if (!eventId) continue;
+      let stats = attendanceStatsByEventId[eventId];
+      if (!stats) {
+        stats = {
+          registeredCount: 0,
+          checkedInCount: 0,
+          turnoutPercent: null,
+          waitlistedCount: 0,
+          totalCreditsAwarded: 0,
+        };
+        attendanceStatsByEventId[eventId] = stats;
+      }
+      if (r.rsvp_status === "registered") stats.registeredCount += 1;
+      if (r.rsvp_status === "waitlisted") stats.waitlistedCount += 1;
+      if (r.attendance_status === "approved") {
+        stats.checkedInCount += 1;
+        stats.totalCreditsAwarded += Number(r.credits_awarded ?? 0);
+      }
+    }
+
+    for (const stats of Object.values(attendanceStatsByEventId)) {
+      stats.turnoutPercent =
+        stats.registeredCount > 0
+          ? Math.round((stats.checkedInCount / stats.registeredCount) * 100)
+          : null;
+      stats.totalCreditsAwarded =
+        Math.round(stats.totalCreditsAwarded * 100) / 100;
+    }
 
     semesters = semRows ?? [];
 
@@ -123,6 +164,7 @@ export default async function AdminEventsPage() {
           semesters={semesters}
           requirementGroups={requirementGroups}
           categorySlugById={categorySlugById}
+          attendanceStatsByEventId={attendanceStatsByEventId}
         />
       </div>
     </div>

@@ -20,6 +20,9 @@ export const PUBLIC_SITEMAP_ROUTES = [
   { path: "/leadership", changeFrequency: "monthly" as const, priority: 0.85 },
   { path: "/awards", changeFrequency: "monthly" as const, priority: 0.85 },
   { path: "/companies", changeFrequency: "monthly" as const, priority: 0.85 },
+  { path: "/feedback", changeFrequency: "monthly" as const, priority: 0.5 },
+  { path: "/privacy", changeFrequency: "yearly" as const, priority: 0.3 },
+  { path: "/terms", changeFrequency: "yearly" as const, priority: 0.3 },
 ];
 
 export const DISALLOWED_CRAWL_PATHS = [

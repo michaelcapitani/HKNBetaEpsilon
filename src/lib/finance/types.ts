@@ -22,7 +22,8 @@ export type ReimbursementStatus =
   | "submitted"
   | "approved"
   | "paid"
-  | "rejected";
+  | "rejected"
+  | "withdrawn";
 
 export type PaymentMethod =
   | "venmo"
@@ -44,6 +45,7 @@ export const REIMBURSEMENT_STATUS_LABELS: Record<ReimbursementStatus, string> = 
   approved: "Approved",
   paid: "Paid",
   rejected: "Rejected",
+  withdrawn: "Withdrawn",
 };
 
 export const FINANCE_TX_STATUS_LABELS: Record<FinanceTxStatus, string> = {

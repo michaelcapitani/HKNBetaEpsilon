@@ -3,7 +3,6 @@ import { getCurrentProfile } from "@/lib/supabase/server";
 import { canAccessAdminConsole, canManageNationals } from "@/lib/auth/policy";
 import { getNationalsHubData } from "@/lib/nationals/queries";
 import { HairlineSection } from "@/components/ui/hairline-section";
-import { AdminSubnav } from "@/components/admin/admin-subnav";
 import { NationalsHubClient } from "@/components/admin/nationals-hub-client";
 
 export const dynamic = "force-dynamic";
@@ -38,8 +37,6 @@ export default async function AdminNationalsPage({
           </p>
         </div>
       </section>
-
-      <AdminSubnav activePath="/admin/nationals" />
 
       <HairlineSection
         eyebrow="IEEE-HKN Beta Epsilon"

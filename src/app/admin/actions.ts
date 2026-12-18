@@ -16,12 +16,11 @@ export interface ActionResult<T = undefined> {
   data?: T;
 }
 
-const ALLOWED_IMAGE_TYPES = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/svg+xml",
-]);
+const IMAGE_MIME_TO_EXT: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
 const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 
 async function requireContentEditor() {
@@ -402,19 +401,19 @@ export async function uploadPublicAssetAction(
     return { ok: false, message: "No file provided." };
   }
 
-  if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+  const ext = IMAGE_MIME_TO_EXT[file.type];
+  if (!ext) {
     return {
       ok: false,
-      message: "Unsupported file type. Upload JPEG, PNG, WebP, or SVG.",
+      message: "Unsupported file type. Upload JPEG, PNG, or WebP.",
     };
   }
 
   if (file.size > MAX_UPLOAD_BYTES) {
-    return { ok: false, message: "File exceeds 5 MB upload limit." };
+    return { ok: false, message: "File exceeds 4 MB upload limit." };
   }
 
-  const ext = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "png";
-  const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const path = `${folder}/${crypto.randomUUID()}.${ext}`;
   const buffer = await file.arrayBuffer();
 
   const { error } = await auth.supabase.storage
@@ -461,8 +460,20 @@ export async function uploadCorporatePacketPdfAction(
     return { ok: false, message: "PDF exceeds the 10 MB upload limit." };
   }
 
-  const path = `corporate/sponsorship-packet-${Date.now()}.pdf`;
   const buffer = await file.arrayBuffer();
+  const header = new Uint8Array(buffer.slice(0, 5));
+  const isPdfMagic =
+    header.length === 5 &&
+    header[0] === 0x25 && // %
+    header[1] === 0x50 && // P
+    header[2] === 0x44 && // D
+    header[3] === 0x46 && // F
+    header[4] === 0x2d; // -
+  if (!isPdfMagic) {
+    return { ok: false, message: "Uploaded file is not a valid PDF document." };
+  }
+
+  const path = `corporate/sponsorship-packet-${Date.now()}.pdf`;
 
   const { error: uploadError } = await auth.supabase.storage
     .from("public-assets")

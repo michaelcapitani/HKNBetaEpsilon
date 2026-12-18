@@ -1,9 +1,8 @@
 "use server";
 
 import { headers } from "next/headers";
-import { createServiceRoleClient } from "@/lib/supabase/admin";
 import {
-  createPublicSupabaseClient,
+  createServerSupabaseClient,
   getCurrentProfile,
 } from "@/lib/supabase/server";
 import { isValidEmailFormat, normalizeEmail } from "@/lib/auth/policy";
@@ -183,7 +182,7 @@ export async function submitSiteFeedbackAction(
   }
 
   const profile = await getCurrentProfile();
-  const client = createServiceRoleClient() ?? createPublicSupabaseClient();
+  const client = await createServerSupabaseClient();
   if (!client) {
     return {
       ok: false,

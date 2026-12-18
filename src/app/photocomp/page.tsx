@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentProfile } from "@/lib/supabase/server";
@@ -11,10 +12,11 @@ import { PhotocompClient } from "@/components/photocomp/photocomp-client";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
+export const metadata: Metadata = {
   title: "Chapter Photocomp",
   description:
     "Member-only photo submission portal and gallery for IEEE-HKN Beta Epsilon.",
+  robots: { index: false, follow: false },
 };
 
 export default async function PhotocompPage({
@@ -34,7 +36,7 @@ export default async function PhotocompPage({
               Member Portal · Photocomp
             </div>
             <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
-              HKN Membership Required
+              IEEE-HKN Membership Required
             </h1>
           </div>
         </section>

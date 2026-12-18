@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getCurrentProfile } from "@/lib/supabase/server";
+import { createServerSupabaseClient, getCurrentProfile } from "@/lib/supabase/server";
 import {
   canAccessAdminConsole,
   canEditSiteContent,
@@ -18,10 +18,42 @@ export default async function AdminDbCafePage() {
   if (!profile) redirect("/login?next=/admin/db-cafe");
   if (!canAccessAdminConsole(profile)) redirect("/admin");
 
-  const [hours, menuItems] = await Promise.all([
+  const [hours, baseMenuItems, supabase] = await Promise.all([
     getDbCafeHours(true),
     getDbCafeMenuItems(true),
+    createServerSupabaseClient(),
   ]);
+
+  const restockMetaById = new Map<
+    string,
+    { par_level: number; unit_cost_cents: number }
+  >();
+  if (supabase && baseMenuItems.length > 0) {
+    const { data: metaRows, error: metaErr } = await supabase
+      .from("db_cafe_menu_items")
+      .select("id, par_level, unit_cost_cents");
+    if (!metaErr && Array.isArray(metaRows)) {
+      for (const row of metaRows) {
+        restockMetaById.set(String(row.id), {
+          par_level:
+            row.par_level === null || row.par_level === undefined
+              ? 5
+              : Number(row.par_level),
+          unit_cost_cents: Number(row.unit_cost_cents ?? 0),
+        });
+      }
+    }
+  }
+
+  const menuItems = baseMenuItems.map((item) => {
+    const meta = restockMetaById.get(item.id);
+    return {
+      ...item,
+      par_level: meta?.par_level ?? 5,
+      unit_cost_cents: meta?.unit_cost_cents ?? item.unit_cost_cents,
+    };
+  });
+
   const canEdit = canEditSiteContent(profile) || canManageDbCafe(profile);
 
   return (

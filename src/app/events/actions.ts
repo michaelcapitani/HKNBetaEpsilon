@@ -10,6 +10,7 @@ import {
   buildRsvpConfirmationEmail,
   buildWaitlistPromotionEmail,
 } from "@/lib/email/templates";
+import { createUserNotification } from "@/lib/notifications/server";
 
 export interface EventActionResult {
   ok: boolean;
@@ -131,6 +132,58 @@ export async function cancelShiftRsvpAction(
       if (legacyError) {
         return { ok: false, message: legacyError.message };
       }
+
+      // Fallback waitlist promotion when the atomic v2 RPC is not yet installed
+      if (adminClient) {
+        const [{ data: shiftCapRow }, { count: registeredCount }] =
+          await Promise.all([
+            adminClient
+              .from("event_shifts")
+              .select("capacity")
+              .eq("id", shiftId)
+              .maybeSingle(),
+            adminClient
+              .from("event_registrations")
+              .select("id", { count: "exact", head: true })
+              .eq("shift_id", shiftId)
+              .eq("rsvp_status", "registered"),
+          ]);
+
+        const capacity =
+          shiftCapRow?.capacity === null || shiftCapRow?.capacity === undefined
+            ? null
+            : Number(shiftCapRow.capacity);
+        const hasOpenSlot =
+          capacity === null || (registeredCount ?? 0) < capacity;
+
+        if (hasOpenSlot) {
+          const { data: nextWaitlisted } = await adminClient
+            .from("event_registrations")
+            .select("id, profile_id")
+            .eq("shift_id", shiftId)
+            .eq("rsvp_status", "waitlisted")
+            .order("created_at", { ascending: true })
+            .limit(1)
+            .maybeSingle();
+
+          if (nextWaitlisted?.id && nextWaitlisted?.profile_id) {
+            const { data: updatedRow } = await adminClient
+              .from("event_registrations")
+              .update({
+                rsvp_status: "registered",
+                updated_at: new Date().toISOString(),
+              })
+              .eq("id", nextWaitlisted.id)
+              .eq("rsvp_status", "waitlisted")
+              .select("profile_id")
+              .maybeSingle();
+
+            if (updatedRow?.profile_id) {
+              promotedProfileId = String(updatedRow.profile_id);
+            }
+          }
+        }
+      }
     } else {
       return { ok: false, message: v2Error.message };
     }
@@ -138,14 +191,14 @@ export async function cancelShiftRsvpAction(
     promotedProfileId = promotedData;
   }
 
-  // Email the atomically promoted member off the critical path via after()
+  // Notify and email the promoted member off the critical path via after()
   if (adminClient && promotedProfileId) {
     const targetProfileId = promotedProfileId;
     after(async () => {
       const [{ data: memberRow }, { data: shiftRow }] = await Promise.all([
         adminClient
           .from("profiles")
-          .select("email, full_name")
+          .select("email, full_name, email_prefs")
           .eq("id", targetProfileId)
           .maybeSingle(),
         adminClient
@@ -155,19 +208,40 @@ export async function cancelShiftRsvpAction(
           .maybeSingle(),
       ]);
 
-      if (memberRow?.email && shiftRow?.events) {
+      if (shiftRow?.events) {
         const evt = Array.isArray(shiftRow.events)
           ? shiftRow.events[0]
           : shiftRow.events;
-        const mail = buildWaitlistPromotionEmail({
-          memberName: memberRow.full_name || "Member",
-          eventTitle: evt.title,
-          shiftLabel: shiftRow.label,
-          timeRange: formatShiftTimeRange(shiftRow.start_time, shiftRow.end_time),
-          location: evt.location,
-          eventId: evt.id,
+        const timeRange = formatShiftTimeRange(
+          shiftRow.start_time,
+          shiftRow.end_time
+        );
+
+        await createUserNotification({
+          userId: targetProfileId,
+          kind: "event_waitlist_promoted",
+          title: `Waitlist promoted: ${evt.title}`,
+          body: `A spot opened up and you are now registered for ${shiftRow.label} (${timeRange}).`,
+          href: `/events/${evt.id}`,
         });
-        await sendEmail({ to: memberRow.email, ...mail });
+
+        const emailPrefs =
+          memberRow?.email_prefs && typeof memberRow.email_prefs === "object"
+            ? (memberRow.email_prefs as Record<string, unknown>)
+            : {};
+        const wantsEventEmails = emailPrefs.events !== false;
+
+        if (memberRow?.email && wantsEventEmails) {
+          const mail = buildWaitlistPromotionEmail({
+            memberName: memberRow.full_name || "Member",
+            eventTitle: evt.title,
+            shiftLabel: shiftRow.label,
+            timeRange,
+            location: evt.location,
+            eventId: evt.id,
+          });
+          await sendEmail({ to: memberRow.email, ...mail });
+        }
       }
     });
   }

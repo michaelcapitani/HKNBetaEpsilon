@@ -3,9 +3,14 @@
 import * as React from "react";
 import Link from "next/link";
 import {
+  Archive,
+  ArrowRight,
   Award,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   FileText,
+  GraduationCap,
   GripVertical,
   Pencil,
   Trash2,
@@ -23,6 +28,7 @@ import {
 } from "@/lib/progress/types";
 import { StatusLabel } from "@/components/ui/status-label";
 import {
+  archiveCurrentOfficersToLeadershipAction,
   cloneSemesterRequirementsAction,
   createAwardTrackAction,
   createRequirementCategoryAction,
@@ -30,9 +36,13 @@ import {
   deleteAwardTrackAction,
   deleteRequirementCategoryAction,
   deleteSemesterAction,
+  graduateCompletedElecteesAction,
+  loadSemesterTransitionDataAction,
   reorderRequirementCategoriesAction,
   setActiveSemesterAction,
   updateRequirementCategoryAction,
+  type TransitionElecteeItem,
+  type TransitionOfficerItem,
 } from "@/app/admin/semesters/actions";
 
 interface SemestersConsoleProps {
@@ -69,7 +79,75 @@ export function SemestersConsole({
     ok: boolean;
     message: string;
   } | null>(null);
+  const [wizardOpen, setWizardOpen] = React.useState(false);
+  const [wizardLoading, setWizardLoading] = React.useState(false);
+  const [wizardElectees, setWizardElectees] = React.useState<
+    TransitionElecteeItem[]
+  >([]);
+  const [wizardOfficers, setWizardOfficers] = React.useState<
+    TransitionOfficerItem[]
+  >([]);
+  const [wizardArchivedCount, setWizardArchivedCount] = React.useState(0);
+  const [selectedElecteeIds, setSelectedElecteeIds] = React.useState<string[]>(
+    []
+  );
+  const [wizardError, setWizardError] = React.useState<string | null>(null);
   const [isPending, startTransition] = React.useTransition();
+
+  const refreshWizardData = React.useCallback(async (semesterId: string) => {
+    setWizardLoading(true);
+    setWizardError(null);
+    const res = await loadSemesterTransitionDataAction(semesterId);
+    setWizardLoading(false);
+    if (!res.ok) {
+      setWizardError(res.error ?? "Could not load transition data.");
+      return;
+    }
+    setWizardElectees(res.electees);
+    setWizardOfficers(res.officers);
+    setWizardArchivedCount(res.archivedOfficerCount);
+    setSelectedElecteeIds((prev) =>
+      prev.filter((id) => res.electees.some((e) => e.id === id))
+    );
+  }, []);
+
+  React.useEffect(() => {
+    if (wizardOpen) {
+      void refreshWizardData(selectedSemId);
+    }
+  }, [wizardOpen, selectedSemId, refreshWizardData]);
+
+  function toggleElecteeSelection(id: string) {
+    setSelectedElecteeIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  }
+
+  function handleGraduateSelected() {
+    if (selectedElecteeIds.length === 0) return;
+    startTransition(async () => {
+      const res = await graduateCompletedElecteesAction(
+        selectedSemId,
+        selectedElecteeIds
+      );
+      setBanner(res);
+      if (res.ok) {
+        setSelectedElecteeIds([]);
+        await refreshWizardData(selectedSemId);
+      }
+    });
+  }
+
+  function handleArchiveOfficers() {
+    if (!selectedSemId) return;
+    startTransition(async () => {
+      const res = await archiveCurrentOfficersToLeadershipAction(selectedSemId);
+      setBanner(res);
+      if (res.ok) {
+        await refreshWizardData(selectedSemId);
+      }
+    });
+  }
 
   React.useEffect(() => {
     setLocalCategories(categories);
@@ -294,6 +372,370 @@ export function SemestersConsole({
           </button>
         </div>
       )}
+
+      {/* Guided Semester Transition Wizard */}
+      <section
+        className="border border-t-4"
+        style={{
+          borderColor: "var(--border-rule)",
+          borderTopColor: "#FFC72C",
+          backgroundColor: "var(--bg-surface)",
+        }}
+      >
+        <button
+          type="button"
+          onClick={() => setWizardOpen((open) => !open)}
+          aria-expanded={wizardOpen}
+          className="flex min-h-[56px] w-full items-center justify-between gap-4 px-5 py-4 text-left hover:opacity-90"
+        >
+          <div className="space-y-0.5">
+            <div
+              className="font-tech text-xs font-bold uppercase tracking-widest"
+              style={{ color: "var(--brand-ieee-blue)" }}
+            >
+              Semester Turnover Checklist
+            </div>
+            <h2 className="font-editorial text-2xl font-normal">
+              Guided Semester Transition Wizard
+            </h2>
+          </div>
+          <span
+            className="inline-flex min-h-[44px] items-center gap-1.5 border px-3 font-ui text-xs font-bold uppercase tracking-wider shrink-0"
+            style={{
+              borderColor: "var(--border-rule)",
+              color: "var(--text-primary)",
+              backgroundColor: "var(--bg-canvas)",
+            }}
+          >
+            {wizardOpen ? (
+              <>
+                <span>Collapse</span>
+                <ChevronUp className="h-4 w-4" aria-hidden="true" />
+              </>
+            ) : (
+              <>
+                <span>Open Wizard</span>
+                <ChevronDown className="h-4 w-4" aria-hidden="true" />
+              </>
+            )}
+          </span>
+        </button>
+
+        {wizardOpen && (
+          <div
+            className="space-y-6 border-t px-5 py-6"
+            style={{ borderColor: "var(--border-rule)" }}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
+                Target semester:{" "}
+                <strong style={{ color: "var(--text-primary)" }}>
+                  {semesters.find((s) => s.id === selectedSemId)?.name ??
+                    "None selected"}
+                </strong>
+                . Select a semester below to switch the target.
+              </p>
+              <button
+                type="button"
+                disabled={wizardLoading || isPending}
+                onClick={() => void refreshWizardData(selectedSemId)}
+                className="inline-flex min-h-[44px] items-center border px-3 font-ui text-xs font-bold uppercase tracking-wider disabled:opacity-50"
+                style={{
+                  borderColor: "var(--border-rule)",
+                  backgroundColor: "var(--bg-canvas)",
+                }}
+              >
+                {wizardLoading ? "Refreshing..." : "Refresh Counts"}
+              </button>
+            </div>
+
+            {wizardError && (
+              <p
+                className="border-l-4 px-3 py-2 text-xs"
+                style={{
+                  borderColor: "var(--brand-scarlet)",
+                  backgroundColor: "var(--bg-canvas)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                {wizardError}
+              </p>
+            )}
+
+            <div className="grid gap-6 lg:grid-cols-2">
+              {/* Step 1 */}
+              <div
+                className="border p-4 space-y-3"
+                style={{
+                  borderColor: "var(--border-rule)",
+                  backgroundColor: "var(--bg-canvas)",
+                }}
+              >
+                <div
+                  className="font-tech text-xs font-bold uppercase tracking-wider"
+                  style={{ color: "var(--brand-ieee-blue)" }}
+                >
+                  Step 1 · Create / Activate &amp; Clone Rules
+                </div>
+                <p
+                  className="text-xs leading-relaxed"
+                  style={{ color: "var(--text-secondary)" }}
+                >
+                  Create the new academic semester, mark it active, and copy
+                  requirement tracks and custom award tracks from the previous
+                  term.
+                </p>
+                {semesters.length > 1 && selectedSemId ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select
+                      value={cloneSourceId}
+                      onChange={(e) => setCloneSourceId(e.target.value)}
+                      aria-label="Source semester for transition clone"
+                      className="min-h-[44px] flex-1 border px-3 text-xs"
+                      style={{
+                        backgroundColor: "var(--bg-surface)",
+                        borderColor: "var(--border-rule)",
+                      }}
+                    >
+                      <option value="">Copy rules from...</option>
+                      {semesters
+                        .filter((s) => s.id !== selectedSemId)
+                        .map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.name}
+                          </option>
+                        ))}
+                    </select>
+                    <button
+                      type="button"
+                      disabled={isPending || !cloneSourceId}
+                      onClick={handleCloneRules}
+                      className="inline-flex min-h-[44px] items-center bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-40"
+                    >
+                      Clone Rules
+                    </button>
+                  </div>
+                ) : (
+                  <a
+                    href="#sem-name"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 border px-4 font-ui text-xs font-bold uppercase tracking-wider"
+                    style={{ borderColor: "var(--border-rule)" }}
+                  >
+                    <span>Jump to Add Semester</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </a>
+                )}
+              </div>
+
+              {/* Step 3 */}
+              <div
+                className="border p-4 space-y-3"
+                style={{
+                  borderColor: "var(--border-rule)",
+                  backgroundColor: "var(--bg-canvas)",
+                }}
+              >
+                <div
+                  className="flex items-center gap-1.5 font-tech text-xs font-bold uppercase tracking-wider"
+                  style={{ color: "var(--brand-ieee-blue)" }}
+                >
+                  <Archive className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Step 3 · Archive Officers to Leadership</span>
+                </div>
+                <p
+                  className="text-xs leading-relaxed"
+                  style={{ color: "var(--text-secondary)" }}
+                >
+                  Snapshot current officer profiles into{" "}
+                  <code className="font-tech">leadership_entries</code> before
+                  turnover. Currently{" "}
+                  <strong>{wizardOfficers.length}</strong> active officer
+                  profile{wizardOfficers.length === 1 ? "" : "s"} ·{" "}
+                  <strong>{wizardArchivedCount}</strong> already archived for
+                  this semester.
+                </p>
+                <button
+                  type="button"
+                  disabled={
+                    isPending ||
+                    wizardLoading ||
+                    !selectedSemId ||
+                    wizardOfficers.length === 0
+                  }
+                  onClick={handleArchiveOfficers}
+                  className="inline-flex min-h-[44px] items-center gap-2 px-4 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
+                  style={{
+                    backgroundColor: "#002855",
+                    borderBottom: "3px solid #FFC72C",
+                  }}
+                >
+                  <Archive className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>
+                    Archive {wizardOfficers.length} Officer
+                    {wizardOfficers.length === 1 ? "" : "s"}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {/* Step 2: Graduate Electees */}
+            <div
+              className="border p-4 space-y-3"
+              style={{
+                borderColor: "var(--border-rule)",
+                backgroundColor: "var(--bg-canvas)",
+              }}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div
+                  className="flex items-center gap-1.5 font-tech text-xs font-bold uppercase tracking-wider"
+                  style={{ color: "var(--brand-ieee-blue)" }}
+                >
+                  <GraduationCap className="h-4 w-4" aria-hidden="true" />
+                  <span>
+                    Step 2 · Graduate Electees → Active Members (
+                    {wizardElectees.length})
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={wizardElectees.length === 0}
+                    onClick={() =>
+                      setSelectedElecteeIds(wizardElectees.map((e) => e.id))
+                    }
+                    className="inline-flex min-h-[44px] items-center border px-3 font-ui text-xs font-bold uppercase disabled:opacity-40"
+                    style={{ borderColor: "var(--border-rule)" }}
+                  >
+                    Select All
+                  </button>
+                  <button
+                    type="button"
+                    disabled={selectedElecteeIds.length === 0}
+                    onClick={() => setSelectedElecteeIds([])}
+                    className="inline-flex min-h-[44px] items-center border px-3 font-ui text-xs font-bold uppercase disabled:opacity-40"
+                    style={{ borderColor: "var(--border-rule)" }}
+                  >
+                    Clear
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isPending || selectedElecteeIds.length === 0}
+                    onClick={handleGraduateSelected}
+                    className="inline-flex min-h-[44px] items-center gap-2 px-4 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
+                    style={{
+                      backgroundColor: "#002855",
+                      borderBottom: "3px solid #FFC72C",
+                    }}
+                  >
+                    <span>
+                      Graduate Selected ({selectedElecteeIds.length})
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              {wizardLoading ? (
+                <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+                  Loading current electees...
+                </p>
+              ) : wizardElectees.length === 0 ? (
+                <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+                  No profiles currently have Electee status.
+                </p>
+              ) : (
+                <div
+                  className="max-h-64 divide-y overflow-y-auto border"
+                  style={{ borderColor: "var(--border-rule)" }}
+                >
+                  {wizardElectees.map((electee) => {
+                    const checked = selectedElecteeIds.includes(electee.id);
+                    return (
+                      <label
+                        key={electee.id}
+                        className="flex min-h-[44px] cursor-pointer items-center justify-between gap-3 px-3 py-2 text-xs hover:opacity-90"
+                        style={{
+                          backgroundColor: checked
+                            ? "var(--bg-surface)"
+                            : undefined,
+                        }}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleElecteeSelection(electee.id)}
+                            className="h-4 w-4 shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <div className="font-semibold truncate">
+                              {electee.full_name ||
+                                electee.uniqname ||
+                                electee.email}
+                            </div>
+                            <div
+                              className="font-tech text-xs truncate"
+                              style={{ color: "var(--text-muted)" }}
+                            >
+                              {electee.email}
+                              {electee.major ? ` · ${electee.major}` : ""}
+                            </div>
+                          </div>
+                        </div>
+                        <span
+                          className="shrink-0 border px-2 py-0.5 font-tech text-xs uppercase"
+                          style={{
+                            borderColor: "var(--border-rule)",
+                            color: "var(--text-muted)",
+                          }}
+                        >
+                          {electee.electee_level === "grad" ? "Grad" : "UG"}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Step 4: Export Nationals CSV */}
+            <div
+              className="flex flex-wrap items-center justify-between gap-4 border p-4"
+              style={{
+                borderColor: "var(--border-rule)",
+                backgroundColor: "var(--bg-canvas)",
+              }}
+            >
+              <div className="space-y-1">
+                <div
+                  className="font-tech text-xs font-bold uppercase tracking-wider"
+                  style={{ color: "var(--brand-ieee-blue)" }}
+                >
+                  Step 4 · Export IEEE-HKN Nationals Induction CSV
+                </div>
+                <p
+                  className="text-xs"
+                  style={{ color: "var(--text-secondary)" }}
+                >
+                  Download the induction roster CSV and file semester updates in
+                  the Nationals Chapter Operations Hub.
+                </p>
+              </div>
+              <Link
+                href="/admin/nationals"
+                className="inline-flex min-h-[44px] items-center gap-2 border px-4 font-ui text-xs font-bold uppercase tracking-wider hover:opacity-80 shrink-0"
+                style={{
+                  borderColor: "var(--border-rule)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                <span>Open Nationals Hub</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+        )}
+      </section>
 
       {/* Semesters List + Create Form */}
       <div className="grid gap-8 lg:grid-cols-2">

@@ -1,6 +1,8 @@
 import type { MetadataRoute } from "next";
 import { getSiteUrl, PUBLIC_SITEMAP_ROUTES } from "@/lib/seo/site-url";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createPublicSupabaseClient } from "@/lib/supabase/server";
+
+export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = getSiteUrl();
@@ -16,7 +18,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   );
 
   try {
-    const supabase = await createServerSupabaseClient();
+    const supabase = createPublicSupabaseClient();
     if (supabase) {
       const { data: publicEvents } = await supabase
         .from("events")

@@ -62,26 +62,19 @@ export default async function AdminElectionsPage({
   const talliesByPoll: Record<string, PollTallySummary> = {};
 
   if (supabase) {
-    const [{ data: electionRows }, { data: profileRows }, { data: pollRows }] =
-      await Promise.all([
-        supabase
-          .from("elections")
-          .select("*")
-          .order("created_at", { ascending: false }),
-        supabase.from("profiles").select("id, full_name, uniqname, email"),
-        supabase
-          .from("polls")
-          .select("*")
-          .order("created_at", { ascending: false }),
-      ]);
+    const [{ data: electionRows }, { data: pollRows }] = await Promise.all([
+      supabase
+        .from("elections")
+        .select("*")
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("polls")
+        .select("*")
+        .order("created_at", { ascending: false }),
+    ]);
 
     elections = (electionRows ?? []) as ElectionRow[];
     polls = (pollRows ?? []) as PollRow[];
-
-    for (const p of profileRows ?? []) {
-      nameMap[p.id as string] =
-        (p.full_name as string) || (p.uniqname as string) || (p.email as string);
-    }
 
     if (polls.length > 0) {
       const pollIds = polls.map((p) => p.id);
@@ -130,9 +123,42 @@ export default async function AdminElectionsPage({
       ]);
 
       positions = (posRows ?? []) as ElectionPositionRow[];
-      nominations = (
-        (nomRows ?? []) as Omit<ElectionNominationRow, "nominee">[]
-      ).map((n) => ({
+      const rawNoms = (nomRows ?? []) as Omit<ElectionNominationRow, "nominee">[];
+
+      const referencedProfileIds = Array.from(
+        new Set(
+          rawNoms
+            .flatMap((n) => [n.nominee_profile_id, n.nominated_by_profile_id])
+            .filter((id): id is string => Boolean(id))
+        )
+      );
+
+      await Promise.all([
+        referencedProfileIds.length > 0
+          ? supabase
+              .from("profiles")
+              .select("id, full_name, uniqname, email")
+              .in("id", referencedProfileIds)
+              .then(({ data: profileRows }) => {
+                for (const p of profileRows ?? []) {
+                  nameMap[p.id as string] =
+                    (p.full_name as string) ||
+                    (p.uniqname as string) ||
+                    (p.email as string);
+                }
+              })
+          : Promise.resolve(),
+        ...positions.map(async (p) => {
+          const { data: tallyRows } = await supabase.rpc("get_position_tally", {
+            p_position_id: p.id,
+          });
+          tallies[p.id] = summarizePositionTally(
+            (tallyRows ?? []) as RawTallyRow[]
+          );
+        }),
+      ]);
+
+      nominations = rawNoms.map((n) => ({
         ...n,
         nominee: {
           id: n.nominee_profile_id,
@@ -141,17 +167,6 @@ export default async function AdminElectionsPage({
           uniqname: null,
         },
       }));
-
-      await Promise.all(
-        positions.map(async (p) => {
-          const { data: tallyRows } = await supabase.rpc("get_position_tally", {
-            p_position_id: p.id,
-          });
-          tallies[p.id] = summarizePositionTally(
-            (tallyRows ?? []) as RawTallyRow[]
-          );
-        })
-      );
     }
   }
 
