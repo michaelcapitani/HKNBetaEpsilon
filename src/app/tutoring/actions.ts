@@ -127,6 +127,7 @@ export async function submitStudentTutoringSignupAction(
         fieldErrors: { student_email: "Already signed up for this shift." },
       };
     }
+    console.error("[tutoring-signup] insert failed:", error.code, error.message);
     return { ok: false, message: "We couldn't save your sign-up. Please try again." };
   }
 
