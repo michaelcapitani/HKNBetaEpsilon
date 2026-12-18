@@ -41,12 +41,20 @@ export default async function AdminDbCafePage() {
             </p>
           </div>
 
-          <Link
-            href="/db-cafe/pos"
-            className="inline-flex min-h-[44px] items-center bg-[#FFC72C] px-5 font-ui text-xs font-bold uppercase tracking-wider text-[#002855] hover:opacity-90"
-          >
-            Launch POS Register &amp; Stock →
-          </Link>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/admin/finance"
+              className="inline-flex min-h-[44px] items-center border border-white/30 bg-white/10 px-4 font-tech text-xs font-semibold uppercase tracking-wider text-white hover:bg-white/20"
+            >
+              Synced to Treasury &amp; Finance →
+            </Link>
+            <Link
+              href="/db-cafe/pos"
+              className="inline-flex min-h-[44px] items-center bg-[#FFC72C] px-5 font-ui text-xs font-bold uppercase tracking-wider text-[#002855] hover:opacity-90"
+            >
+              Launch POS Register &amp; Stock →
+            </Link>
+          </div>
         </div>
       </section>
 

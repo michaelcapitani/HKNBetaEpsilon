@@ -55,6 +55,11 @@ export interface ChapterEventRow {
   created_by: string | null;
   is_published: boolean;
   qr_checkin_enabled: boolean;
+  expected_revenue_cents?: number | null;
+  expected_cost_cents?: number | null;
+  actual_revenue_cents?: number | null;
+  actual_cost_cents?: number | null;
+  finance_confirmed_at?: string | null;
   created_at: string;
   updated_at: string;
 }

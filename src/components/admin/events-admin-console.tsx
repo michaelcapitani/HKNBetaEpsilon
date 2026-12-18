@@ -138,6 +138,8 @@ export function EventsAdminConsole({
   );
   const [defaultCredits, setDefaultCredits] = React.useState("1.0");
   const [qrEnabled, setQrEnabled] = React.useState(true);
+  const [expectedRevenue, setExpectedRevenue] = React.useState("");
+  const [expectedCost, setExpectedCost] = React.useState("");
   const [shifts, setShifts] = React.useState<ShiftInput[]>([defaultShift()]);
 
   // Recurring weekly shift generator
@@ -178,6 +180,8 @@ export function EventsAdminConsole({
     );
     setDefaultCredits("1.0");
     setQrEnabled(true);
+    setExpectedRevenue("");
+    setExpectedCost("");
     setShifts([defaultShift()]);
     setShowRecurring(false);
   }
@@ -200,6 +204,16 @@ export function EventsAdminConsole({
     setSelectedSlugs(slugs);
     setDefaultCredits(String(evt.default_credit_value ?? 1));
     setQrEnabled(Boolean(evt.qr_checkin_enabled));
+    setExpectedRevenue(
+      evt.expected_revenue_cents && evt.expected_revenue_cents > 0
+        ? (evt.expected_revenue_cents / 100).toFixed(2)
+        : ""
+    );
+    setExpectedCost(
+      evt.expected_cost_cents && evt.expected_cost_cents > 0
+        ? (evt.expected_cost_cents / 100).toFixed(2)
+        : ""
+    );
     setShifts(
       evt.shifts.length > 0
         ? evt.shifts.map((s) => ({
@@ -386,6 +400,8 @@ export function EventsAdminConsole({
         requirement_category_slugs: selectedSlugs,
         default_credit_value: defaultCredits,
         qr_checkin_enabled: qrEnabled,
+        expected_revenue: expectedRevenue,
+        expected_cost: expectedCost,
         shifts,
       };
       const res = editingEventId
@@ -803,6 +819,54 @@ export function EventsAdminConsole({
                   })}
                 </div>
               )}
+            </div>
+
+            {/* Optional Event Budget / Finance Projections */}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1">
+                <label
+                  htmlFor="evt-expected-revenue"
+                  className="block font-ui text-xs font-semibold"
+                >
+                  Expected Revenue ($) <span className="font-normal opacity-70">(Optional)</span>
+                </label>
+                <input
+                  id="evt-expected-revenue"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  placeholder="0.00"
+                  value={expectedRevenue}
+                  onChange={(e) => setExpectedRevenue(e.target.value)}
+                  className="min-h-[44px] w-full border px-3 font-tech text-sm"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-rule)",
+                  }}
+                />
+              </div>
+              <div className="space-y-1">
+                <label
+                  htmlFor="evt-expected-cost"
+                  className="block font-ui text-xs font-semibold"
+                >
+                  Expected Cost ($) <span className="font-normal opacity-70">(Optional)</span>
+                </label>
+                <input
+                  id="evt-expected-cost"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  placeholder="0.00"
+                  value={expectedCost}
+                  onChange={(e) => setExpectedCost(e.target.value)}
+                  className="min-h-[44px] w-full border px-3 font-tech text-sm"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-rule)",
+                  }}
+                />
+              </div>
             </div>
 
             <div className="space-y-1">

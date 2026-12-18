@@ -10,6 +10,7 @@ import {
   Calendar,
   Camera,
   Coffee,
+  DollarSign,
   Eye,
   FileText,
   Globe,
@@ -184,6 +185,17 @@ export function AdminSidebar({
           externalQuickLink: permissions.canManageDbCafe
             ? { href: "/db-cafe/pos", label: "POS" }
             : undefined,
+        },
+        {
+          href: "/admin/finance",
+          label: "Treasury & Finance",
+          icon: DollarSign,
+          visible:
+            permissions.isAdmin ||
+            permissions.canCreateEvents ||
+            permissions.canManageMembers ||
+            permissions.canEditContent ||
+            permissions.canManageDbCafe,
         },
         {
           href: "/admin/photocomp",

@@ -32,6 +32,7 @@ export const DISALLOWED_CRAWL_PATHS = [
   "/progress",
   "/elections",
   "/photocomp",
+  "/reimbursements",
   "/db-cafe/pos",
   "/recruiter",
   "/login",

@@ -85,12 +85,21 @@ function resolveDefaultLocation(location: string, eventType: EventType): string 
   return "";
 }
 
+function parseOptionalDollarsToCents(raw?: string): number {
+  if (!raw || raw.trim() === "") return 0;
+  const parsed = Number(raw.replace(/[$,\s]/g, ""));
+  if (!Number.isFinite(parsed) || parsed < 0) return 0;
+  return Math.round(parsed * 100);
+}
+
 function revalidateEventPaths(eventId?: string) {
   revalidatePath("/events");
   if (eventId) revalidatePath(`/events/${eventId}`);
   revalidatePath("/tutoring");
   revalidatePath("/db-cafe");
   revalidatePath("/admin/events");
+  revalidatePath("/admin/finance");
+  revalidatePath("/reimbursements");
   revalidatePath("/progress");
   revalidatePath("/admin/progress");
 }
@@ -106,6 +115,8 @@ export async function createEventWithShiftsAction(payload: {
   requirement_category_slugs?: string[];
   default_credit_value: string;
   qr_checkin_enabled: boolean;
+  expected_revenue?: string;
+  expected_cost?: string;
   shifts: ShiftInput[];
 }): Promise<AdminEventActionResult> {
   const caller = await getCurrentProfile();
@@ -170,6 +181,8 @@ export async function createEventWithShiftsAction(payload: {
       requirement_category_slugs: slugs,
       default_credit_value: defaultCredits,
       qr_checkin_enabled: payload.qr_checkin_enabled,
+      expected_revenue_cents: parseOptionalDollarsToCents(payload.expected_revenue),
+      expected_cost_cents: parseOptionalDollarsToCents(payload.expected_cost),
       is_published: true,
       created_by: caller.id,
     })
@@ -220,6 +233,8 @@ export async function updateEventWithShiftsAction(payload: {
   requirement_category_slugs?: string[];
   default_credit_value: string;
   qr_checkin_enabled: boolean;
+  expected_revenue?: string;
+  expected_cost?: string;
   shifts: ShiftInput[];
 }): Promise<AdminEventActionResult> {
   const caller = await getCurrentProfile();
@@ -283,6 +298,8 @@ export async function updateEventWithShiftsAction(payload: {
       requirement_category_slugs: slugs,
       default_credit_value: defaultCredits,
       qr_checkin_enabled: payload.qr_checkin_enabled,
+      expected_revenue_cents: parseOptionalDollarsToCents(payload.expected_revenue),
+      expected_cost_cents: parseOptionalDollarsToCents(payload.expected_cost),
     })
     .eq("id", payload.id);
 

@@ -177,6 +177,14 @@ export function getCommandItems(profile: UserProfile | null): CommandItem[] {
           href: "/elections",
           shortcut: "G V",
           keywords: ["vote", "ballot", "nominations"],
+        },
+        {
+          id: "reimbursements",
+          label: "Reimbursements",
+          description: "Submit expense receipts & confirm past event financials",
+          group: "Member Portal",
+          href: "/reimbursements",
+          keywords: ["finance", "treasury", "receipt", "expense", "venmo", "zelle"],
         }
       );
     }
@@ -271,6 +279,14 @@ export function getCommandItems(profile: UserProfile | null): CommandItem[] {
           group: "Admin Console",
           href: "/admin/sponsors",
           keywords: ["corporate", "partners", "tiers"],
+        },
+        {
+          id: "admin-finance",
+          label: "Admin · Treasury & Finance",
+          description: "Budgets, ledger, dB Cafe revenue & reimbursement queue",
+          group: "Admin Console",
+          href: "/admin/finance",
+          keywords: ["treasurer", "budget", "reimbursements", "soas", "pnl"],
         }
       );
     }

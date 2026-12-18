@@ -1,0 +1,891 @@
+"use client";
+
+import * as React from "react";
+import { useRouter } from "next/navigation";
+import {
+  CheckCircle2,
+  ExternalLink,
+  FileUp,
+  Receipt,
+  Sparkles,
+} from "lucide-react";
+import {
+  FINANCE_CATEGORIES,
+  formatCents,
+  PAYMENT_METHOD_LABELS,
+  REIMBURSEMENT_STATUS_LABELS,
+  type EventFinanceRow,
+  type FinanceSemester,
+  type PaymentMethod,
+  type ReimbursementRequestRow,
+  type ReimbursementStatus,
+} from "@/lib/finance/types";
+import {
+  confirmEventFinancialsAction,
+  submitReimbursementAction,
+  type ReimbursementActionResult,
+} from "@/app/reimbursements/actions";
+
+interface ReimbursementPortalClientProps {
+  activeSemester: FinanceSemester | null;
+  reimbursements: ReimbursementRequestRow[];
+  events: EventFinanceRow[];
+  isOfficer: boolean;
+}
+
+const INPUT_CLASS =
+  "min-h-[44px] w-full border px-3 font-ui text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2";
+const INPUT_STYLE: React.CSSProperties = {
+  borderColor: "var(--border-rule)",
+  backgroundColor: "var(--bg-canvas)",
+  color: "var(--text-primary)",
+};
+const LABEL_CLASS =
+  "block font-tech text-[11px] font-bold uppercase tracking-wider";
+
+const PAYMENT_PLACEHOLDERS: Record<PaymentMethod, string> = {
+  venmo: "e.g. @your-venmo-handle",
+  zelle: "e.g. phone number or email linked to Zelle",
+  check: "e.g. Full name & mailing address for check",
+  umich_shortcode: "e.g. 6-digit UMich shortcode / department chartfield",
+  other: "Describe how the Treasurer should reimburse you",
+};
+
+function centsToInputValue(cents: number | null | undefined): string {
+  if (cents === null || cents === undefined) return "";
+  return (cents / 100).toFixed(2);
+}
+
+function StatusBadge({ status }: { status: ReimbursementStatus }) {
+  const palette: Record<
+    ReimbursementStatus,
+    { bg: string; fg: string; border: string }
+  > = {
+    submitted: {
+      bg: "var(--bg-surface)",
+      fg: "var(--brand-gold-ink)",
+      border: "var(--brand-gold)",
+    },
+    approved: {
+      bg: "var(--bg-surface)",
+      fg: "var(--brand-ieee-blue)",
+      border: "var(--brand-ieee-blue)",
+    },
+    paid: {
+      bg: "var(--bg-surface)",
+      fg: "var(--status-approved)",
+      border: "var(--status-approved)",
+    },
+    rejected: {
+      bg: "var(--bg-surface)",
+      fg: "var(--brand-scarlet)",
+      border: "var(--brand-scarlet)",
+    },
+  };
+  const style = palette[status];
+  return (
+    <span
+      className="inline-flex items-center border px-2.5 py-0.5 font-tech text-[11px] font-bold uppercase tracking-wider"
+      style={{
+        backgroundColor: style.bg,
+        color: style.fg,
+        borderColor: style.border,
+      }}
+    >
+      {REIMBURSEMENT_STATUS_LABELS[status]}
+    </span>
+  );
+}
+
+function guessCategoryForEventType(eventType: string): string {
+  switch (eventType) {
+    case "corporate":
+      return "Corporate & Career";
+    case "social":
+      return "Social & Community";
+    case "service":
+      return "Service & Outreach";
+    case "tutoring":
+      return "Tutoring & Advising";
+    case "db_cafe":
+      return "dB Cafe & Inventory";
+    case "induction":
+    case "electee_meeting":
+      return "Electee & Initiation";
+    default:
+      return "Other";
+  }
+}
+
+export function ReimbursementPortalClient({
+  activeSemester,
+  reimbursements,
+  events,
+  isOfficer,
+}: ReimbursementPortalClientProps) {
+  const router = useRouter();
+  const formRef = React.useRef<HTMLFormElement | null>(null);
+  const formSectionRef = React.useRef<HTMLElement | null>(null);
+
+  const [state, formAction, pending] = React.useActionState<
+    ReimbursementActionResult | null,
+    FormData
+  >(submitReimbursementAction, null);
+
+  // Controlled fields so officer pre-fill works seamlessly
+  const [selectedEventId, setSelectedEventId] = React.useState("");
+  const [title, setTitle] = React.useState("");
+  const [category, setCategory] = React.useState<string>(FINANCE_CATEGORIES[0]);
+  const [amount, setAmount] = React.useState("");
+  const [vendor, setVendor] = React.useState("");
+  const [purchaseDate, setPurchaseDate] = React.useState(() =>
+    new Date().toISOString().slice(0, 10)
+  );
+  const [paymentMethod, setPaymentMethod] =
+    React.useState<PaymentMethod>("venmo");
+  const [paymentHandle, setPaymentHandle] = React.useState("");
+  const [notes, setNotes] = React.useState("");
+  const [receiptFileName, setReceiptFileName] = React.useState<string | null>(
+    null
+  );
+
+  // Reset form after successful submission
+  const lastStateRef = React.useRef<ReimbursementActionResult | null>(null);
+  React.useEffect(() => {
+    if (state && state !== lastStateRef.current) {
+      lastStateRef.current = state;
+      if (state.ok) {
+        setSelectedEventId("");
+        setTitle("");
+        setAmount("");
+        setVendor("");
+        setNotes("");
+        setReceiptFileName(null);
+        formRef.current?.reset();
+        router.refresh();
+      }
+    }
+  }, [state, router]);
+
+  const selectedEvent = React.useMemo(
+    () => events.find((e) => e.id === selectedEventId) ?? null,
+    [events, selectedEventId]
+  );
+
+  // Officer: Confirm Past Event Financials panel state
+  const pastEvents = React.useMemo(() => {
+    const nowMs = Date.now();
+    const ended = events.filter((e) => {
+      const endIso = e.latest_end_time ?? e.earliest_start_time;
+      return !endIso || new Date(endIso).getTime() <= nowMs;
+    });
+    // Sort unconfirmed first, then most recent
+    return [...ended].sort((a, b) => {
+      const aUnconf = a.finance_confirmed_at ? 1 : 0;
+      const bUnconf = b.finance_confirmed_at ? 1 : 0;
+      if (aUnconf !== bUnconf) return aUnconf - bUnconf;
+      return (b.latest_end_time ?? "").localeCompare(a.latest_end_time ?? "");
+    });
+  }, [events]);
+
+  const [confirmEventId, setConfirmEventId] = React.useState<string>(
+    () => pastEvents[0]?.id ?? ""
+  );
+  const confirmEvent = React.useMemo(
+    () => pastEvents.find((e) => e.id === confirmEventId) ?? null,
+    [pastEvents, confirmEventId]
+  );
+
+  const [actualRevenue, setActualRevenue] = React.useState(() =>
+    centsToInputValue(
+      confirmEvent?.actual_revenue_cents ?? confirmEvent?.expected_revenue_cents ?? 0
+    )
+  );
+  const [actualCost, setActualCost] = React.useState(() =>
+    centsToInputValue(
+      confirmEvent?.actual_cost_cents ?? confirmEvent?.expected_cost_cents ?? 0
+    )
+  );
+  const [confirmPending, setConfirmPending] = React.useState(false);
+  const [confirmResult, setConfirmResult] =
+    React.useState<ReimbursementActionResult | null>(null);
+
+  const handleSelectConfirmEvent = (nextId: string) => {
+    setConfirmEventId(nextId);
+    setConfirmResult(null);
+    const evt = pastEvents.find((e) => e.id === nextId);
+    if (evt) {
+      setActualRevenue(
+        centsToInputValue(evt.actual_revenue_cents ?? evt.expected_revenue_cents)
+      );
+      setActualCost(
+        centsToInputValue(evt.actual_cost_cents ?? evt.expected_cost_cents)
+      );
+    }
+  };
+
+  const handleConfirmFinancials = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!confirmEventId) return;
+    setConfirmPending(true);
+    setConfirmResult(null);
+    try {
+      const res = await confirmEventFinancialsAction({
+        eventId: confirmEventId,
+        actualRevenue,
+        actualCost,
+      });
+      setConfirmResult(res);
+      if (res.ok) {
+        router.refresh();
+      }
+    } finally {
+      setConfirmPending(false);
+    }
+  };
+
+  const handlePrefillFromEvent = (evt: EventFinanceRow) => {
+    setSelectedEventId(evt.id);
+    setTitle(`${evt.title} Expenses`);
+    setCategory(guessCategoryForEventType(evt.event_type));
+    const costCents =
+      evt.actual_cost_cents !== null && evt.actual_cost_cents > 0
+        ? evt.actual_cost_cents
+        : evt.expected_cost_cents > 0
+          ? evt.expected_cost_cents
+          : null;
+    if (costCents !== null) {
+      setAmount(centsToInputValue(costCents));
+    }
+    formSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  return (
+    <div className="space-y-10">
+      {/* Officer-Only: Confirm Past Event Financials */}
+      {isOfficer && (
+        <section
+          aria-labelledby="confirm-event-financials-heading"
+          className="border p-5 sm:p-6 space-y-4"
+          style={{
+            borderColor: "var(--border-rule)",
+            backgroundColor: "var(--bg-surface)",
+            borderTop: "3px solid var(--brand-gold)",
+          }}
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-1">
+              <div
+                className="flex items-center gap-1.5 font-tech text-xs font-bold uppercase tracking-wider"
+                style={{ color: "var(--brand-gold-ink)" }}
+              >
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Officer Action · Event Closeout</span>
+              </div>
+              <h2
+                id="confirm-event-financials-heading"
+                className="font-editorial text-2xl font-normal"
+              >
+                Confirm Past Event Financials
+              </h2>
+              <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
+                After an event wraps up, record the final revenue and expenses so
+                the Treasurer&apos;s semester P&amp;L stays accurate.
+              </p>
+            </div>
+          </div>
+
+          {pastEvents.length === 0 ? (
+            <p className="text-sm" style={{ color: "var(--text-muted)" }}>
+              No past events found for {activeSemester?.name ?? "this semester"}.
+            </p>
+          ) : (
+            <form onSubmit={handleConfirmFinancials} className="space-y-4">
+              <div className="grid gap-4 md:grid-cols-12">
+                <div className="space-y-1 md:col-span-6">
+                  <label htmlFor="confirm-event-select" className={LABEL_CLASS}>
+                    Select Past Event
+                  </label>
+                  <select
+                    id="confirm-event-select"
+                    value={confirmEventId}
+                    onChange={(e) => handleSelectConfirmEvent(e.target.value)}
+                    className={INPUT_CLASS}
+                    style={INPUT_STYLE}
+                  >
+                    {pastEvents.map((evt) => (
+                      <option key={evt.id} value={evt.id}>
+                        {evt.finance_confirmed_at ? "✓ " : "• "}
+                        {evt.title}
+                        {evt.expected_cost_cents > 0 || evt.expected_revenue_cents > 0
+                          ? ` (Exp: +${formatCents(evt.expected_revenue_cents)} / -${formatCents(evt.expected_cost_cents)})`
+                          : ""}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1 md:col-span-3">
+                  <label htmlFor="confirm-actual-rev" className={LABEL_CLASS}>
+                    Actual Revenue ($)
+                  </label>
+                  <input
+                    id="confirm-actual-rev"
+                    type="text"
+                    inputMode="decimal"
+                    value={actualRevenue}
+                    onChange={(e) => setActualRevenue(e.target.value)}
+                    placeholder="0.00"
+                    className={INPUT_CLASS}
+                    style={INPUT_STYLE}
+                  />
+                </div>
+
+                <div className="space-y-1 md:col-span-3">
+                  <label htmlFor="confirm-actual-cost" className={LABEL_CLASS}>
+                    Actual Cost ($)
+                  </label>
+                  <input
+                    id="confirm-actual-cost"
+                    type="text"
+                    inputMode="decimal"
+                    value={actualCost}
+                    onChange={(e) => setActualCost(e.target.value)}
+                    placeholder="0.00"
+                    className={INPUT_CLASS}
+                    style={INPUT_STYLE}
+                  />
+                </div>
+              </div>
+
+              {confirmEvent && (
+                <div
+                  className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs"
+                  style={{ color: "var(--text-secondary)" }}
+                >
+                  <span>
+                    Expected Revenue:{" "}
+                    <strong>{formatCents(confirmEvent.expected_revenue_cents)}</strong>
+                  </span>
+                  <span>
+                    Expected Cost:{" "}
+                    <strong>{formatCents(confirmEvent.expected_cost_cents)}</strong>
+                  </span>
+                  {confirmEvent.finance_confirmed_at && (
+                    <span
+                      className="inline-flex items-center gap-1 font-semibold"
+                      style={{ color: "var(--status-approved)" }}
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      Confirmed{" "}
+                      {new Date(
+                        confirmEvent.finance_confirmed_at
+                      ).toLocaleDateString("en-US", {
+                        month: "short",
+                        day: "numeric",
+                      })}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {confirmResult && (
+                <p
+                  role={confirmResult.ok ? "status" : "alert"}
+                  className="text-sm font-medium"
+                  style={{
+                    color: confirmResult.ok
+                      ? "var(--status-approved)"
+                      : "var(--brand-scarlet)",
+                  }}
+                >
+                  {confirmResult.message}
+                </p>
+              )}
+
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="submit"
+                  disabled={confirmPending || !confirmEventId}
+                  className="min-h-[44px] bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-60"
+                  style={{ borderBottom: "3px solid #FFC72C" }}
+                >
+                  {confirmPending ? "Saving…" : "Save Confirmed Financials"}
+                </button>
+                {confirmEvent && (
+                  <button
+                    type="button"
+                    onClick={() => handlePrefillFromEvent(confirmEvent)}
+                    className="inline-flex min-h-[44px] items-center gap-1.5 border px-4 font-tech text-xs font-bold uppercase tracking-wider hover:bg-[var(--bg-canvas)]"
+                    style={{
+                      borderColor: "var(--brand-ieee-blue)",
+                      color: "var(--brand-ieee-blue)",
+                    }}
+                  >
+                    <Receipt className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Submit Reimbursement for This Event</span>
+                  </button>
+                )}
+              </div>
+            </form>
+          )}
+        </section>
+      )}
+
+      {/* Submit Reimbursement Request Form */}
+      <section
+        ref={formSectionRef}
+        aria-labelledby="submit-reimbursement-heading"
+        className="border p-5 sm:p-6 space-y-5"
+        style={{
+          borderColor: "var(--border-rule)",
+          backgroundColor: "var(--bg-canvas)",
+          borderTop: "3px solid #002855",
+        }}
+      >
+        <div className="space-y-1">
+          <div
+            className="font-tech text-xs font-bold uppercase tracking-wider"
+            style={{ color: "var(--brand-ieee-blue)" }}
+          >
+            New Expense Claim
+          </div>
+          <h2
+            id="submit-reimbursement-heading"
+            className="font-editorial text-2xl font-normal"
+          >
+            Submit a Reimbursement Request
+          </h2>
+          <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
+            Upload your itemized receipt and payment details. Requests are
+            reviewed by the IEEE-HKN Treasurer.
+          </p>
+        </div>
+
+        <form ref={formRef} action={formAction} className="space-y-4">
+          {activeSemester && (
+            <input type="hidden" name="semester_id" value={activeSemester.id} />
+          )}
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1 sm:col-span-2">
+              <label htmlFor="reimb-event" className={LABEL_CLASS}>
+                Related Chapter Event (Optional)
+              </label>
+              <select
+                id="reimb-event"
+                name="event_id"
+                value={selectedEventId}
+                onChange={(e) => {
+                  const id = e.target.value;
+                  setSelectedEventId(id);
+                  const evt = events.find((x) => x.id === id);
+                  if (evt) {
+                    setCategory(guessCategoryForEventType(evt.event_type));
+                    if (!title) setTitle(`${evt.title} Expenses`);
+                  }
+                }}
+                className={INPUT_CLASS}
+                style={INPUT_STYLE}
+              >
+                <option value="">None / General Chapter Expense</option>
+                {events.map((evt) => (
+                  <option key={evt.id} value={evt.id}>
+                    {evt.title}
+                    {evt.expected_cost_cents > 0
+                      ? ` — Expected cost: ${formatCents(evt.expected_cost_cents)}`
+                      : ""}
+                  </option>
+                ))}
+              </select>
+              {selectedEvent && selectedEvent.expected_cost_cents > 0 && (
+                <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
+                  Expected event budget:{" "}
+                  <strong>{formatCents(selectedEvent.expected_cost_cents)}</strong>
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-1">
+              <label htmlFor="reimb-title" className={LABEL_CLASS}>
+                Expense Title *
+              </label>
+              <input
+                id="reimb-title"
+                name="title"
+                required
+                maxLength={160}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g. Pizza & drinks for EECS 281 Review"
+                className={INPUT_CLASS}
+                style={INPUT_STYLE}
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label htmlFor="reimb-category" className={LABEL_CLASS}>
+                Category *
+              </label>
+              <select
+                id="reimb-category"
+                name="category"
+                required
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className={INPUT_CLASS}
+                style={INPUT_STYLE}
+              >
+                {FINANCE_CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-1">
+              <label htmlFor="reimb-amount" className={LABEL_CLASS}>
+                Amount ($) *
+              </label>
+              <input
+                id="reimb-amount"
+                name="amount"
+                type="text"
+                inputMode="decimal"
+                required
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                placeholder="e.g. 42.75"
+                className={INPUT_CLASS}
+                style={INPUT_STYLE}
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label htmlFor="reimb-date" className={LABEL_CLASS}>
+                Purchase Date *
+              </label>
+              <input
+                id="reimb-date"
+                name="purchase_date"
+                type="date"
+                required
+                value={purchaseDate}
+                onChange={(e) => setPurchaseDate(e.target.value)}
+                className={INPUT_CLASS}
+                style={INPUT_STYLE}
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label htmlFor="reimb-vendor" className={LABEL_CLASS}>
+                Vendor / Store
+              </label>
+              <input
+                id="reimb-vendor"
+                name="vendor"
+                maxLength={120}
+                value={vendor}
+                onChange={(e) => setVendor(e.target.value)}
+                placeholder="e.g. Costco, Joe's Pizza, Amazon"
+                className={INPUT_CLASS}
+                style={INPUT_STYLE}
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label htmlFor="reimb-method" className={LABEL_CLASS}>
+                Preferred Payout Method *
+              </label>
+              <select
+                id="reimb-method"
+                name="payment_method"
+                required
+                value={paymentMethod}
+                onChange={(e) =>
+                  setPaymentMethod(e.target.value as PaymentMethod)
+                }
+                className={INPUT_CLASS}
+                style={INPUT_STYLE}
+              >
+                {(
+                  Object.entries(PAYMENT_METHOD_LABELS) as Array<
+                    [PaymentMethod, string]
+                  >
+                ).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-1 sm:col-span-2">
+              <label htmlFor="reimb-handle" className={LABEL_CLASS}>
+                Payment Handle / Payout Details
+              </label>
+              <input
+                id="reimb-handle"
+                name="payment_handle"
+                maxLength={160}
+                value={paymentHandle}
+                onChange={(e) => setPaymentHandle(e.target.value)}
+                placeholder={PAYMENT_PLACEHOLDERS[paymentMethod]}
+                className={INPUT_CLASS}
+                style={INPUT_STYLE}
+              />
+            </div>
+
+            <div className="space-y-1 sm:col-span-2">
+              <label htmlFor="reimb-receipt" className={LABEL_CLASS}>
+                Receipt Image or PDF (Max 5 MB)
+              </label>
+              <div
+                className="flex flex-wrap items-center gap-3 border p-3"
+                style={{
+                  borderColor: "var(--border-rule)",
+                  backgroundColor: "var(--bg-surface)",
+                }}
+              >
+                <FileUp
+                  className="h-4 w-4 shrink-0"
+                  aria-hidden="true"
+                  style={{ color: "var(--brand-ieee-blue)" }}
+                />
+                <input
+                  id="reimb-receipt"
+                  name="receipt"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,application/pdf"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    setReceiptFileName(
+                      file
+                        ? `${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`
+                        : null
+                    );
+                  }}
+                  className="min-h-[44px] flex-1 py-2 text-xs file:mr-3 file:border file:px-3 file:py-1.5 file:font-tech file:text-xs file:font-bold file:uppercase"
+                />
+                {receiptFileName && (
+                  <span
+                    className="font-tech text-xs"
+                    style={{ color: "var(--text-secondary)" }}
+                  >
+                    {receiptFileName}
+                  </span>
+                )}
+              </div>
+              <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+                Accepted: PNG, JPEG, WebP, or PDF up to 5 MB. Receipts are stored
+                privately for Treasurer &amp; SOAS review.
+              </p>
+            </div>
+
+            <div className="space-y-1 sm:col-span-2">
+              <label htmlFor="reimb-notes" className={LABEL_CLASS}>
+                Notes (Optional)
+              </label>
+              <textarea
+                id="reimb-notes"
+                name="notes"
+                rows={3}
+                maxLength={1000}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Any extra context (split receipt, attendees, tax-exempt note, etc.)"
+                className={`${INPUT_CLASS} py-2`}
+                style={INPUT_STYLE}
+              />
+            </div>
+          </div>
+
+          {state && (
+            <div
+              role={state.ok ? "status" : "alert"}
+              className="border-l-4 px-4 py-3 text-sm font-medium"
+              style={{
+                backgroundColor: "var(--bg-surface)",
+                borderColor: state.ok
+                  ? "var(--status-approved)"
+                  : "var(--brand-scarlet)",
+                color: state.ok
+                  ? "var(--status-approved)"
+                  : "var(--brand-scarlet)",
+              }}
+            >
+              {state.message}
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={pending}
+            className="min-h-[44px] bg-[#002855] px-6 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-60"
+            style={{ borderBottom: "3px solid #FFC72C" }}
+          >
+            {pending ? "Submitting…" : "Submit Reimbursement Request"}
+          </button>
+        </form>
+      </section>
+
+      {/* My Reimbursement Requests */}
+      <section aria-labelledby="my-reimbursements-heading" className="space-y-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b pb-2" style={{ borderColor: "var(--border-rule)" }}>
+          <h2
+            id="my-reimbursements-heading"
+            className="font-editorial text-2xl font-normal"
+          >
+            My Reimbursement Requests ({reimbursements.length})
+          </h2>
+          {reimbursements.length > 0 && (
+            <span
+              className="font-tech text-xs"
+              style={{ color: "var(--text-muted)" }}
+            >
+              Total requested:{" "}
+              <strong>
+                {formatCents(
+                  reimbursements.reduce((acc, r) => acc + r.amount_cents, 0)
+                )}
+              </strong>
+            </span>
+          )}
+        </div>
+
+        {reimbursements.length === 0 ? (
+          <div
+            className="border p-6 text-center text-sm"
+            style={{
+              borderColor: "var(--border-rule)",
+              backgroundColor: "var(--bg-surface)",
+              color: "var(--text-secondary)",
+            }}
+          >
+            You haven&apos;t submitted any reimbursement requests yet.
+          </div>
+        ) : (
+          <div className="grid gap-4">
+            {reimbursements.map((req) => (
+              <article
+                key={req.id}
+                className="border p-4 space-y-3"
+                style={{
+                  borderColor: "var(--border-rule)",
+                  backgroundColor: "var(--bg-canvas)",
+                }}
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-ui text-base font-bold">
+                        {req.title}
+                      </h3>
+                      <StatusBadge status={req.status} />
+                    </div>
+                    <div
+                      className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs"
+                      style={{ color: "var(--text-secondary)" }}
+                    >
+                      <span>{req.category}</span>
+                      <span>·</span>
+                      <span>Purchased {req.purchase_date}</span>
+                      {req.vendor && (
+                        <>
+                          <span>·</span>
+                          <span>{req.vendor}</span>
+                        </>
+                      )}
+                      {req.event_title && (
+                        <>
+                          <span>·</span>
+                          <span>Event: {req.event_title}</span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="text-right">
+                    <div
+                      className="font-tech text-lg font-bold tabular-nums"
+                      style={{ color: "var(--brand-ieee-blue)" }}
+                    >
+                      {formatCents(req.amount_cents)}
+                    </div>
+                    <div
+                      className="font-tech text-[11px]"
+                      style={{ color: "var(--text-muted)" }}
+                    >
+                      {PAYMENT_METHOD_LABELS[req.payment_method]}
+                      {req.payment_handle ? ` · ${req.payment_handle}` : ""}
+                    </div>
+                  </div>
+                </div>
+
+                {req.notes && (
+                  <p
+                    className="text-xs leading-relaxed"
+                    style={{ color: "var(--text-secondary)" }}
+                  >
+                    {req.notes}
+                  </p>
+                )}
+
+                {req.reviewer_notes && (
+                  <div
+                    className="border-l-2 pl-3 py-1 text-xs"
+                    style={{
+                      borderColor: "var(--brand-ieee-blue)",
+                      backgroundColor: "var(--bg-surface)",
+                    }}
+                  >
+                    <span
+                      className="font-tech text-[10px] font-bold uppercase tracking-wider block"
+                      style={{ color: "var(--brand-ieee-blue)" }}
+                    >
+                      Treasurer Note
+                    </span>
+                    <span style={{ color: "var(--text-primary)" }}>
+                      {req.reviewer_notes}
+                    </span>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+                  <span style={{ color: "var(--text-muted)" }}>
+                    Submitted{" "}
+                    {new Date(req.created_at).toLocaleDateString("en-US", {
+                      month: "short",
+                      day: "numeric",
+                      year: "numeric",
+                    })}
+                    {req.paid_at
+                      ? ` · Paid ${new Date(req.paid_at).toLocaleDateString(
+                          "en-US",
+                          { month: "short", day: "numeric", year: "numeric" }
+                        )}`
+                      : ""}
+                  </span>
+
+                  {req.receipt_signed_url && (
+                    <a
+                      href={req.receipt_signed_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 font-tech text-xs font-bold uppercase hover:underline"
+                      style={{ color: "var(--brand-ieee-blue)" }}
+                    >
+                      <span>View Receipt</span>
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

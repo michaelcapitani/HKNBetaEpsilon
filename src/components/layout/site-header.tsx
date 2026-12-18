@@ -10,6 +10,7 @@ import {
   Keyboard,
   LogOut,
   Menu,
+  Receipt,
   Search,
   ShieldCheck,
   User,
@@ -177,7 +178,8 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
     pathname.startsWith("/profile") ||
     pathname.startsWith("/members") ||
     pathname.startsWith("/elections") ||
-    pathname.startsWith("/photocomp");
+    pathname.startsWith("/photocomp") ||
+    pathname.startsWith("/reimbursements");
   const isAdminActive = pathname.startsWith("/admin");
 
   const toggleMenu = (menu: Exclude<OpenMenu, null>) => {
@@ -306,6 +308,11 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
             href: "/photocomp",
             label: "Photocomp",
             description: "Chapter photo submissions & member gallery",
+          },
+          {
+            href: "/reimbursements",
+            label: "Reimbursements",
+            description: "Submit receipts & confirm event financials",
           },
         ]
       : []),
@@ -484,16 +491,28 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
                     </Link>
 
                     {showProgress && (
-                      <Link
-                        href="/progress"
-                        role="menuitem"
-                        onClick={() => setOpenMenu(null)}
-                        className="flex min-h-[44px] items-center gap-2.5 px-4 font-ui text-xs font-semibold transition-colors hover:bg-[var(--bg-surface)]"
-                        style={{ color: "var(--text-primary)" }}
-                      >
-                        <BarChart3 className="h-3.5 w-3.5" aria-hidden={true} />
-                        <span>My Progress</span>
-                      </Link>
+                      <>
+                        <Link
+                          href="/progress"
+                          role="menuitem"
+                          onClick={() => setOpenMenu(null)}
+                          className="flex min-h-[44px] items-center gap-2.5 px-4 font-ui text-xs font-semibold transition-colors hover:bg-[var(--bg-surface)]"
+                          style={{ color: "var(--text-primary)" }}
+                        >
+                          <BarChart3 className="h-3.5 w-3.5" aria-hidden={true} />
+                          <span>My Progress</span>
+                        </Link>
+                        <Link
+                          href="/reimbursements"
+                          role="menuitem"
+                          onClick={() => setOpenMenu(null)}
+                          className="flex min-h-[44px] items-center gap-2.5 px-4 font-ui text-xs font-semibold transition-colors hover:bg-[var(--bg-surface)]"
+                          style={{ color: "var(--text-primary)" }}
+                        >
+                          <Receipt className="h-3.5 w-3.5" aria-hidden={true} />
+                          <span>Reimbursements</span>
+                        </Link>
+                      </>
                     )}
 
                     <button
