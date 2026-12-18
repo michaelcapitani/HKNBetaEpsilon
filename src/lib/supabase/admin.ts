@@ -8,7 +8,8 @@ import { getSupabaseConfig } from "./config";
  */
 export function createServiceRoleClient() {
   const config = getSupabaseConfig();
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const serviceKey =
+    process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!config || !serviceKey) return null;
 
   return createClient(config.url, serviceKey, {
