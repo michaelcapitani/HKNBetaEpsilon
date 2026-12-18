@@ -11,6 +11,7 @@ import {
 } from "@/lib/events/types";
 import { getVisibleEventById } from "@/lib/events/queries";
 import { EventDetailClient } from "@/components/events/event-detail-client";
+import { buildEventJsonLd } from "@/lib/seo/site-url";
 
 export const dynamic = "force-dynamic";
 
@@ -109,8 +110,17 @@ export default async function EventDetailPage({
     }
   }
 
+  const eventJsonLd =
+    event.visibility === "public" ? buildEventJsonLd(event) : null;
+
   return (
     <div>
+      {eventJsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(eventJsonLd) }}
+        />
+      )}
       <section className="bg-[#002855] text-white">
         <div className="mx-auto w-full max-w-[1680px] px-4 py-10 sm:px-6 lg:px-10 space-y-3">
           <Link

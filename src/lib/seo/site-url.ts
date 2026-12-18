@@ -197,3 +197,75 @@ export function buildCompaniesJsonLd(siteUrl = getSiteUrl()) {
     ],
   };
 }
+
+export interface PublicEventJsonLdInput {
+  id: string;
+  title: string;
+  description?: string | null;
+  location?: string | null;
+  shifts?: Array<{ start_time: string; end_time: string }>;
+}
+
+export function buildEventJsonLd(
+  event: PublicEventJsonLdInput,
+  siteUrl = getSiteUrl()
+) {
+  const shifts = event.shifts ?? [];
+  if (shifts.length === 0) return null;
+
+  const sortedStarts = [...shifts]
+    .map((s) => s.start_time)
+    .filter(Boolean)
+    .sort();
+  const sortedEnds = [...shifts]
+    .map((s) => s.end_time)
+    .filter(Boolean)
+    .sort();
+
+  const startDate = sortedStarts[0];
+  const endDate = sortedEnds[sortedEnds.length - 1];
+  if (!startDate) return null;
+
+  const eventUrl = `${siteUrl}/events/${event.id}`;
+  const locationName =
+    event.location?.trim() || "EECS Building, University of Michigan";
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "Event",
+    name: event.title,
+    url: eventUrl,
+    startDate,
+    ...(endDate ? { endDate } : {}),
+    eventStatus: "https://schema.org/EventScheduled",
+    eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+    description:
+      event.description?.replace(/\s+/g, " ").trim() ||
+      `${event.title} hosted by IEEE-Eta Kappa Nu (IEEE-HKN) Beta Epsilon Chapter at the University of Michigan.`,
+    image: [`${siteUrl}/opengraph-image`],
+    location: {
+      "@type": "Place",
+      name: locationName,
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: "1301 Beal Avenue, EECS Building",
+        addressLocality: "Ann Arbor",
+        addressRegion: "MI",
+        postalCode: "48109",
+        addressCountry: "US",
+      },
+    },
+    organizer: {
+      "@type": "EducationalOrganization",
+      name: SITE_NAME,
+      url: siteUrl,
+    },
+    offers: {
+      "@type": "Offer",
+      price: "0",
+      priceCurrency: "USD",
+      availability: "https://schema.org/InStock",
+      url: eventUrl,
+    },
+  };
+}
