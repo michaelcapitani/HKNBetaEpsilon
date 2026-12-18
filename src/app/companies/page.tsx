@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Calendar, ExternalLink, FileText, Mail, Users } from "lucide-react";
 import { sanitizeLinkUrl } from "@/lib/auth/policy";
 import { HairlineSection } from "@/components/ui/hairline-section";
@@ -6,14 +7,37 @@ import { MarkdownContent } from "@/components/ui/markdown-content";
 import { StatusLabel } from "@/components/ui/status-label";
 import { getSiteContentMap, getSponsors } from "@/lib/cms/queries";
 import type { SponsorTier } from "@/lib/cms/types";
+import { buildCompaniesJsonLd } from "@/lib/seo/site-url";
 
 export const revalidate = 300;
 
-export const metadata = {
-  title: "For Companies",
+export const metadata: Metadata = {
+  title: "Host Campus Recruiting Events & Tech Talks at UMich EECS",
   description:
-    "Partner with IEEE-Eta Kappa Nu Beta Epsilon at the University of Michigan for tech talks, recruiting events, and our opt-in EECS Résumé Book.",
+    "Partner with IEEE-Eta Kappa Nu (IEEE-HKN) Beta Epsilon at the University of Michigan to host on-campus tech talks, recruiting info sessions, coffee chats, and access our opt-in EE, CE, and CS Résumé Book.",
+  keywords: [
+    "University of Michigan engineering corporate sponsorship",
+    "UMich EECS recruiting events",
+    "host tech talk University of Michigan",
+    "UMich computer science student org recruiting",
+    "UMich electrical engineering student organization sponsorship",
+    "UMich EECS resume book",
+    "campus recruiting University of Michigan North Campus",
+    "IEEE-HKN Beta Epsilon corporate relations",
+  ],
   alternates: { canonical: "/companies" },
+  openGraph: {
+    title: "Host Campus Recruiting Events & Tech Talks at UMich EECS | IEEE-HKN",
+    description:
+      "Connect with top University of Michigan EE, CE, and CS students through on-campus tech talks, recruiting mixers, and our opt-in Résumé Book.",
+    url: "/companies",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Host Campus Recruiting Events at UMich EECS | IEEE-HKN Beta Epsilon",
+    description:
+      "Host tech talks, recruiting sessions, and access the UMich IEEE-HKN EECS Résumé Book.",
+  },
 };
 
 const TIER_RANK: Record<SponsorTier, number> = {
@@ -48,8 +72,14 @@ export default async function CompaniesPage() {
         a.name.localeCompare(b.name, undefined, { sensitivity: "base" })
     );
 
+  const jsonLd = buildCompaniesJsonLd();
+
   return (
     <div>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <section
         className="border-b"
         style={{

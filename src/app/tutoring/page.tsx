@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { HairlineSection } from "@/components/ui/hairline-section";
@@ -8,14 +9,39 @@ import { TutoringScheduleClient } from "@/components/services/tutoring-schedule-
 import { getSiteContentMap } from "@/lib/cms/queries";
 import { getPublicTutoringShifts } from "@/lib/events/tutoring";
 import { COMMON_TUTORING_COURSES } from "@/lib/events/tutoring-shared";
+import { buildTutoringJsonLd } from "@/lib/seo/site-url";
 
 export const revalidate = 60;
 
-export const metadata = {
-  title: "Peer Tutoring",
+export const metadata: Metadata = {
+  title: "Free UMich EECS Peer Tutoring (EECS 203, 215, 280, 281, 370)",
   description:
-    "Free drop-in EECS peer tutoring schedule, locations, and scheduled tutors by course from IEEE-Eta Kappa Nu Beta Epsilon at the University of Michigan.",
+    "Free drop-in EECS peer tutoring at the University of Michigan North Campus EECS Building. Live schedule and tutors for EECS 183, 203, 215, 216, 270, 280, 281, 370, and 376 from IEEE-Eta Kappa Nu (IEEE-HKN) Beta Epsilon.",
+  keywords: [
+    "UMich EECS tutoring",
+    "University of Michigan EECS tutoring",
+    "free EECS tutoring UMich",
+    "EECS 280 tutoring UMich",
+    "EECS 281 tutoring UMich",
+    "EECS 203 tutoring UMich",
+    "EECS 215 tutoring UMich",
+    "EECS 370 tutoring UMich",
+    "IEEE-HKN tutoring Michigan",
+    "North Campus tutoring EECS Atrium",
+  ],
   alternates: { canonical: "/tutoring" },
+  openGraph: {
+    title: "Free UMich EECS Peer Tutoring | IEEE-HKN Beta Epsilon",
+    description:
+      "Drop in for free one-on-one UMich EECS tutoring (EECS 183–376) in the North Campus EECS Building. No appointment required.",
+    url: "/tutoring",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Free UMich EECS Peer Tutoring | IEEE-HKN Beta Epsilon",
+    description:
+      "Free drop-in UMich EECS peer tutoring schedule and rooms on North Campus.",
+  },
 };
 
 async function TutoringScheduleStream() {
@@ -93,8 +119,14 @@ async function TutoringDetailsStream() {
 }
 
 export default function TutoringPage() {
+  const jsonLd = buildTutoringJsonLd();
+
   return (
     <div>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <section
         className="border-b"
         style={{

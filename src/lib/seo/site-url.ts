@@ -72,3 +72,128 @@ export function buildOrganizationJsonLd(siteUrl = getSiteUrl()) {
     },
   };
 }
+
+export function buildTutoringJsonLd(siteUrl = getSiteUrl()) {
+  const pageUrl = `${siteUrl}/tutoring`;
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Service",
+        name: "Free UMich EECS Peer Tutoring",
+        serviceType: "Academic Peer Tutoring",
+        url: pageUrl,
+        description:
+          "Free drop-in one-on-one peer tutoring for University of Michigan EECS courses including EECS 183, 203, 215, 216, 270, 280, 281, 301, 311, 312, 370, and 376, hosted by IEEE-Eta Kappa Nu (IEEE-HKN) Beta Epsilon Chapter.",
+        provider: {
+          "@type": "EducationalOrganization",
+          name: SITE_NAME,
+          url: siteUrl,
+        },
+        areaServed: {
+          "@type": "Place",
+          name: "University of Michigan North Campus, Ann Arbor, MI",
+        },
+        offers: {
+          "@type": "Offer",
+          price: "0",
+          priceCurrency: "USD",
+          availability: "https://schema.org/InStock",
+        },
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: [
+          {
+            "@type": "Question",
+            name: "Is IEEE-HKN EECS tutoring at the University of Michigan free?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "Yes. IEEE-Eta Kappa Nu (IEEE-HKN) Beta Epsilon peer tutoring is always 100% free for University of Michigan students, with no appointment or registration required.",
+            },
+          },
+          {
+            "@type": "Question",
+            name: "Which UMich EECS courses does IEEE-HKN tutor?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "IEEE-HKN tutors cover core University of Michigan Electrical Engineering, Computer Engineering, and Computer Science courses including EECS 183, EECS 203, EECS 215, EECS 216, EECS 270, EECS 280, EECS 281, EECS 301, EECS 311, EECS 312, EECS 370, and EECS 376.",
+            },
+          },
+          {
+            "@type": "Question",
+            name: "Where is IEEE-HKN drop-in tutoring held on North Campus?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "Drop-in tutoring is held in the EECS Building Atrium (1301 Beal Avenue, Ann Arbor, MI) and designated North Campus study rooms. Live shift times and rooms are listed on the tutoring schedule.",
+            },
+          },
+          {
+            "@type": "Question",
+            name: "Do I need an appointment for UMich EECS peer tutoring?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "No appointment is required. Check the live schedule on hkn.eecs.umich.edu/tutoring to see which tutors are covering your course and drop in during their shift.",
+            },
+          },
+        ],
+      },
+    ],
+  };
+}
+
+export function buildCompaniesJsonLd(siteUrl = getSiteUrl()) {
+  const pageUrl = `${siteUrl}/companies`;
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Service",
+        name: "University of Michigan EECS Corporate Recruiting Events & Sponsorships",
+        serviceType: "University Recruiting & Student Organization Partnerships",
+        url: pageUrl,
+        description:
+          "Partner with IEEE-Eta Kappa Nu (IEEE-HKN) Beta Epsilon Chapter at the University of Michigan to host on-campus tech talks, recruiting info sessions, coffee chats, and access our opt-in EECS Résumé Book.",
+        provider: {
+          "@type": "EducationalOrganization",
+          name: SITE_NAME,
+          url: siteUrl,
+          email: "mailto:hkn-officers@umich.edu",
+        },
+        areaServed: {
+          "@type": "Place",
+          name: "University of Michigan, Ann Arbor, MI",
+        },
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: [
+          {
+            "@type": "Question",
+            name: "How can my company host a tech talk or recruiting event with UMich EECS students?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "Email hkn-officers@umich.edu to coordinate a tech talk, recruiting info session, engineering workshop, or coffee chat on North Campus. IEEE-HKN Beta Epsilon handles room logistics and chapter-wide student promotion.",
+            },
+          },
+          {
+            "@type": "Question",
+            name: "How do companies access the University of Michigan IEEE-HKN EECS Résumé Book?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "Corporate partners receive a secure, zero-login link to browse and download resumes from opt-in Electrical Engineering, Computer Engineering, and Computer Science honor society members.",
+            },
+          },
+          {
+            "@type": "Question",
+            name: "Which University of Michigan majors are in IEEE-HKN Beta Epsilon?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "IEEE-HKN Beta Epsilon represents top academic performers across Electrical Engineering (EE), Computer Engineering (CE), Computer Science (CS), and Data Science at the University of Michigan.",
+            },
+          },
+        ],
+      },
+    ],
+  };
+}
