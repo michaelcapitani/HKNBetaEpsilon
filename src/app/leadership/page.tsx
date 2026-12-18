@@ -112,6 +112,17 @@ function LeadershipCard({
             <h3 className="font-editorial text-lg leading-snug truncate">
               {hasSeparateName ? entry.full_name : entry.role_title}
             </h3>
+            {hasSeparateName &&
+              (entry.profile_major || entry.profile_grad_term) && (
+                <div
+                  className="font-tech text-[11px] truncate mt-0.5"
+                  style={{ color: "var(--text-muted)" }}
+                >
+                  {[entry.profile_major, entry.profile_grad_term]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </div>
+              )}
           </div>
         </div>
 

@@ -13,7 +13,9 @@ import {
   sanitizeExternalUrl,
   sanitizeLinkUrl,
   sanitizeRedirectPath,
+  type UserProfile,
 } from "./policy";
+import { applyViewAsProfile, parseViewAsRole } from "./view-as";
 
 const baseProfile = {
   membership_status: "umich_user" as const,
@@ -87,5 +89,83 @@ describe("auth policy helpers", () => {
     expect(
       sanitizeLinkUrl("javascript:alert(1)", { allowMailto: true })
     ).toBeNull();
+  });
+
+  it("enforces admin-only View As role preview safely", () => {
+    expect(parseViewAsRole("public")).toBe("public");
+    expect(parseViewAsRole("electee_undergrad")).toBe("electee_undergrad");
+    expect(parseViewAsRole("officer")).toBe("officer");
+    expect(parseViewAsRole("admin")).toBeNull();
+    expect(parseViewAsRole("superadmin")).toBeNull();
+    expect(parseViewAsRole("")).toBeNull();
+    expect(parseViewAsRole(null)).toBeNull();
+
+    const fullUser: UserProfile = {
+      id: "p1",
+      auth_user_id: "u1",
+      email: "admin@umich.edu",
+      uniqname: "admin",
+      full_name: "Admin User",
+      avatar_url: null,
+      membership_status: "active_member",
+      academic_stage: "undergraduate",
+      electee_level: null,
+      is_officer: true,
+      officer_title: "Webmaster",
+      is_advisor: false,
+      is_admin: true,
+      can_create_events: true,
+      can_approve_any_attendance: true,
+      can_edit_content: true,
+      can_manage_members: true,
+      can_manage_elections: true,
+      can_manage_resumes: true,
+      can_manage_db_cafe: true,
+      open_to_contact: false,
+      profile_completed: true,
+    };
+
+    // Non-admins can NEVER apply a view-as override
+    const nonAdmin: UserProfile = { ...fullUser, is_admin: false };
+    expect(applyViewAsProfile(nonAdmin, "officer")).toBe(nonAdmin);
+    expect(applyViewAsProfile(nonAdmin, "public")).toBe(nonAdmin);
+    expect(applyViewAsProfile(null, "officer")).toBeNull();
+
+    // Admin viewing as public sees null profile
+    expect(applyViewAsProfile(fullUser, "public")).toBeNull();
+
+    // Admin viewing as guest sees umich_user with no privileges
+    const guest = applyViewAsProfile(fullUser, "guest");
+    expect(guest?.membership_status).toBe("umich_user");
+    expect(isHknMember(guest)).toBe(false);
+    expect(canAccessAdminConsole(guest)).toBe(false);
+
+    // Admin viewing as undergrad/grad electee
+    const ug = applyViewAsProfile(fullUser, "electee_undergrad");
+    expect(ug?.membership_status).toBe("electee");
+    expect(ug?.electee_level).toBe("undergrad");
+    expect(canAccessAdminConsole(ug)).toBe(false);
+
+    const grad = applyViewAsProfile(fullUser, "electee_grad");
+    expect(grad?.membership_status).toBe("electee");
+    expect(grad?.electee_level).toBe("grad");
+    expect(canAccessAdminConsole(grad)).toBe(false);
+
+    // Admin viewing as active or alumni
+    const active = applyViewAsProfile(fullUser, "active");
+    expect(active?.membership_status).toBe("active_member");
+    expect(canAccessAdminConsole(active)).toBe(false);
+
+    const alumni = applyViewAsProfile(fullUser, "alumni");
+    expect(alumni?.membership_status).toBe("alumni");
+    expect(canAccessAdminConsole(alumni)).toBe(false);
+
+    // Admin viewing as officer sees officer permissions without admin/advisor flags
+    const officer = applyViewAsProfile(fullUser, "officer");
+    expect(officer?.is_officer).toBe(true);
+    expect(officer?.is_admin).toBe(false);
+    expect(canAccessAdminConsole(officer)).toBe(true);
+    expect(canManageAdminFlags(officer)).toBe(false);
+    expect(canEditSiteContent(officer)).toBe(false);
   });
 });

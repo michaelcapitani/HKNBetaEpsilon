@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { getCurrentProfile } from "@/lib/supabase/server";
+import {
+  getActiveViewAsRole,
+  getRealCurrentProfile,
+} from "@/lib/supabase/server";
+import { applyViewAsProfile } from "@/lib/auth/view-as";
 
 export const dynamic = "force-dynamic";
 
@@ -12,14 +16,18 @@ export async function GET() {
 
   if (!hasSupabaseCookie) {
     return NextResponse.json(
-      { profile: null },
+      { profile: null, realIsAdmin: false, viewAs: null },
       { headers: { "Cache-Control": "no-store" } }
     );
   }
 
-  const profile = await getCurrentProfile();
+  const realProfile = await getRealCurrentProfile();
+  const realIsAdmin = Boolean(realProfile?.is_admin);
+  const viewAs = realIsAdmin ? await getActiveViewAsRole() : null;
+  const profile = applyViewAsProfile(realProfile, viewAs);
+
   return NextResponse.json(
-    { profile },
+    { profile, realIsAdmin, viewAs },
     { headers: { "Cache-Control": "no-store" } }
   );
 }

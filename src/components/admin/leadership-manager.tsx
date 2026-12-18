@@ -2,11 +2,10 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowUp, Plus, Trash2, Upload } from "lucide-react";
+import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import {
   deleteLeadershipAction,
   reorderLeadershipAction,
-  uploadPublicAssetAction,
   upsertLeadershipAction,
 } from "@/app/admin/actions";
 import { StatusLabel } from "@/components/ui/status-label";
@@ -23,7 +22,6 @@ const EMPTY_FORM = {
   role_group: "executive_board" as LeadershipGroup,
   role_description: "",
   email: "",
-  photo_url: "",
   semester_id: "",
   is_active: true,
 };
@@ -50,11 +48,14 @@ export function LeadershipManager({
   const [saving, setSaving] = React.useState(false);
   const [reorderingGroup, setReorderingGroup] =
     React.useState<LeadershipGroup | null>(null);
-  const [uploading, setUploading] = React.useState(false);
   const [feedback, setFeedback] = React.useState<{
     ok: boolean;
     message: string;
   } | null>(null);
+
+  const editingEntry = form.id
+    ? localEntries.find((e) => e.id === form.id) ?? null
+    : null;
 
   React.useEffect(() => {
     setLocalEntries(entries);
@@ -68,27 +69,10 @@ export function LeadershipManager({
       role_group: entry.role_group,
       role_description: entry.role_description,
       email: entry.email ?? "",
-      photo_url: entry.photo_url ?? "",
       semester_id: entry.semester_id ?? "",
       is_active: entry.is_active,
     });
     setFeedback(null);
-  }
-
-  async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file || !canEdit) return;
-    setUploading(true);
-    setFeedback(null);
-    const data = new FormData();
-    data.append("file", file);
-    data.append("folder", "leadership");
-    const res = await uploadPublicAssetAction(data);
-    setUploading(false);
-    if (res.ok && res.data?.publicUrl) {
-      setForm((prev) => ({ ...prev, photo_url: res.data!.publicUrl }));
-    }
-    setFeedback({ ok: res.ok, message: res.message });
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -366,39 +350,37 @@ export function LeadershipManager({
           </label>
         </div>
 
-        <div className="space-y-2">
+        <div
+          className="border p-3 space-y-1.5"
+          style={{
+            borderColor: "var(--border-rule)",
+            backgroundColor: "var(--bg-canvas)",
+          }}
+        >
           <span className="block font-tech text-xs font-bold uppercase">
-            Headshot URL or Upload (Optional Override)
+            Synced from Personal Profile
           </span>
-          <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-            Leave blank to automatically use this person&apos;s profile photo.
+          <p className="text-xs leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+            Headshots, display name, major, and graduation term sync
+            automatically from each member&apos;s personal{" "}
+            <span className="font-tech">/profile</span> (matched by{" "}
+            <span className="font-tech">@umich.edu</span> email or full name).
+            Officers can update their photo directly on their profile page.
           </p>
-          <input
-            type="url"
-            disabled={!canEdit}
-            value={form.photo_url}
-            onChange={(e) => setForm({ ...form, photo_url: e.target.value })}
-            placeholder="https://... (leave blank for profile photo)"
-            className="min-h-[44px] w-full border px-3 text-xs"
-            style={{
-              borderColor: "var(--border-input)",
-              backgroundColor: "var(--bg-canvas)",
-            }}
-          />
-          <label
-            className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 border px-4 font-tech text-xs font-semibold uppercase"
-            style={{ borderColor: "var(--border-rule)" }}
-          >
-            <Upload className="h-4 w-4" aria-hidden={true} />
-            <span>{uploading ? "Uploading..." : "Upload Headshot"}</span>
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              disabled={!canEdit || uploading}
-              onChange={handleUpload}
-              className="sr-only"
-            />
-          </label>
+          {editingEntry && (
+            <p
+              className="font-tech text-[11px] uppercase tracking-wider pt-0.5"
+              style={{ color: "var(--text-muted)" }}
+            >
+              {editingEntry.profile_matched
+                ? editingEntry.profile_avatar_url
+                  ? "Status: Linked to member profile (using profile photo)"
+                  : "Status: Linked to member profile (no profile photo uploaded yet)"
+                : editingEntry.photo_url
+                  ? "Status: Legacy headshot fallback (no matching member profile)"
+                  : "Status: No matching member profile yet (showing initials)"}
+            </p>
+          )}
         </div>
 
         <button
@@ -539,6 +521,16 @@ export function LeadershipManager({
                           <div className="font-ui text-sm font-bold">
                             {entry.full_name}
                           </div>
+                          {(entry.profile_major || entry.profile_grad_term) && (
+                            <div
+                              className="font-tech text-[11px] truncate"
+                              style={{ color: "var(--text-muted)" }}
+                            >
+                              {[entry.profile_major, entry.profile_grad_term]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </div>
+                          )}
                           {entry.role_description && (
                             <p
                               className="text-xs truncate"

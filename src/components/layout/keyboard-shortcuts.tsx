@@ -18,9 +18,6 @@ const ShortcutDialogs = dynamic(
   { ssr: false }
 );
 
-const BUG_REPORT_URL =
-  "https://github.com/michaelcapitani/HKNBetaEpsilon/issues/new?template=bug_report.md";
-
 interface ShortcutOverlayContextValue {
   openPalette: () => void;
   openShortcuts: () => void;
@@ -113,7 +110,13 @@ export function KeyboardShortcutsProvider({
       } else if (item.actionId === "open-shortcuts") {
         setShortcutsOpen(true);
       } else if (item.actionId === "report-bug") {
-        window.open(BUG_REPORT_URL, "_blank", "noopener,noreferrer");
+        const currentPath =
+          typeof window !== "undefined" ? window.location.pathname : "";
+        const target =
+          currentPath && currentPath !== "/feedback"
+            ? `/feedback?from=${encodeURIComponent(currentPath)}`
+            : "/feedback";
+        router.push(target);
       }
     },
     [closePalette, router, toggleTheme]

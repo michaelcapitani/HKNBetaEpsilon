@@ -61,8 +61,11 @@ This runbook is designed so any incoming IEEE-Eta Kappa Nu (IEEE-HKN) Beta Epsil
 | `NEXT_PUBLIC_SUPABASE_URL` | All Supabase features | `.env.local` + Vercel |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | All Supabase features | `.env.local` + Vercel |
 | `SUPABASE_SERVICE_ROLE_KEY` | Zero-login recruiter PDF/ZIP streaming from private `resumes` bucket | `.env.local` + Vercel (Secret) |
-| `HKN_MAILER_WEBHOOK_URL` | Apps Script mailer (elections, electee approvals, test emails) | `.env.local` + Vercel |
+| `HKN_MAILER_WEBHOOK_URL` | Default Google Apps Script mailer (1,500 recipients/day Workspace `MailApp` quota) | `.env.local` + Vercel |
 | `HKN_MAILER_WEBHOOK_SECRET` | Shared secret matching Apps Script `MAILER_SECRET` | `.env.local` + Vercel (Secret) |
+| `RESEND_API_KEY` | Optional Resend API key to scale past Google Workspace's 1,500/day limit (or act as automatic spillover) | `.env.local` + Vercel (Secret) |
+| `RESEND_FROM_EMAIL` | Verified sender address for Resend (e.g., `noreply@hkn.eecs.umich.edu`) | `.env.local` + Vercel |
+| `HKN_MAILER_PROVIDER` | Optional transport priority: `auto` (default, prefers Resend if set), `apps_script` (Apps Script primary + Resend failover), or `resend` | `.env.local` + Vercel |
 | `CRON_SECRET` | Authenticating weekly `/api/cron/keepalive` requests | Vercel (auto-injected on Cron) |
 | `NEXT_PUBLIC_SITE_URL` | Links inside outbound chapter emails (defaults to `https://hkn.eecs.umich.edu`) | Vercel |
 

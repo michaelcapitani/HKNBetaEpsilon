@@ -38,7 +38,8 @@ export default async function AdminLeadershipPage({
           </h1>
           <p className="text-sm text-slate-200">
             Link officers to specific semesters, manage ongoing advisors, and
-            update role descriptions and headshots.
+            update role descriptions. Headshots, major, and graduation term sync
+            automatically from each member&apos;s personal profile.
           </p>
         </div>
       </section>

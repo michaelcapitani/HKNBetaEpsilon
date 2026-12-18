@@ -177,8 +177,7 @@ export async function getLeadershipEntries(
         if (officerEmails.length > 0 || officerNames.length > 0) {
           let profQuery = profileClient
             .from("profiles")
-            .select("full_name, email, avatar_url")
-            .not("avatar_url", "is", null);
+            .select("full_name, email, avatar_url, major, grad_term");
 
           if (officerEmails.length > 0 && officerNames.length === 0) {
             profQuery = profQuery.in("email", officerEmails);

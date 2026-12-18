@@ -38,6 +38,7 @@ import {
   updateOwnProfileAction,
   uploadOwnAvatarAction,
 } from "@/app/profile/actions";
+import { compressAvatarFile } from "@/lib/profile/avatar-compression";
 
 interface ProfileEditorFormProps {
   profile: UserProfile;
@@ -258,10 +259,27 @@ export function ProfileEditorForm({
 
   function handleAvatarChange(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
+    event.target.value = "";
     if (!file) return;
-    const formData = new FormData();
-    formData.set("avatar", file);
+    setBanner(null);
     startTransition(async () => {
+      let uploadFile: File = file;
+      try {
+        uploadFile = await compressAvatarFile(file);
+      } catch (err) {
+        if (file.size > 4 * 1024 * 1024) {
+          setBanner({
+            ok: false,
+            message:
+              err instanceof Error
+                ? err.message
+                : "Could not optimize image. Please choose a smaller JPEG, PNG, or WebP.",
+          });
+          return;
+        }
+      }
+      const formData = new FormData();
+      formData.set("avatar", uploadFile);
       const res = await uploadOwnAvatarAction(formData);
       setBanner({ ok: res.ok, message: res.message });
       if (res.ok && res.avatarUrl) {
@@ -365,8 +383,10 @@ export function ProfileEditorForm({
         <div className="space-y-2">
           <div className="font-ui text-sm font-bold">Profile Photo</div>
           <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
-            JPEG, PNG, or WebP up to 4 MB. Shown in the Member Directory (and on
-            the HKN Advising & Peer Tutoring or Leadership pages if you advise/tutor or serve as an officer).
+            JPEG, PNG, or WebP (automatically resized &amp; compressed for fast
+            loading). Shown in the Member Directory, on HKN Advising &amp; Peer
+            Tutoring cards, and automatically synced to the Leadership page if
+            you serve as an officer or advisor.
           </p>
           <label
             className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 border px-4 font-ui text-xs font-semibold transition-colors hover:bg-[var(--bg-surface)]"

@@ -1,0 +1,119 @@
+import type { UserProfile } from "./policy";
+
+export const VIEW_AS_COOKIE_NAME = "hkn_view_as";
+
+export type ViewAsRole =
+  | "public"
+  | "guest"
+  | "electee_undergrad"
+  | "electee_grad"
+  | "active"
+  | "alumni"
+  | "officer";
+
+export const VIEW_AS_OPTIONS: ReadonlyArray<{
+  value: ViewAsRole;
+  label: string;
+}> = [
+  { value: "public", label: "Public (Signed-out)" },
+  { value: "guest", label: "Guest (UMich User)" },
+  { value: "electee_undergrad", label: "Undergrad Electee" },
+  { value: "electee_grad", label: "Grad Electee" },
+  { value: "active", label: "Active Member" },
+  { value: "alumni", label: "Alumni" },
+  { value: "officer", label: "Officer" },
+];
+
+const VALID_VIEW_AS_ROLES = new Set<string>(
+  VIEW_AS_OPTIONS.map((opt) => opt.value)
+);
+
+export function parseViewAsRole(
+  raw: string | null | undefined
+): ViewAsRole | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  return VALID_VIEW_AS_ROLES.has(trimmed) ? (trimmed as ViewAsRole) : null;
+}
+
+export function getViewAsLabel(role: ViewAsRole): string {
+  return (
+    VIEW_AS_OPTIONS.find((opt) => opt.value === role)?.label ?? role
+  );
+}
+
+/**
+ * Applies an admin-only "View As" role override to a real profile.
+ * Strictly requires `realProfile.is_admin === true`; for non-admins or
+ * unauthenticated callers, always returns `realProfile` unchanged.
+ */
+export function applyViewAsProfile(
+  realProfile: UserProfile | null,
+  role: ViewAsRole | null
+): UserProfile | null {
+  if (!realProfile || !realProfile.is_admin || !role) {
+    return realProfile;
+  }
+
+  if (role === "public") {
+    return null;
+  }
+
+  const stripped: UserProfile = {
+    ...realProfile,
+    is_admin: false,
+    is_advisor: false,
+    is_officer: false,
+    officer_title: null,
+    can_create_events: false,
+    can_approve_any_attendance: false,
+    can_edit_content: false,
+    can_manage_members: false,
+    can_manage_elections: false,
+    can_manage_resumes: false,
+    can_manage_db_cafe: false,
+    electee_level: null,
+  };
+
+  switch (role) {
+    case "guest":
+      return {
+        ...stripped,
+        membership_status: "umich_user",
+      };
+    case "electee_undergrad":
+      return {
+        ...stripped,
+        membership_status: "electee",
+        electee_level: "undergrad",
+        academic_stage: "undergraduate",
+      };
+    case "electee_grad":
+      return {
+        ...stripped,
+        membership_status: "electee",
+        electee_level: "grad",
+        academic_stage: "masters",
+      };
+    case "active":
+      return {
+        ...stripped,
+        membership_status: "active_member",
+      };
+    case "alumni":
+      return {
+        ...stripped,
+        membership_status: "alumni",
+        academic_stage: "alumni",
+      };
+    case "officer":
+      return {
+        ...stripped,
+        membership_status: "active_member",
+        is_officer: true,
+        officer_title: "Officer (Preview)",
+        can_create_events: true,
+        can_manage_db_cafe: true,
+      };
+  }
+}

@@ -5,6 +5,7 @@ import { ThemeProvider } from "@/components/providers/theme-provider";
 import { AuthProfileProvider } from "@/components/providers/auth-profile-provider";
 import { KeyboardShortcutsProvider } from "@/components/layout/keyboard-shortcuts";
 import { BrandAccentRule } from "@/components/ui/brand-accent-rule";
+import { ViewAsBanner } from "@/components/layout/view-as-banner";
 import { SiteHeader } from "@/components/layout/site-header";
 import { WedgeFooter } from "@/components/layout/wedge-footer";
 import { Analytics } from "@vercel/analytics/next";
@@ -180,6 +181,7 @@ export default function RootLayout({
                 Skip to main content
               </a>
               <BrandAccentRule />
+              <ViewAsBanner />
               <SiteHeader />
               <main id="main-content" className="flex-1">
                 {children}

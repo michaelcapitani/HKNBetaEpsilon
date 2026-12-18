@@ -3,7 +3,7 @@
 import { createServerSupabaseClient, getCurrentProfile } from "@/lib/supabase/server";
 import { canViewRoster, sanitizeExternalUrl } from "@/lib/auth/policy";
 import { loadSemesters, loadTrackProgressMatrix } from "@/lib/progress/queries";
-import { sendEmail } from "@/lib/email/mailer";
+import { getMailerConfig, sendEmail } from "@/lib/email/mailer";
 import {
   buildAnnouncementEmail,
   chunkRecipients,
@@ -147,7 +147,8 @@ export async function sendTargetedAnnouncementAction(
     recipientEmails = (data ?? []).map((p) => String(p.email));
   }
 
-  const batches = chunkRecipients(recipientEmails, 40);
+  const mailerConfig = getMailerConfig();
+  const batches = chunkRecipients(recipientEmails, mailerConfig.batchSize);
   if (batches.length === 0) {
     return {
       ok: false,
@@ -157,6 +158,7 @@ export async function sendTargetedAnnouncementAction(
 
   let totalSent = 0;
   let lastQuota: number | undefined;
+  const providersUsed = new Set<string>();
   for (const batch of batches) {
     const res = await sendEmail({
       to: caller.email,
@@ -167,20 +169,32 @@ export async function sendTargetedAnnouncementAction(
     if (!res.sent) {
       return {
         ok: false,
-        message: `Broadcast stopped after ${totalSent} recipient(s): ${res.reason ?? "Webhook error"}`,
+        message: `Broadcast stopped after ${totalSent} recipient(s): ${res.reason ?? "Mailer error"}`,
       };
     }
     totalSent += batch.length;
-    lastQuota = res.remainingDailyQuota;
+    if (res.provider) {
+      providersUsed.add(
+        res.provider === "resend" ? "Resend API" : "Google Apps Script"
+      );
+    }
+    if (typeof res.remainingDailyQuota === "number") {
+      lastQuota = res.remainingDailyQuota;
+    }
   }
+
+  const providerSummary =
+    providersUsed.size > 0
+      ? ` via ${Array.from(providersUsed).join(" + ")}`
+      : "";
 
   const quotaNote =
     typeof lastQuota === "number"
-      ? ` (${lastQuota} remaining in Google MailApp daily quota)`
+      ? ` (${lastQuota.toLocaleString()} remaining in Google MailApp daily quota)`
       : "";
 
   return {
     ok: true,
-    message: `Sent "${subject}" to ${totalSent} recipient(s) across ${batches.length} BCC batch(es)!${quotaNote}`,
+    message: `Sent "${subject}" to ${totalSent} recipient(s) across ${batches.length} BCC batch(es)${providerSummary}!${quotaNote}`,
   };
 }

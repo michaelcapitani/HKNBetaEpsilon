@@ -306,11 +306,11 @@ export function getCommandItems(profile: UserProfile | null): CommandItem[] {
     },
     {
       id: "action-bug",
-      label: "Report a Bug",
-      description: "Open a GitHub issue for the Beta Epsilon website",
+      label: "Submit Feedback / Report Issue",
+      description: "Report a bug, share feedback, or suggest a feature",
       group: "Actions",
       actionId: "report-bug",
-      keywords: ["issue", "feedback", "github"],
+      keywords: ["issue", "feedback", "bug", "feature"],
     }
   );
 

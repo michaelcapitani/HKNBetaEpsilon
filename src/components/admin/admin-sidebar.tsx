@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Award,
   BarChart3,
@@ -10,16 +10,21 @@ import {
   Calendar,
   Camera,
   Coffee,
+  Eye,
   FileText,
   Globe,
   LayoutDashboard,
   Mail,
   Menu,
+  MessageSquare,
   SlidersHorizontal,
   Users,
   Vote,
   X,
 } from "lucide-react";
+import { useAuthProfile } from "@/components/providers/auth-profile-provider";
+import { VIEW_AS_OPTIONS } from "@/lib/auth/view-as";
+import { setViewAsRoleAction } from "@/app/admin/view-as-actions";
 
 export interface AdminNavPermissions {
   canManageMembers: boolean;
@@ -73,7 +78,24 @@ export function AdminSidebar({
   badges,
 }: AdminSidebarProps) {
   const pathname = usePathname();
+  const router = useRouter();
+  const { viewAs, refreshProfile } = useAuthProfile();
   const [mobileOpen, setMobileOpen] = React.useState(false);
+  const [viewAsPending, setViewAsPending] = React.useState(false);
+
+  const handleViewAsChange = async (nextRole: string) => {
+    setViewAsPending(true);
+    try {
+      const res = await setViewAsRoleAction(nextRole || null);
+      if (res.ok) {
+        setMobileOpen(false);
+        await refreshProfile();
+        router.refresh();
+      }
+    } finally {
+      setViewAsPending(false);
+    }
+  };
 
   React.useEffect(() => {
     setMobileOpen(false);
@@ -194,6 +216,12 @@ export function AdminSidebar({
           icon: Users,
           visible: permissions.canEditContent,
         },
+        {
+          href: "/admin/feedback",
+          label: "Feedback & Issues",
+          icon: MessageSquare,
+          visible: permissions.isAdmin || permissions.canEditContent,
+        },
       ],
     },
   ];
@@ -300,6 +328,41 @@ export function AdminSidebar({
             </div>
           ))}
         </nav>
+
+        {permissions.isAdmin && (
+          <div
+            className="border-t pt-3 space-y-1.5"
+            style={{ borderColor: "var(--border-rule)" }}
+          >
+            <label
+              htmlFor="admin-sidebar-view-as"
+              className="flex items-center gap-1.5 px-2.5 font-tech text-[10px] font-bold uppercase tracking-widest"
+              style={{ color: "var(--text-muted)" }}
+            >
+              <Eye className="h-3.5 w-3.5" aria-hidden={true} />
+              <span>View Site As</span>
+            </label>
+            <select
+              id="admin-sidebar-view-as"
+              value={viewAs ?? ""}
+              disabled={viewAsPending}
+              onChange={(e) => void handleViewAsChange(e.target.value)}
+              className="min-h-[44px] w-full border px-2.5 font-ui text-xs font-semibold disabled:opacity-60"
+              style={{
+                borderColor: "var(--border-rule)",
+                backgroundColor: "var(--bg-canvas)",
+                color: "var(--text-primary)",
+              }}
+            >
+              <option value="">My Admin View</option>
+              {VIEW_AS_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
     </div>
   );

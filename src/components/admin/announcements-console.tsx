@@ -1,8 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { CheckCircle2, Mail, Send, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Mail, Send, XCircle } from "lucide-react";
 import { StatusLabel } from "@/components/ui/status-label";
+import type { MailerConfigSummary } from "@/lib/email/mailer";
 import {
   sendTargetedAnnouncementAction,
   type AudienceKey,
@@ -16,6 +17,8 @@ interface EventOption {
 
 interface AnnouncementsConsoleProps {
   mailerConfigured: boolean;
+  mailerConfig: MailerConfigSummary;
+  remainingDailyQuota: number | null;
   callerEmail: string;
   counts: Record<Exclude<AudienceKey, "event_registrants">, number>;
   events: EventOption[];
@@ -23,6 +26,8 @@ interface AnnouncementsConsoleProps {
 
 export function AnnouncementsConsole({
   mailerConfigured,
+  mailerConfig,
+  remainingDailyQuota,
   callerEmail,
   counts,
   events,
@@ -43,6 +48,18 @@ export function AnnouncementsConsole({
     audience === "event_registrants"
       ? (events.find((e) => e.id === eventId)?.registeredCount ?? 0)
       : counts[audience];
+
+  const estimatedBatches =
+    estimatedRecipients > 0
+      ? Math.ceil(estimatedRecipients / mailerConfig.batchSize)
+      : 0;
+  // Google Apps Script counts every recipient in `to` + `bcc` toward the 1,500/day Workspace quota.
+  const estimatedQuotaCost = estimatedRecipients + estimatedBatches;
+  const exceedsRemainingQuota =
+    mailerConfig.activeProvider === "apps_script" &&
+    !mailerConfig.fallbackEnabled &&
+    typeof remainingDailyQuota === "number" &&
+    estimatedQuotaCost > remainingDailyQuota;
 
   function submitEmail(testOnly: boolean) {
     if (!subject.trim() || !body.trim()) {
@@ -88,20 +105,64 @@ export function AnnouncementsConsole({
             : "var(--brand-gold)",
         }}
       >
-        <div className="space-y-0.5">
+        <div className="space-y-1">
           <div className="font-tech font-bold uppercase tracking-wider">
-            Branded HTML Broadcasts · Smart BCC Batching (40/batch)
+            Active Provider: {mailerConfig.activeProviderLabel} · Smart BCC
+            Batching ({mailerConfig.batchSize}/batch)
           </div>
           <p style={{ color: "var(--text-secondary)" }}>
-            Recipients are placed in BCC so email addresses remain private and
-            Google MailApp daily quota is conserved.
+            {mailerConfig.dailyLimitLabel}.
+            {typeof remainingDailyQuota === "number" && (
+              <>
+                {" "}
+                <strong className="font-tech">
+                  {remainingDailyQuota.toLocaleString()} recipients remaining
+                  today
+                </strong>
+                .
+              </>
+            )}{" "}
+            Recipients are placed in BCC so email addresses remain private.
           </p>
         </div>
         <StatusLabel
           tone={mailerConfigured ? "approved" : "pending"}
-          label={mailerConfigured ? "Webhook Live" : "Webhook Unconfigured"}
+          label={
+            !mailerConfigured
+              ? "Mailer Unconfigured"
+              : mailerConfig.activeProvider === "resend"
+                ? "Resend Live"
+                : "Apps Script Live"
+          }
         />
       </div>
+
+      {exceedsRemainingQuota && (
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 border-l-4 px-4 py-3 text-xs"
+          style={{
+            backgroundColor: "var(--bg-surface)",
+            borderColor: "var(--brand-gold)",
+          }}
+        >
+          <AlertTriangle
+            className="h-4 w-4 shrink-0 mt-0.5"
+            style={{ color: "var(--brand-gold)" }}
+            aria-hidden="true"
+          />
+          <p style={{ color: "var(--text-secondary)" }}>
+            <strong>Quota Warning:</strong> This audience (~
+            {estimatedQuotaCost.toLocaleString()} Google MailApp recipient
+            credits across {estimatedBatches} batch(es)) exceeds today&apos;s
+            remaining Apps Script quota (
+            {remainingDailyQuota?.toLocaleString()}). Configure{" "}
+            <code className="font-tech">RESEND_API_KEY</code> and{" "}
+            <code className="font-tech">RESEND_FROM_EMAIL</code> in Vercel to
+            scale past Google Workspace&apos;s 1,500/day limit.
+          </p>
+        </div>
+      )}
 
       {banner && (
         <div
@@ -378,6 +439,38 @@ export function AnnouncementsConsole({
               when a member is nominated on <code className="font-tech">/elections</code>.
             </li>
           </ul>
+
+          <div
+            className="border-t pt-4 space-y-2"
+            style={{ borderColor: "var(--border-rule)" }}
+          >
+            <div className="font-tech text-xs font-bold uppercase tracking-wider">
+              Scaling Past 1,500 Emails / Day
+            </div>
+            <p
+              className="text-xs leading-relaxed"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              Google Workspace Apps Script enforces a{" "}
+              <strong>1,500 recipients/day</strong> quota across all{" "}
+              <code className="font-tech">to</code>,{" "}
+              <code className="font-tech">cc</code>, and{" "}
+              <code className="font-tech">bcc</code> addresses (each BCC
+              recipient counts as 1).
+            </p>
+            <p
+              className="text-xs leading-relaxed"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              To scale beyond 1,500/day without code changes, add{" "}
+              <code className="font-tech">RESEND_API_KEY</code> and{" "}
+              <code className="font-tech">RESEND_FROM_EMAIL</code> in Vercel
+              Project Settings. Optionally set{" "}
+              <code className="font-tech">HKN_MAILER_PROVIDER=apps_script</code>{" "}
+              to keep Apps Script primary with automatic Resend spillover if
+              quota runs out.
+            </p>
+          </div>
         </aside>
       </div>
     </div>

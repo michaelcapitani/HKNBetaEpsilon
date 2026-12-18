@@ -2,10 +2,11 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   BarChart3,
   ChevronDown,
+  Eye,
   Keyboard,
   LogOut,
   Menu,
@@ -20,6 +21,8 @@ import { useShortcutOverlay } from "./keyboard-shortcuts";
 import { useAuthProfile } from "@/components/providers/auth-profile-provider";
 import type { UserProfile } from "@/lib/auth/policy";
 import { canAccessAdminConsole, isHknMember } from "@/lib/auth/policy";
+import { VIEW_AS_OPTIONS } from "@/lib/auth/view-as";
+import { setViewAsRoleAction } from "@/app/admin/view-as-actions";
 import { useFocusTrap } from "@/lib/a11y/use-focus-trap";
 
 interface SiteHeaderProps {
@@ -77,7 +80,13 @@ function getRoleSummary(profile: UserProfile): string {
 }
 
 export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
-  const { profile: authProfile } = useAuthProfile();
+  const router = useRouter();
+  const {
+    profile: authProfile,
+    realIsAdmin,
+    viewAs,
+    refreshProfile,
+  } = useAuthProfile();
   const profile = profileProp !== undefined ? profileProp : authProfile;
   const pathname = usePathname();
   const { openPalette, openShortcuts } = useShortcutOverlay();
@@ -85,6 +94,22 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [openMenu, setOpenMenu] = React.useState<OpenMenu>(null);
   const [scrolled, setScrolled] = React.useState(false);
+  const [viewAsPending, setViewAsPending] = React.useState(false);
+
+  const handleViewAsChange = async (nextRole: string) => {
+    setViewAsPending(true);
+    try {
+      const res = await setViewAsRoleAction(nextRole || null);
+      if (res.ok) {
+        setOpenMenu(null);
+        setMobileOpen(false);
+        await refreshProfile();
+        router.refresh();
+      }
+    } finally {
+      setViewAsPending(false);
+    }
+  };
 
   const headerRef = React.useRef<HTMLElement | null>(null);
   const mobileToggleRef = React.useRef<HTMLButtonElement | null>(null);
@@ -288,9 +313,9 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
   return (
     <header
       ref={headerRef}
-      className={`sticky top-0 z-30 border-b transition-shadow ${
-        scrolled ? "shadow-sm" : ""
-      }`}
+      className={`${
+        realIsAdmin && viewAs ? "relative" : "sticky top-0"
+      } z-30 border-b transition-shadow ${scrolled ? "shadow-sm" : ""}`}
       style={{
         backgroundColor: "var(--bg-canvas)",
         borderColor: "var(--border-rule)",
@@ -495,6 +520,41 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
                       </kbd>
                     </button>
                   </div>
+
+                  {realIsAdmin && (
+                    <div
+                      className="border-t px-4 py-3 space-y-1.5"
+                      style={{ borderColor: "var(--border-rule)" }}
+                    >
+                      <label
+                        htmlFor="header-view-as-select"
+                        className="flex items-center gap-1.5 font-tech text-[10px] font-bold uppercase tracking-wider"
+                        style={{ color: "var(--text-muted)" }}
+                      >
+                        <Eye className="h-3.5 w-3.5" aria-hidden={true} />
+                        <span>View As Role</span>
+                      </label>
+                      <select
+                        id="header-view-as-select"
+                        value={viewAs ?? ""}
+                        disabled={viewAsPending}
+                        onChange={(e) => void handleViewAsChange(e.target.value)}
+                        className="min-h-[44px] w-full border px-2.5 font-ui text-xs font-semibold disabled:opacity-60"
+                        style={{
+                          borderColor: "var(--border-rule)",
+                          backgroundColor: "var(--bg-surface)",
+                          color: "var(--text-primary)",
+                        }}
+                      >
+                        <option value="">My Admin View</option>
+                        {VIEW_AS_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
 
                   <div
                     className="border-t p-2"
@@ -711,6 +771,41 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
                 <span>Officer Console</span>
                 <span aria-hidden="true">→</span>
               </Link>
+            )}
+
+            {realIsAdmin && (
+              <div
+                className="px-4 py-3 space-y-1.5 sm:px-6"
+                style={{ borderColor: "var(--border-rule)" }}
+              >
+                <label
+                  htmlFor="mobile-view-as-select"
+                  className="flex items-center gap-1.5 font-tech text-[10px] font-bold uppercase tracking-wider"
+                  style={{ color: "var(--text-muted)" }}
+                >
+                  <Eye className="h-3.5 w-3.5" aria-hidden={true} />
+                  <span>Admin Preview (View As)</span>
+                </label>
+                <select
+                  id="mobile-view-as-select"
+                  value={viewAs ?? ""}
+                  disabled={viewAsPending}
+                  onChange={(e) => void handleViewAsChange(e.target.value)}
+                  className="min-h-[44px] w-full border px-2.5 font-ui text-xs font-semibold normal-case tracking-normal disabled:opacity-60"
+                  style={{
+                    borderColor: "var(--border-rule)",
+                    backgroundColor: "var(--bg-surface)",
+                    color: "var(--text-primary)",
+                  }}
+                >
+                  <option value="">My Admin View</option>
+                  {VIEW_AS_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
             )}
 
             {profile ? (

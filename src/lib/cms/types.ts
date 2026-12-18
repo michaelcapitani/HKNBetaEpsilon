@@ -50,6 +50,9 @@ export interface LeadershipEntry {
   email: string | null;
   photo_url: string | null;
   profile_avatar_url?: string | null;
+  profile_major?: string | null;
+  profile_grad_term?: string | null;
+  profile_matched?: boolean;
   semester_id: string | null;
   sort_order: number;
   is_active: boolean;

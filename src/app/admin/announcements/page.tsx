@@ -1,7 +1,10 @@
 import { redirect } from "next/navigation";
 import { createServerSupabaseClient, getCurrentProfile } from "@/lib/supabase/server";
 import { canViewRoster } from "@/lib/auth/policy";
-import { isMailerConfigured } from "@/lib/email/mailer";
+import {
+  fetchAppsScriptQuota,
+  getMailerConfig,
+} from "@/lib/email/mailer";
 import { loadSemesters, loadTrackProgressMatrix } from "@/lib/progress/queries";
 import { HairlineSection } from "@/components/ui/hairline-section";
 import { AdminSubnav } from "@/components/admin/admin-subnav";
@@ -106,6 +109,12 @@ export default async function AdminAnnouncementsPage() {
     }));
   }
 
+  const mailerConfig = getMailerConfig();
+  const remainingDailyQuota =
+    mailerConfig.activeProvider === "apps_script"
+      ? await fetchAppsScriptQuota()
+      : null;
+
   return (
     <div>
       <section className="bg-[#002855] text-white">
@@ -118,8 +127,11 @@ export default async function AdminAnnouncementsPage() {
           </h1>
           <p className="max-w-2xl text-sm text-slate-200">
             Send branded IEEE-HKN HTML emails to targeted member cohorts, event
-            registrants, or electees missing requirements using your Apps Script
-            mailer webhook.
+            registrants, or electees missing requirements via{" "}
+            {mailerConfig.configured
+              ? mailerConfig.activeProviderLabel
+              : "the chapter mailer"}
+            .
           </p>
         </div>
       </section>
@@ -128,7 +140,9 @@ export default async function AdminAnnouncementsPage() {
 
       <div className="mx-auto w-full max-w-[1680px] px-4 py-10 sm:px-6 lg:px-10">
         <AnnouncementsConsole
-          mailerConfigured={isMailerConfigured()}
+          mailerConfigured={mailerConfig.configured}
+          mailerConfig={mailerConfig}
+          remainingDailyQuota={remainingDailyQuota}
           callerEmail={profile.email}
           counts={counts}
           events={eventOptions}

@@ -3,16 +3,21 @@
 import * as React from "react";
 import { usePathname } from "next/navigation";
 import type { UserProfile } from "@/lib/auth/policy";
+import type { ViewAsRole } from "@/lib/auth/view-as";
 
 interface AuthProfileContextValue {
   profile: UserProfile | null;
   loaded: boolean;
+  realIsAdmin: boolean;
+  viewAs: ViewAsRole | null;
   refreshProfile: () => Promise<void>;
 }
 
 const AuthProfileContext = React.createContext<AuthProfileContextValue>({
   profile: null,
   loaded: false,
+  realIsAdmin: false,
+  viewAs: null,
   refreshProfile: async () => {},
 });
 
@@ -27,6 +32,8 @@ export function AuthProfileProvider({
 }) {
   const pathname = usePathname();
   const [profile, setProfile] = React.useState<UserProfile | null>(null);
+  const [realIsAdmin, setRealIsAdmin] = React.useState(false);
+  const [viewAs, setViewAs] = React.useState<ViewAsRole | null>(null);
   const [loaded, setLoaded] = React.useState(false);
 
   const refreshProfile = React.useCallback(async () => {
@@ -36,8 +43,14 @@ export function AuthProfileProvider({
         cache: "no-store",
       });
       if (!res.ok) return;
-      const data = (await res.json()) as { profile?: UserProfile | null };
+      const data = (await res.json()) as {
+        profile?: UserProfile | null;
+        realIsAdmin?: boolean;
+        viewAs?: ViewAsRole | null;
+      };
       setProfile(data.profile ?? null);
+      setRealIsAdmin(Boolean(data.realIsAdmin));
+      setViewAs(data.viewAs ?? null);
     } catch {
       // Keep existing state on transient network failure
     } finally {
@@ -67,8 +80,8 @@ export function AuthProfileProvider({
   }, [pathname, refreshProfile]);
 
   const value = React.useMemo(
-    () => ({ profile, loaded, refreshProfile }),
-    [profile, loaded, refreshProfile]
+    () => ({ profile, loaded, realIsAdmin, viewAs, refreshProfile }),
+    [profile, loaded, realIsAdmin, viewAs, refreshProfile]
   );
 
   return (

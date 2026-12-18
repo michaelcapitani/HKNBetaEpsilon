@@ -5,6 +5,8 @@ import Link from "next/link";
 import { HairlineSection, ResponsiveLedger } from "@/components/ui/hairline-section";
 import { StatusLabel } from "@/components/ui/status-label";
 import { DisclosureRow } from "@/components/ui/disclosure-row";
+import { useAuthProfile } from "@/components/providers/auth-profile-provider";
+import { isHknMember } from "@/lib/auth/policy";
 import type { RequirementCategory } from "@/lib/cms/types";
 
 export type RequirementsTabKey = "invitation" | "electing" | "active";
@@ -59,6 +61,9 @@ export function RequirementsHubClient({
   electingNotesHtml,
   activeNotesHtml,
 }: RequirementsHubClientProps) {
+  const { profile, loaded } = useAuthProfile();
+  const showSignInCta = loaded && !profile;
+  const showProgressLink = loaded && isHknMember(profile);
   const [tab, setTab] = React.useState<RequirementsTabKey>(initialTab);
   const [electeeTrack, setElecteeTrack] =
     React.useState<ElecteeSubtrack>("undergrad");
@@ -201,30 +206,34 @@ export function RequirementsHubClient({
               </div>
 
               <div className="grid gap-8 lg:grid-cols-12">
-                <div className="lg:col-span-8">{invitationHtml}</div>
-                <aside
-                  className="self-start border-t-2 pt-4 space-y-3 lg:col-span-4"
-                  style={{ borderColor: "var(--brand-ieee-blue)" }}
-                >
-                  <div
-                    className="font-tech text-xs font-semibold uppercase tracking-wider"
-                    style={{ color: "var(--brand-ieee-blue)" }}
+                <div className={showSignInCta ? "lg:col-span-8" : "lg:col-span-12"}>
+                  {invitationHtml}
+                </div>
+                {showSignInCta && (
+                  <aside
+                    className="self-start border-t-2 pt-4 space-y-3 lg:col-span-4"
+                    style={{ borderColor: "var(--brand-ieee-blue)" }}
                   >
-                    Received an Invite?
-                  </div>
-                  <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
-                    Sign in with your <code>@umich.edu</code> Google account to
-                    confirm electee status and track semester credits.
-                  </p>
-                  <div className="flex flex-col gap-2 pt-1">
-                    <Link
-                      href="/login"
-                      className="inline-flex min-h-[44px] items-center justify-center bg-[#002855] px-4 font-ui text-sm font-semibold text-white hover:bg-[#001B3A]"
+                    <div
+                      className="font-tech text-xs font-semibold uppercase tracking-wider"
+                      style={{ color: "var(--brand-ieee-blue)" }}
                     >
-                      Sign In With @umich.edu →
-                    </Link>
-                  </div>
-                </aside>
+                      Received an Invite?
+                    </div>
+                    <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
+                      Sign in with your <code>@umich.edu</code> Google account to
+                      confirm electee status and track semester credits.
+                    </p>
+                    <div className="flex flex-col gap-2 pt-1">
+                      <Link
+                        href="/login"
+                        className="inline-flex min-h-[44px] items-center justify-center bg-[#002855] px-4 font-ui text-sm font-semibold text-white hover:bg-[#001B3A]"
+                      >
+                        Sign In With @umich.edu →
+                      </Link>
+                    </div>
+                  </aside>
+                )}
               </div>
             </div>
           </HairlineSection>
@@ -365,13 +374,23 @@ export function RequirementsHubClient({
             eyebrowTone="blue"
             title="Active Member Credit Categories"
             action={
-              <Link
-                href="/login"
-                className="inline-flex min-h-[44px] items-center font-ui text-sm font-semibold hover:underline"
-                style={{ color: "var(--brand-ieee-blue)" }}
-              >
-                Sign In To Member Portal →
-              </Link>
+              showSignInCta ? (
+                <Link
+                  href="/login"
+                  className="inline-flex min-h-[44px] items-center font-ui text-sm font-semibold hover:underline"
+                  style={{ color: "var(--brand-ieee-blue)" }}
+                >
+                  Sign In To Member Portal →
+                </Link>
+              ) : showProgressLink ? (
+                <Link
+                  href="/progress"
+                  className="inline-flex min-h-[44px] items-center font-ui text-sm font-semibold hover:underline"
+                  style={{ color: "var(--brand-ieee-blue)" }}
+                >
+                  View My Progress →
+                </Link>
+              ) : undefined
             }
           >
             <div className="space-y-6">

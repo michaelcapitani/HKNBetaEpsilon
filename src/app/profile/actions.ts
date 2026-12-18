@@ -244,9 +244,7 @@ export async function updateOwnProfileAction(
   if (coursesChanged) {
     revalidatePath("/tutoring");
   }
-  if (profile.is_officer || profile.is_advisor) {
-    revalidatePath("/leadership");
-  }
+  revalidatePath("/leadership");
 
   return {
     ok: true,
@@ -296,7 +294,11 @@ export async function uploadOwnAvatarAction(
 
   const { error: uploadError } = await supabase.storage
     .from("public-assets")
-    .upload(path, file, { contentType: file.type, upsert: true });
+    .upload(path, file, {
+      contentType: file.type,
+      cacheControl: "31536000",
+      upsert: true,
+    });
 
   if (uploadError) {
     return { ok: false, message: `Upload failed: ${uploadError.message}` };
@@ -318,12 +320,21 @@ export async function uploadOwnAvatarAction(
     };
   }
 
+  // Best-effort prune of the user's previous avatar file in Storage so old uploads don't accumulate.
+  const prevUrl = profile.avatar_url ?? "";
+  const marker = `/storage/v1/object/public/public-assets/avatars/${profile.auth_user_id}/`;
+  const markerIdx = prevUrl.indexOf(marker);
+  if (markerIdx !== -1) {
+    const oldFile = prevUrl.slice(markerIdx + "/storage/v1/object/public/public-assets/".length).split("?")[0];
+    if (oldFile && oldFile !== path) {
+      await supabase.storage.from("public-assets").remove([oldFile]).catch(() => {});
+    }
+  }
+
   revalidatePath("/profile");
   revalidatePath("/onboarding");
   revalidatePath("/members");
-  if (profile.is_officer || profile.is_advisor) {
-    revalidatePath("/leadership");
-  }
+  revalidatePath("/leadership");
   if ((profile.tutoring_courses ?? []).length > 0) {
     revalidatePath("/tutoring");
   }

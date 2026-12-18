@@ -101,7 +101,7 @@ export async function upsertLeadershipAction(input: {
   role_group: LeadershipGroup;
   role_description: string;
   email: string;
-  photo_url: string;
+  photo_url?: string | null;
   semester_id?: string | null;
   sort_order?: number;
   is_active: boolean;
@@ -161,18 +161,23 @@ export async function upsertLeadershipAction(input: {
     }
   }
 
-  const payload = {
+  const payload: Record<string, unknown> = {
     full_name,
     role_title,
     role_group: input.role_group,
     role_description: input.role_description.trim(),
     email: input.email.trim() || null,
-    photo_url: sanitizeExternalUrl(input.photo_url),
     semester_id: input.semester_id?.trim() || null,
     sort_order: resolvedSortOrder,
     is_active: Boolean(input.is_active),
     updated_at: new Date().toISOString(),
   };
+
+  if (input.photo_url !== undefined) {
+    payload.photo_url = sanitizeExternalUrl(input.photo_url);
+  } else if (!isExistingUuid) {
+    payload.photo_url = null;
+  }
 
   const query = isExistingUuid
     ? auth.supabase.from("leadership_entries").update(payload).eq("id", input.id!)

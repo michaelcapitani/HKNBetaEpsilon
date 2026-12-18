@@ -19,8 +19,8 @@ export async function sendTestEmailAction(
   const target = (recipient ?? "").trim() || caller.email;
   const result = await sendEmail({
     to: target,
-    subject: "IEEE-HKN Beta Epsilon Portal — Mailer Webhook Test",
-    text: `Hi ${caller.full_name || caller.uniqname || "Admin"},\n\nYour IEEE-HKN Beta Epsilon Google Apps Script mailer webhook is configured and working!\n\nThis webhook powers election nomination alerts, electee onboarding emails, and future chapter notifications.\n\n— IEEE-HKN Beta Epsilon Portal`,
+    subject: "IEEE-HKN Beta Epsilon Portal — Mailer Test",
+    text: `Hi ${caller.full_name || caller.uniqname || "Admin"},\n\nYour IEEE-HKN Beta Epsilon chapter mailer is configured and working!\n\nThis transport powers election nomination alerts, electee onboarding emails, announcements, and chapter notifications.\n\n— IEEE-HKN Beta Epsilon Portal`,
   });
 
   if (!result.sent) {
@@ -30,13 +30,20 @@ export async function sendTestEmailAction(
     };
   }
 
+  const providerLabel =
+    result.provider === "resend"
+      ? "Resend API"
+      : result.provider === "apps_script"
+        ? "Google Apps Script"
+        : "chapter mailer";
+
   const quotaNote =
     typeof result.remainingDailyQuota === "number"
-      ? ` (${result.remainingDailyQuota} remaining in today's Google MailApp quota)`
+      ? ` (${result.remainingDailyQuota.toLocaleString()} remaining in today's Google MailApp quota)`
       : "";
 
   return {
     ok: true,
-    message: `Test email sent to ${target}!${quotaNote}`,
+    message: `Test email sent to ${target} via ${providerLabel}!${quotaNote}`,
   };
 }

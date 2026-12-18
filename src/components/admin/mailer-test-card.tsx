@@ -8,11 +8,15 @@ import { sendTestEmailAction } from "@/app/admin/email-actions";
 interface MailerTestCardProps {
   configured: boolean;
   defaultRecipient: string;
+  providerLabel?: string;
+  dailyLimitLabel?: string;
 }
 
 export function MailerTestCard({
   configured,
   defaultRecipient,
+  providerLabel,
+  dailyLimitLabel,
 }: MailerTestCardProps) {
   const [recipient, setRecipient] = React.useState(defaultRecipient);
   const [banner, setBanner] = React.useState<{
@@ -40,7 +44,9 @@ export function MailerTestCard({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 font-tech text-xs font-bold uppercase tracking-wider">
           <Mail className="h-4 w-4" aria-hidden="true" />
-          <span>Chapter Emailer Webhook (Google Apps Script)</span>
+          <span>
+            Chapter Emailer ({providerLabel ?? "Apps Script / Resend"})
+          </span>
         </div>
         <StatusLabel
           tone={configured ? "approved" : "pending"}
@@ -49,10 +55,14 @@ export function MailerTestCard({
       </div>
 
       <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
-        Powers election nomination alerts, electee onboarding emails, and
-        chapter notifications via{" "}
+        Powers election nomination alerts, electee onboarding emails,
+        announcements, and chapter notifications via{" "}
         <code className="font-tech">HKN_MAILER_WEBHOOK_URL</code> &amp;{" "}
-        <code className="font-tech">HKN_MAILER_WEBHOOK_SECRET</code>.
+        <code className="font-tech">HKN_MAILER_WEBHOOK_SECRET</code> (Google
+        Workspace: 1,500 recipients/day) or{" "}
+        <code className="font-tech">RESEND_API_KEY</code> &amp;{" "}
+        <code className="font-tech">RESEND_FROM_EMAIL</code> (scales past
+        1,500/day).{dailyLimitLabel ? ` ${dailyLimitLabel}.` : ""}
       </p>
 
       {banner && (

@@ -1,9 +1,7 @@
 import Image from "next/image";
+import Link from "next/link";
 import { Building2, Instagram, Linkedin } from "lucide-react";
 import { FooterShortcutsButton } from "./footer-shortcuts-button";
-
-const BUG_REPORT_URL =
-  "https://github.com/michaelcapitani/HKNBetaEpsilon/issues/new?template=bug_report.md";
 
 const CHAPTER_SOCIALS = [
   {
@@ -109,14 +107,12 @@ export function WedgeFooter() {
 
           <div className="flex flex-wrap items-center gap-5">
             <FooterShortcutsButton />
-            <a
-              href={BUG_REPORT_URL}
-              target="_blank"
-              rel="noreferrer"
+            <Link
+              href="/feedback"
               className="inline-flex min-h-[44px] items-center font-semibold text-[#FFC72C] underline underline-offset-4 hover:text-white"
             >
-              Report a Bug
-            </a>
+              Submit Feedback / Report Issue
+            </Link>
           </div>
         </div>
       </div>
