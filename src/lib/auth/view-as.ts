@@ -24,6 +24,41 @@ export const VIEW_AS_OPTIONS: ReadonlyArray<{
   { value: "officer", label: "Officer" },
 ];
 
+export const OFFICER_VIEW_AS_OPTIONS: ReadonlyArray<{
+  value: ViewAsRole;
+  label: string;
+}> = [
+  { value: "electee_undergrad", label: "Undergrad Electee" },
+  { value: "electee_grad", label: "Grad Electee" },
+];
+
+const OFFICER_ALLOWED_ROLES = new Set<ViewAsRole>(
+  OFFICER_VIEW_AS_OPTIONS.map((opt) => opt.value)
+);
+
+export function canUseViewAs(profile: UserProfile | null): boolean {
+  return Boolean(profile && (profile.is_admin || profile.is_officer));
+}
+
+export function getAllowedViewAsOptions(
+  isAdmin: boolean,
+  isOfficer: boolean
+): ReadonlyArray<{ value: ViewAsRole; label: string }> {
+  if (isAdmin) return VIEW_AS_OPTIONS;
+  if (isOfficer) return OFFICER_VIEW_AS_OPTIONS;
+  return [];
+}
+
+export function isViewAsRoleAllowedForProfile(
+  profile: UserProfile | null,
+  role: ViewAsRole | null
+): boolean {
+  if (!profile || !role) return false;
+  if (profile.is_admin) return true;
+  if (profile.is_officer) return OFFICER_ALLOWED_ROLES.has(role);
+  return false;
+}
+
 const VALID_VIEW_AS_ROLES = new Set<string>(
   VIEW_AS_OPTIONS.map((opt) => opt.value)
 );
@@ -51,7 +86,7 @@ export function applyViewAsProfile(
   realProfile: UserProfile | null,
   role: ViewAsRole | null
 ): UserProfile | null {
-  if (!realProfile || !realProfile.is_admin || !role) {
+  if (!isViewAsRoleAllowedForProfile(realProfile, role) || !realProfile || !role) {
     return realProfile;
   }
 

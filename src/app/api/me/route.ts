@@ -4,7 +4,11 @@ import {
   getActiveViewAsRole,
   getRealCurrentProfile,
 } from "@/lib/supabase/server";
-import { applyViewAsProfile } from "@/lib/auth/view-as";
+import {
+  applyViewAsProfile,
+  canUseViewAs,
+  isViewAsRoleAllowedForProfile,
+} from "@/lib/auth/view-as";
 
 export const dynamic = "force-dynamic";
 
@@ -16,18 +20,22 @@ export async function GET() {
 
   if (!hasSupabaseCookie) {
     return NextResponse.json(
-      { profile: null, realIsAdmin: false, viewAs: null },
+      { profile: null, realIsAdmin: false, realIsOfficer: false, viewAs: null },
       { headers: { "Cache-Control": "no-store" } }
     );
   }
 
   const realProfile = await getRealCurrentProfile();
   const realIsAdmin = Boolean(realProfile?.is_admin);
-  const viewAs = realIsAdmin ? await getActiveViewAsRole() : null;
+  const realIsOfficer = Boolean(realProfile?.is_officer);
+  const rawViewAs = canUseViewAs(realProfile) ? await getActiveViewAsRole() : null;
+  const viewAs = isViewAsRoleAllowedForProfile(realProfile, rawViewAs)
+    ? rawViewAs
+    : null;
   const profile = applyViewAsProfile(realProfile, viewAs);
 
   return NextResponse.json(
-    { profile, realIsAdmin, viewAs },
+    { profile, realIsAdmin, realIsOfficer, viewAs },
     { headers: { "Cache-Control": "no-store" } }
   );
 }

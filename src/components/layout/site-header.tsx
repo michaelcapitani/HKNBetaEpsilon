@@ -21,7 +21,7 @@ import { useShortcutOverlay } from "./keyboard-shortcuts";
 import { useAuthProfile } from "@/components/providers/auth-profile-provider";
 import type { UserProfile } from "@/lib/auth/policy";
 import { canAccessAdminConsole, isHknMember } from "@/lib/auth/policy";
-import { VIEW_AS_OPTIONS } from "@/lib/auth/view-as";
+import { getAllowedViewAsOptions } from "@/lib/auth/view-as";
 import { setViewAsRoleAction } from "@/app/admin/view-as-actions";
 import { useFocusTrap } from "@/lib/a11y/use-focus-trap";
 
@@ -84,6 +84,7 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
   const {
     profile: authProfile,
     realIsAdmin,
+    realIsOfficer,
     viewAs,
     refreshProfile,
   } = useAuthProfile();
@@ -314,7 +315,7 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
     <header
       ref={headerRef}
       className={`${
-        realIsAdmin && viewAs ? "relative" : "sticky top-0"
+        (realIsAdmin || realIsOfficer) && viewAs ? "relative" : "sticky top-0"
       } z-30 border-b transition-shadow ${scrolled ? "shadow-sm" : ""}`}
       style={{
         backgroundColor: "var(--bg-canvas)",
@@ -521,7 +522,7 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
                     </button>
                   </div>
 
-                  {realIsAdmin && (
+                  {(realIsAdmin || realIsOfficer) && (
                     <div
                       className="border-t px-4 py-3 space-y-1.5"
                       style={{ borderColor: "var(--border-rule)" }}
@@ -546,8 +547,10 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
                           color: "var(--text-primary)",
                         }}
                       >
-                        <option value="">My Admin View</option>
-                        {VIEW_AS_OPTIONS.map((opt) => (
+                        <option value="">
+                          {realIsAdmin ? "My Admin View" : "My Officer View"}
+                        </option>
+                        {getAllowedViewAsOptions(realIsAdmin, realIsOfficer).map((opt) => (
                           <option key={opt.value} value={opt.value}>
                             {opt.label}
                           </option>
@@ -773,7 +776,7 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
               </Link>
             )}
 
-            {realIsAdmin && (
+            {(realIsAdmin || realIsOfficer) && (
               <div
                 className="px-4 py-3 space-y-1.5 sm:px-6"
                 style={{ borderColor: "var(--border-rule)" }}
@@ -784,7 +787,7 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
                   style={{ color: "var(--text-muted)" }}
                 >
                   <Eye className="h-3.5 w-3.5" aria-hidden={true} />
-                  <span>Admin Preview (View As)</span>
+                  <span>{realIsAdmin ? "Admin Preview (View As)" : "Officer Preview (View As)"}</span>
                 </label>
                 <select
                   id="mobile-view-as-select"
@@ -798,8 +801,10 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
                     color: "var(--text-primary)",
                   }}
                 >
-                  <option value="">My Admin View</option>
-                  {VIEW_AS_OPTIONS.map((opt) => (
+                  <option value="">
+                    {realIsAdmin ? "My Admin View" : "My Officer View"}
+                  </option>
+                  {getAllowedViewAsOptions(realIsAdmin, realIsOfficer).map((opt) => (
                     <option key={opt.value} value={opt.value}>
                       {opt.label}
                     </option>

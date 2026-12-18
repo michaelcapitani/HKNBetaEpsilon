@@ -5,19 +5,20 @@ import { useRouter } from "next/navigation";
 import { Eye, X } from "lucide-react";
 import { useAuthProfile } from "@/components/providers/auth-profile-provider";
 import {
+  getAllowedViewAsOptions,
   getViewAsLabel,
-  VIEW_AS_OPTIONS,
   type ViewAsRole,
 } from "@/lib/auth/view-as";
 import { setViewAsRoleAction } from "@/app/admin/view-as-actions";
 
 export function ViewAsBanner() {
   const router = useRouter();
-  const { realIsAdmin, viewAs, refreshProfile } = useAuthProfile();
+  const { realIsAdmin, realIsOfficer, viewAs, refreshProfile } = useAuthProfile();
   const [pending, setPending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const allowedOptions = getAllowedViewAsOptions(realIsAdmin, realIsOfficer);
 
-  if (!realIsAdmin || !viewAs) {
+  if (allowedOptions.length === 0 || !viewAs) {
     return null;
   }
 
@@ -74,7 +75,7 @@ export function ViewAsBanner() {
             }
             className="min-h-[44px] border border-[#002855] bg-white px-2.5 font-ui text-xs font-semibold text-[#002855] disabled:opacity-60"
           >
-            {VIEW_AS_OPTIONS.map((opt) => (
+            {allowedOptions.map((opt) => (
               <option key={opt.value} value={opt.value}>
                 {opt.label}
               </option>

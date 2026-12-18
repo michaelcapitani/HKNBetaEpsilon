@@ -48,10 +48,37 @@ function formatFromAddress(fromEmail: string, senderName?: string): string {
   return safeName ? `${safeName} <${trimmed}>` : trimmed;
 }
 
+function getAppsScriptEndpoints(
+  requireSecret = true
+): Array<{ url: string; secret: string }> {
+  const defaultSecret = (process.env.HKN_MAILER_WEBHOOK_SECRET ?? "").trim();
+  const seen = new Set<string>();
+  const endpoints: Array<{ url: string; secret: string }> = [];
+
+  const addEntry = (raw: string) => {
+    const trimmed = raw.trim();
+    if (!trimmed) return;
+    const pipeIdx = trimmed.indexOf("|");
+    const url = (pipeIdx !== -1 ? trimmed.slice(0, pipeIdx) : trimmed).trim();
+    const secret = (pipeIdx !== -1 ? trimmed.slice(pipeIdx + 1) : defaultSecret).trim();
+    if (!url || (requireSecret && !secret) || seen.has(url)) return;
+    seen.add(url);
+    endpoints.push({ url, secret });
+  };
+
+  if (process.env.HKN_MAILER_WEBHOOK_URL) {
+    addEntry(process.env.HKN_MAILER_WEBHOOK_URL);
+  }
+  if (process.env.HKN_MAILER_WEBHOOK_URLS) {
+    for (const part of process.env.HKN_MAILER_WEBHOOK_URLS.split(/[\n,]+/)) {
+      addEntry(part);
+    }
+  }
+  return endpoints;
+}
+
 function getProviderOrder(): Array<"apps_script" | "resend"> {
-  const hasAppsScript = Boolean(
-    process.env.HKN_MAILER_WEBHOOK_URL && process.env.HKN_MAILER_WEBHOOK_SECRET
-  );
+  const hasAppsScript = getAppsScriptEndpoints().length > 0;
   const hasResend = Boolean(
     process.env.RESEND_API_KEY && process.env.RESEND_FROM_EMAIL
   );
@@ -70,15 +97,14 @@ function getProviderOrder(): Array<"apps_script" | "resend"> {
 }
 
 export function getMailerConfig(): MailerConfigSummary {
-  const hasAppsScript = Boolean(
-    process.env.HKN_MAILER_WEBHOOK_URL && process.env.HKN_MAILER_WEBHOOK_SECRET
-  );
+  const appsScriptEndpoints = getAppsScriptEndpoints();
+  const hasAppsScript = appsScriptEndpoints.length > 0;
   const hasResend = Boolean(
     process.env.RESEND_API_KEY && process.env.RESEND_FROM_EMAIL
   );
   const order = getProviderOrder();
   const activeProvider: EmailProviderId = order[0] ?? "none";
-  const fallbackEnabled = order.length > 1;
+  const fallbackEnabled = order.length > 1 || appsScriptEndpoints.length > 1;
 
   if (activeProvider === "resend") {
     return {
@@ -97,15 +123,23 @@ export function getMailerConfig(): MailerConfigSummary {
   }
 
   if (activeProvider === "apps_script") {
+    const poolCount = appsScriptEndpoints.length;
+    const estDaily = (poolCount * 1500).toLocaleString("en-US");
     return {
       configured: true,
       activeProvider: "apps_script",
-      activeProviderLabel: fallbackEnabled
-        ? "Google Apps Script (Resend overflow fallback)"
-        : "Google Apps Script (MailApp)",
-      dailyLimitLabel: fallbackEnabled
-        ? "1,500 recipients/day on Google Workspace + automatic Resend spillover"
-        : "1,500 recipients/day (Google Workspace MailApp quota)",
+      activeProviderLabel:
+        poolCount > 1
+          ? `Google Apps Script Pool (${poolCount} webhooks)`
+          : fallbackEnabled
+            ? "Google Apps Script (Resend overflow fallback)"
+            : "Google Apps Script (MailApp)",
+      dailyLimitLabel:
+        poolCount > 1
+          ? `~${estDaily} recipients/day (${poolCount} × 1,500 Google Workspace webhooks, auto-failover)`
+          : fallbackEnabled
+            ? "1,500 recipients/day on Google Workspace + automatic Resend spillover"
+            : "1,500 recipients/day (Google Workspace MailApp quota)",
       hasAppsScript,
       hasResend,
       fallbackEnabled,
@@ -135,47 +169,46 @@ export function isMailerConfigured(): boolean {
  * unreachable so admin pages never fail to render.
  */
 export async function fetchAppsScriptQuota(): Promise<number | null> {
-  const webhookUrl = process.env.HKN_MAILER_WEBHOOK_URL;
-  if (!webhookUrl) return null;
+  const endpoints = getAppsScriptEndpoints(false);
+  if (endpoints.length === 0) return null;
 
-  try {
-    const res = await fetch(webhookUrl, {
-      method: "GET",
-      redirect: "follow",
-      signal: AbortSignal.timeout(4000),
-      cache: "no-store",
-    });
-    if (!res.ok) return null;
-    const parsed = (await res.json()) as {
-      ok?: boolean;
-      remainingDailyQuota?: unknown;
-    };
-    if (
-      typeof parsed.remainingDailyQuota === "number" &&
-      Number.isFinite(parsed.remainingDailyQuota)
-    ) {
-      return parsed.remainingDailyQuota;
-    }
-    return null;
-  } catch {
-    return null;
-  }
+  const quotas = await Promise.all(
+    endpoints.map(async ({ url }) => {
+      try {
+        const res = await fetch(url, {
+          method: "GET",
+          redirect: "follow",
+          signal: AbortSignal.timeout(4000),
+          cache: "no-store",
+        });
+        if (!res.ok) return null;
+        const parsed = (await res.json()) as {
+          ok?: boolean;
+          remainingDailyQuota?: unknown;
+        };
+        if (
+          typeof parsed.remainingDailyQuota === "number" &&
+          Number.isFinite(parsed.remainingDailyQuota)
+        ) {
+          return parsed.remainingDailyQuota;
+        }
+        return null;
+      } catch {
+        return null;
+      }
+    })
+  );
+
+  const valid = quotas.filter((q): q is number => q !== null);
+  if (valid.length === 0) return null;
+  return valid.reduce((sum, q) => sum + q, 0);
 }
 
-async function sendViaAppsScript(
+async function sendViaSingleAppsScript(
+  webhookUrl: string,
+  webhookSecret: string,
   payload: EmailPayload
 ): Promise<SendEmailResult> {
-  const webhookUrl = process.env.HKN_MAILER_WEBHOOK_URL;
-  const webhookSecret = process.env.HKN_MAILER_WEBHOOK_SECRET;
-
-  if (!webhookUrl || !webhookSecret) {
-    return {
-      sent: false,
-      provider: "apps_script",
-      reason: "HKN_MAILER_WEBHOOK_URL or HKN_MAILER_WEBHOOK_SECRET not configured",
-    };
-  }
-
   try {
     const res = await fetch(webhookUrl, {
       method: "POST",
@@ -235,6 +268,31 @@ async function sendViaAppsScript(
           : "Network error sending email via Apps Script",
     };
   }
+}
+
+async function sendViaAppsScript(
+  payload: EmailPayload
+): Promise<SendEmailResult> {
+  const endpoints = getAppsScriptEndpoints();
+  if (endpoints.length === 0) {
+    return {
+      sent: false,
+      provider: "apps_script",
+      reason: "HKN_MAILER_WEBHOOK_URL or HKN_MAILER_WEBHOOK_SECRET not configured",
+    };
+  }
+
+  let lastResult: SendEmailResult = {
+    sent: false,
+    provider: "apps_script",
+    reason: "All Apps Script webhooks failed",
+  };
+  for (const ep of endpoints) {
+    const result = await sendViaSingleAppsScript(ep.url, ep.secret, payload);
+    if (result.sent) return result;
+    lastResult = result;
+  }
+  return lastResult;
 }
 
 async function sendViaResend(payload: EmailPayload): Promise<SendEmailResult> {

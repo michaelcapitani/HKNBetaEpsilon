@@ -23,7 +23,7 @@ import {
   X,
 } from "lucide-react";
 import { useAuthProfile } from "@/components/providers/auth-profile-provider";
-import { VIEW_AS_OPTIONS } from "@/lib/auth/view-as";
+import { getAllowedViewAsOptions } from "@/lib/auth/view-as";
 import { setViewAsRoleAction } from "@/app/admin/view-as-actions";
 
 export interface AdminNavPermissions {
@@ -79,7 +79,11 @@ export function AdminSidebar({
 }: AdminSidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const { viewAs, refreshProfile } = useAuthProfile();
+  const { realIsAdmin, realIsOfficer, viewAs, refreshProfile } = useAuthProfile();
+  const allowedViewAsOptions = getAllowedViewAsOptions(
+    realIsAdmin || permissions.isAdmin,
+    realIsOfficer || !permissions.isAdmin
+  );
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [viewAsPending, setViewAsPending] = React.useState(false);
 
@@ -329,7 +333,7 @@ export function AdminSidebar({
           ))}
         </nav>
 
-        {permissions.isAdmin && (
+        {allowedViewAsOptions.length > 0 && (
           <div
             className="border-t pt-3 space-y-1.5"
             style={{ borderColor: "var(--border-rule)" }}
@@ -354,8 +358,10 @@ export function AdminSidebar({
                 color: "var(--text-primary)",
               }}
             >
-              <option value="">My Admin View</option>
-              {VIEW_AS_OPTIONS.map((opt) => (
+              <option value="">
+                {permissions.isAdmin ? "My Admin View" : "My Officer View"}
+              </option>
+              {allowedViewAsOptions.map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   {opt.label}
                 </option>

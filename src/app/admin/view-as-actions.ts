@@ -4,7 +4,9 @@ import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { getRealCurrentProfile } from "@/lib/supabase/server";
 import {
+  canUseViewAs,
   getViewAsLabel,
+  isViewAsRoleAllowedForProfile,
   parseViewAsRole,
   VIEW_AS_COOKIE_NAME,
   type ViewAsRole,
@@ -27,11 +29,11 @@ export async function setViewAsRoleAction(
   role: string | null
 ): Promise<ViewAsActionResult> {
   const realProfile = await getRealCurrentProfile();
-  if (!realProfile || !realProfile.is_admin) {
+  if (!canUseViewAs(realProfile)) {
     return {
       ok: false,
       viewAs: null,
-      message: "Admin permission required.",
+      message: "Admin or officer permission required.",
     };
   }
 
@@ -48,11 +50,11 @@ export async function setViewAsRoleAction(
   }
 
   const parsed = parseViewAsRole(role);
-  if (!parsed) {
+  if (!parsed || !isViewAsRoleAllowedForProfile(realProfile, parsed)) {
     return {
       ok: false,
       viewAs: null,
-      message: "Invalid preview role.",
+      message: "You do not have permission to preview that role.",
     };
   }
 
