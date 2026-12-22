@@ -19,6 +19,7 @@ import {
   Menu,
   MessageSquare,
   SlidersHorizontal,
+  Terminal,
   Users,
   Vote,
   X,
@@ -242,6 +243,15 @@ export function AdminSidebar({
           icon: MessageSquare,
           visible: canSeeOfficerPages,
           badge: badges.openFeedback,
+        },
+        {
+          href: "/admin/mcp",
+          label: "MCP Log",
+          icon: Terminal,
+          visible:
+            permissions.isAdmin ||
+            permissions.isAdvisor ||
+            permissions.canViewRoster,
         },
       ],
     },

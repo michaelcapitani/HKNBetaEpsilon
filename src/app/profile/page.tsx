@@ -30,6 +30,12 @@ import { ProfileEditorForm } from "@/components/profile/profile-editor-form";
 import { ElecteeRequestCard } from "@/components/profile/electee-request-card";
 import { ResumeUploadCard } from "@/components/profile/resume-upload-card";
 import { ProfileTabsClient } from "@/components/profile/profile-tabs-client";
+import { McpTokensCard } from "@/components/profile/mcp-tokens-card";
+import type {
+  McpAuditSummary,
+  McpTokenSummary,
+} from "@/app/profile/mcp-actions";
+import { getSiteUrl } from "@/lib/seo/site-url";
 
 export const dynamic = "force-dynamic";
 
@@ -142,7 +148,13 @@ export default async function ProfilePage() {
   const supabase = await createServerSupabaseClient();
 
   // Parallelize all independent profile queries in a single Promise.all
-  const [latestRequestRes, ownResumeRes, recognitionMap] = await Promise.all([
+  const [
+    latestRequestRes,
+    ownResumeRes,
+    recognitionMap,
+    mcpTokensRes,
+    mcpLogsRes,
+  ] = await Promise.all([
     supabase && profile.membership_status === "umich_user"
       ? supabase
           .from("electee_requests")
@@ -162,10 +174,42 @@ export default async function ProfilePage() {
     loadRecognitionForProfiles([
       { id: profile.id, full_name: profile.full_name, email: profile.email },
     ]),
+    supabase && hknMember
+      ? supabase
+          .from("mcp_tokens")
+          .select(
+            "id, name, token_prefix, access_mode, expires_at, last_used_at, revoked_at, created_at"
+          )
+          .eq("profile_id", profile.id)
+          .order("created_at", { ascending: false })
+          .returns<McpTokenSummary[]>()
+          .then(
+            (res) => (res.error ? { data: [] as McpTokenSummary[] } : res),
+            () => ({ data: [] as McpTokenSummary[] })
+          )
+      : Promise.resolve({ data: [] as McpTokenSummary[] }),
+    supabase && hknMember
+      ? supabase
+          .from("mcp_audit_logs")
+          .select(
+            "id, tool_name, is_write, status, summary, duration_ms, created_at"
+          )
+          .eq("profile_id", profile.id)
+          .order("created_at", { ascending: false })
+          .limit(20)
+          .returns<McpAuditSummary[]>()
+          .then(
+            (res) => (res.error ? { data: [] as McpAuditSummary[] } : res),
+            () => ({ data: [] as McpAuditSummary[] })
+          )
+      : Promise.resolve({ data: [] as McpAuditSummary[] }),
   ]);
 
   const latestRequest = latestRequestRes.data ?? null;
   const ownResume = ownResumeRes.data ?? null;
+  const mcpTokens = mcpTokensRes.data ?? [];
+  const mcpLogs = mcpLogsRes.data ?? [];
+  const mcpEndpointUrl = `${getSiteUrl()}/api/mcp`;
   const recognition = recognitionMap.get(profile.id) ?? {
     awards: [],
     officerHistory: [],
@@ -432,6 +476,16 @@ export default async function ProfilePage() {
           ) : null
         }
         standingNode={standingNode}
+        mcpAccessNode={
+          hknMember ? (
+            <McpTokensCard
+              initialTokens={mcpTokens}
+              recentLogs={mcpLogs}
+              mcpEndpointUrl={mcpEndpointUrl}
+              isOfficer={Boolean(profile.is_officer || profile.is_admin)}
+            />
+          ) : null
+        }
       />
     </div>
   );

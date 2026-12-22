@@ -3,13 +3,14 @@
 import * as React from "react";
 import { HairlineSection } from "@/components/ui/hairline-section";
 
-export type ProfileTabKey = "profile" | "privacy" | "standing";
+export type ProfileTabKey = "profile" | "privacy" | "standing" | "mcp";
 
 interface ProfileTabsClientProps {
   profileEditorNode: React.ReactNode;
   privacySummaryNode: React.ReactNode;
   resumeCardNode: React.ReactNode | null;
   standingNode: React.ReactNode;
+  mcpAccessNode?: React.ReactNode | null;
   isHknMember: boolean;
 }
 
@@ -17,6 +18,7 @@ const TABS: Array<{ key: ProfileTabKey; label: string }> = [
   { key: "profile", label: "Profile & Courses" },
   { key: "privacy", label: "Privacy & Résumé" },
   { key: "standing", label: "Standing & Recognition" },
+  { key: "mcp", label: "AI / MCP Access" },
 ];
 
 export function ProfileTabsClient({
@@ -24,9 +26,13 @@ export function ProfileTabsClient({
   privacySummaryNode,
   resumeCardNode,
   standingNode,
+  mcpAccessNode = null,
   isHknMember,
 }: ProfileTabsClientProps) {
   const [tab, setTab] = React.useState<ProfileTabKey>("profile");
+  const visibleTabs = TABS.filter(
+    (item) => item.key !== "mcp" || (isHknMember && Boolean(mcpAccessNode))
+  );
 
   return (
     <div>
@@ -42,7 +48,7 @@ export function ProfileTabsClient({
           aria-label="Profile sections"
           className="mx-auto flex w-full flex-wrap gap-2 px-4 sm:gap-6 sm:px-6 lg:px-10 xl:px-14"
         >
-          {TABS.map((item) => {
+          {visibleTabs.map((item) => {
             const active = tab === item.key;
             const label =
               item.key === "privacy" && !isHknMember
@@ -104,6 +110,18 @@ export function ProfileTabsClient({
 
       {tab === "standing" && (
         <div className="stream-reveal">{standingNode}</div>
+      )}
+
+      {tab === "mcp" && isHknMember && mcpAccessNode && (
+        <div className="stream-reveal">
+          <HairlineSection
+            eyebrow="Model Context Protocol"
+            eyebrowTone="blue"
+            title="AI Client & MCP Access"
+          >
+            {mcpAccessNode}
+          </HairlineSection>
+        </div>
       )}
     </div>
   );
