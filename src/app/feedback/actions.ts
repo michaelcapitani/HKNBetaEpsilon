@@ -1,11 +1,13 @@
 "use server";
 
+import { randomUUID } from "crypto";
 import { headers } from "next/headers";
 import {
   createServerSupabaseClient,
   getCurrentProfile,
 } from "@/lib/supabase/server";
 import { isValidEmailFormat, normalizeEmail } from "@/lib/auth/policy";
+import { notifyAdminsOfNewFeedback } from "@/lib/email/feedback-notification";
 
 export type FeedbackCategory = "bug" | "feedback" | "feature";
 
@@ -191,7 +193,11 @@ export async function submitSiteFeedbackAction(
     };
   }
 
+  const feedbackId = randomUUID();
+  const createdAt = new Date().toISOString();
+
   const { error } = await client.from("site_feedback").insert({
+    id: feedbackId,
     category: rawCategory as FeedbackCategory,
     message: rawMessage,
     page_url: safePageUrl,
@@ -209,9 +215,19 @@ export async function submitSiteFeedbackAction(
     };
   }
 
+  await notifyAdminsOfNewFeedback({
+    id: feedbackId,
+    category: rawCategory as FeedbackCategory,
+    message: rawMessage,
+    pageUrl: safePageUrl,
+    submitterName: rawName || null,
+    submitterEmail: normalizedEmail,
+    createdAt,
+  });
+
   return {
     ok: true,
     message:
-      "Thank you! Your submission has been logged for the IEEE-HKN Beta Epsilon website administrators.",
+      "Thank you! Your submission has been emailed to the IEEE-HKN Beta Epsilon website administrators.",
   };
 }

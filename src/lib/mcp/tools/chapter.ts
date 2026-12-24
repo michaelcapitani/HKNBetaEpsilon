@@ -7,6 +7,7 @@ import {
   type UserProfile,
 } from "@/lib/auth/policy";
 import { sendEmail } from "@/lib/email/mailer";
+import { notifyAdminsOfNewFeedback } from "@/lib/email/feedback-notification";
 import { getPortalBaseUrl, renderHknEmailLayout } from "@/lib/email/templates";
 import {
   computeCategoryBudgetRollup,
@@ -598,6 +599,16 @@ export function registerChapterTools(
           if (error) {
             throw new Error(`Could not submit feedback: ${error.message}`);
           }
+
+          await notifyAdminsOfNewFeedback({
+            id: data.id,
+            category: input.category,
+            message: input.message.trim(),
+            pageUrl: safePageUrl,
+            submitterName: ctx.profile.full_name,
+            submitterEmail: ctx.profile.email,
+            createdAt: data.created_at,
+          });
 
           return {
             data,

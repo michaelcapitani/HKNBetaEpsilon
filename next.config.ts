@@ -64,6 +64,50 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  async redirects() {
+    return [
+      {
+        source: "/about",
+        destination: "/",
+        permanent: true,
+      },
+      {
+        source: "/about/leadership",
+        destination: "/leadership",
+        permanent: true,
+      },
+      {
+        source: "/about/why-join-hkn",
+        destination: "/requirements",
+        permanent: true,
+      },
+      {
+        source: "/about/tutoring",
+        destination: "/tutoring",
+        permanent: true,
+      },
+      {
+        source: "/about/db-cafe",
+        destination: "/db-cafe",
+        permanent: true,
+      },
+      {
+        source: "/corporate",
+        destination: "/companies",
+        permanent: true,
+      },
+      {
+        source: "/corporate/:path*",
+        destination: "/companies",
+        permanent: true,
+      },
+      {
+        source: "/membership",
+        destination: "/members",
+        permanent: true,
+      },
+    ];
+  },
 };
 
 export default nextConfig;

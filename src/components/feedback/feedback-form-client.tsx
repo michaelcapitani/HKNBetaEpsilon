@@ -374,7 +374,7 @@ export function FeedbackFormClient({
 
       <div className="flex flex-wrap items-center justify-between gap-4 border-t pt-5" style={{ borderColor: "var(--border-rule)" }}>
         <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-          Reviewed by IEEE-HKN Beta Epsilon website administrators in a weekly digest.
+          Sent immediately to IEEE-HKN Beta Epsilon website administrators.
         </p>
         <button
           type="submit"
