@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ArrowDownWideNarrow, Search, Terminal, X } from "lucide-react";
+import { ArrowDownWideNarrow, ChevronDown, Search, Terminal, X } from "lucide-react";
 import { StatusLabel, type StatusTone } from "@/components/ui/status-label";
 
 export interface AdminMcpLogRow {
@@ -155,7 +155,7 @@ export function McpLogsClient({ logs }: { logs: AdminMcpLogRow[] }) {
           style={{ backgroundColor: "var(--bg-surface)" }}
         >
           <div
-            className="font-tech text-[11px] font-bold uppercase tracking-wider"
+            className="font-tech text-xs font-bold uppercase tracking-wider"
             style={{ color: "var(--text-muted)" }}
           >
             Matching Calls
@@ -178,7 +178,7 @@ export function McpLogsClient({ logs }: { logs: AdminMcpLogRow[] }) {
           style={{ backgroundColor: "var(--bg-surface)" }}
         >
           <div
-            className="font-tech text-[11px] font-bold uppercase tracking-wider"
+            className="font-tech text-xs font-bold uppercase tracking-wider"
             style={{ color: "var(--text-muted)" }}
           >
             Write Calls
@@ -196,7 +196,7 @@ export function McpLogsClient({ logs }: { logs: AdminMcpLogRow[] }) {
           style={{ backgroundColor: "var(--bg-surface)" }}
         >
           <div
-            className="font-tech text-[11px] font-bold uppercase tracking-wider"
+            className="font-tech text-xs font-bold uppercase tracking-wider"
             style={{ color: "var(--text-muted)" }}
           >
             Errors / Denied
@@ -219,7 +219,7 @@ export function McpLogsClient({ logs }: { logs: AdminMcpLogRow[] }) {
           style={{ backgroundColor: "var(--bg-surface)" }}
         >
           <div
-            className="font-tech text-[11px] font-bold uppercase tracking-wider"
+            className="font-tech text-xs font-bold uppercase tracking-wider"
             style={{ color: "var(--text-muted)" }}
           >
             Unique Users
@@ -242,7 +242,7 @@ export function McpLogsClient({ logs }: { logs: AdminMcpLogRow[] }) {
           <div className="space-y-1">
             <label
               htmlFor="mcp-filter-user"
-              className="block font-tech text-[11px] font-bold uppercase tracking-wider"
+              className="block font-tech text-xs font-bold uppercase tracking-wider"
               style={{ color: "var(--text-muted)" }}
             >
               Search by User
@@ -272,7 +272,7 @@ export function McpLogsClient({ logs }: { logs: AdminMcpLogRow[] }) {
           <div className="space-y-1">
             <label
               htmlFor="mcp-filter-action"
-              className="block font-tech text-[11px] font-bold uppercase tracking-wider"
+              className="block font-tech text-xs font-bold uppercase tracking-wider"
               style={{ color: "var(--text-muted)" }}
             >
               Search by Action
@@ -302,29 +302,36 @@ export function McpLogsClient({ logs }: { logs: AdminMcpLogRow[] }) {
           <div className="space-y-1">
             <label
               htmlFor="mcp-filter-tool-select"
-              className="block font-tech text-[11px] font-bold uppercase tracking-wider"
+              className="block font-tech text-xs font-bold uppercase tracking-wider"
               style={{ color: "var(--text-muted)" }}
             >
               Filter by Tool
             </label>
-            <select
-              id="mcp-filter-tool-select"
-              value={selectedTool}
-              onChange={(e) => setSelectedTool(e.target.value)}
-              className="min-h-[44px] w-full border px-3 font-tech text-xs focus:outline-none"
-              style={{
-                borderColor: "var(--border-rule)",
-                backgroundColor: "var(--bg-canvas)",
-                color: "var(--text-primary)",
-              }}
-            >
-              <option value="all">All tools ({distinctTools.length})</option>
-              {distinctTools.map((tool) => (
-                <option key={tool} value={tool}>
-                  {tool}
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                id="mcp-filter-tool-select"
+                value={selectedTool}
+                onChange={(e) => setSelectedTool(e.target.value)}
+                className="min-h-[44px] w-full appearance-none border pl-3 pr-10 font-tech text-xs focus:outline-none"
+                style={{
+                  borderColor: "var(--border-rule)",
+                  backgroundColor: "var(--bg-canvas)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                <option value="all">All tools ({distinctTools.length})</option>
+                {distinctTools.map((tool) => (
+                  <option key={tool} value={tool}>
+                    {tool}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                style={{ color: "var(--text-muted)" }}
+                aria-hidden={true}
+              />
+            </div>
           </div>
         </div>
 
@@ -336,7 +343,7 @@ export function McpLogsClient({ logs }: { logs: AdminMcpLogRow[] }) {
               aria-label="Filter by mode"
             >
               <span
-                className="mr-1 font-tech text-[11px] font-bold uppercase tracking-wider"
+                className="mr-1 font-tech text-xs font-bold uppercase tracking-wider"
                 style={{ color: "var(--text-muted)" }}
               >
                 Mode:
@@ -378,7 +385,7 @@ export function McpLogsClient({ logs }: { logs: AdminMcpLogRow[] }) {
               aria-label="Filter by status"
             >
               <span
-                className="mr-1 font-tech text-[11px] font-bold uppercase tracking-wider"
+                className="mr-1 font-tech text-xs font-bold uppercase tracking-wider"
                 style={{ color: "var(--text-muted)" }}
               >
                 Status:
@@ -420,7 +427,7 @@ export function McpLogsClient({ logs }: { logs: AdminMcpLogRow[] }) {
 
           <div className="flex flex-wrap items-center gap-3">
             <span
-              className="inline-flex items-center gap-1.5 font-tech text-[11px] font-semibold uppercase tracking-wider"
+              className="inline-flex items-center gap-1.5 font-tech text-xs font-semibold uppercase tracking-wider"
               style={{ color: "var(--text-muted)" }}
             >
               <ArrowDownWideNarrow className="h-3.5 w-3.5" aria-hidden={true} />
@@ -463,13 +470,16 @@ export function McpLogsClient({ logs }: { logs: AdminMcpLogRow[] }) {
         <>
           {/* Desktop Table */}
           <div
+            role="region"
+            tabIndex={0}
+            aria-label="MCP activity log table"
             className="hidden md:block border-t border-b overflow-x-auto"
             style={{ borderColor: "var(--border-rule)" }}
           >
             <table className="w-full border-collapse text-left text-sm">
               <thead>
                 <tr
-                  className="border-b font-tech text-[11px] font-bold uppercase tracking-wider"
+                  className="border-b font-tech text-xs font-bold uppercase tracking-wider"
                   style={{
                     borderColor: "var(--border-rule)",
                     backgroundColor: "var(--bg-surface)",
@@ -498,7 +508,7 @@ export function McpLogsClient({ logs }: { logs: AdminMcpLogRow[] }) {
                       style={{ borderColor: "var(--border-rule)" }}
                     >
                       <td
-                        className="whitespace-nowrap px-4 py-3 font-tech text-xs"
+                        className="whitespace-nowrap px-4 py-3 font-tech text-xs tabular-nums"
                         style={{ color: "var(--text-muted)" }}
                       >
                         {formatDetroitTimestamp(row.created_at)}
@@ -508,12 +518,12 @@ export function McpLogsClient({ logs }: { logs: AdminMcpLogRow[] }) {
                           {row.user_name || row.user_uniqname || "Unknown user"}
                         </div>
                         <div
-                          className="font-tech text-[11px]"
+                          className="font-tech text-xs"
                           style={{ color: "var(--text-muted)" }}
                         >
                           {row.user_email || row.user_uniqname || "—"}
                         </div>
-                        <div className="mt-1 flex flex-wrap items-center gap-2 font-tech text-[10px] uppercase tracking-wider">
+                        <div className="mt-1 flex flex-wrap items-center gap-2 font-tech text-xs uppercase tracking-wider">
                           <span
                             className="border px-1.5 py-0.5 font-semibold"
                             style={{
@@ -541,7 +551,7 @@ export function McpLogsClient({ logs }: { logs: AdminMcpLogRow[] }) {
                       </td>
                       <td className="whitespace-nowrap px-4 py-3">
                         <span
-                          className="inline-block border px-2 py-0.5 font-tech text-[10px] font-bold uppercase tracking-wider"
+                          className="inline-block border px-2 py-0.5 font-tech text-xs font-bold uppercase tracking-wider"
                           style={{
                             borderColor: row.is_write
                               ? "var(--brand-gold)"
@@ -608,7 +618,7 @@ export function McpLogsClient({ logs }: { logs: AdminMcpLogRow[] }) {
                       label={statusMeta.label}
                     />
                     <span
-                      className="border px-2 py-0.5 font-tech text-[10px] font-bold uppercase tracking-wider"
+                      className="border px-2 py-0.5 font-tech text-xs font-bold uppercase tracking-wider"
                       style={{
                         borderColor: row.is_write
                           ? "var(--brand-gold)"
@@ -649,7 +659,7 @@ export function McpLogsClient({ logs }: { logs: AdminMcpLogRow[] }) {
                         {row.user_name || row.user_uniqname || "Unknown user"}
                       </span>
                       <span
-                        className="border px-1.5 py-0.5 font-tech text-[10px] font-semibold uppercase tracking-wider"
+                        className="border px-1.5 py-0.5 font-tech text-xs font-semibold uppercase tracking-wider"
                         style={{
                           borderColor: "var(--border-rule)",
                           color: "var(--brand-ieee-blue)",
@@ -660,7 +670,7 @@ export function McpLogsClient({ logs }: { logs: AdminMcpLogRow[] }) {
                     </div>
                     {row.user_email && (
                       <div
-                        className="font-tech text-[11px] break-all"
+                        className="font-tech text-xs break-all"
                         style={{ color: "var(--text-muted)" }}
                       >
                         {row.user_email}
@@ -668,7 +678,7 @@ export function McpLogsClient({ logs }: { logs: AdminMcpLogRow[] }) {
                     )}
                     {(row.token_name || row.token_prefix) && (
                       <div
-                        className="font-tech text-[11px]"
+                        className="font-tech text-xs"
                         style={{ color: "var(--text-muted)" }}
                       >
                         Token: {row.token_name ?? "Unnamed"}
@@ -676,7 +686,7 @@ export function McpLogsClient({ logs }: { logs: AdminMcpLogRow[] }) {
                       </div>
                     )}
                     <div
-                      className="flex flex-wrap items-center justify-between gap-2 pt-1 font-tech text-[11px]"
+                      className="flex flex-wrap items-center justify-between gap-2 pt-1 font-tech text-xs tabular-nums"
                       style={{ color: "var(--text-muted)" }}
                     >
                       <span>{formatDetroitTimestamp(row.created_at)}</span>

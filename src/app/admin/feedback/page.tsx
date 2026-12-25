@@ -136,7 +136,7 @@ export default async function AdminFeedbackPage({
               Un-emailed items are included in the weekly Monday admin digest.
             </p>
           </div>
-          <div className="font-tech text-xs font-bold uppercase tracking-wider text-[#FFC72C]">
+          <div className="font-tech text-xs font-bold uppercase tracking-wider text-[#FFC72C] tabular-nums">
             {openCount} Open · {allItems.length} Total
           </div>
         </div>
@@ -169,7 +169,7 @@ export default async function AdminFeedbackPage({
           >
             <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter feedback by status">
               <span
-                className="mr-1 font-tech text-[11px] font-bold uppercase tracking-wider"
+                className="mr-1 font-tech text-xs font-bold uppercase tracking-wider"
                 style={{ color: "var(--text-muted)" }}
               >
                 Status:
@@ -201,7 +201,7 @@ export default async function AdminFeedbackPage({
             {categories.length > 0 && (
               <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter feedback by category">
                 <span
-                  className="mr-1 font-tech text-[11px] font-bold uppercase tracking-wider"
+                  className="mr-1 font-tech text-xs font-bold uppercase tracking-wider"
                   style={{ color: "var(--text-muted)" }}
                 >
                   Category:
@@ -285,7 +285,7 @@ export default async function AdminFeedbackPage({
                         >
                           {item.status}
                         </span>
-                        <span style={{ color: "var(--text-muted)" }}>
+                        <span className="tabular-nums" style={{ color: "var(--text-muted)" }}>
                           {formatDetroitTimestamp(item.created_at)}
                         </span>
                         {item.emailed_at && (
@@ -303,7 +303,7 @@ export default async function AdminFeedbackPage({
                             <button
                               type="submit"
                               disabled={item.status === st}
-                              className="min-h-[44px] border px-3 font-tech text-[11px] font-bold uppercase tracking-wider disabled:opacity-40 hover:bg-[var(--bg-canvas)]"
+                              className="min-h-[44px] border px-3 font-tech text-xs font-bold uppercase tracking-wider disabled:opacity-40 hover:bg-[var(--bg-canvas)]"
                               style={{
                                 borderColor: "var(--border-rule)",
                                 color: "var(--text-primary)",

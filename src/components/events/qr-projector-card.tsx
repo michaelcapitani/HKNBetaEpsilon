@@ -92,7 +92,10 @@ export function QrProjectorCard({
         }}
       >
         <div className="flex items-center gap-4">
-          <div className="flex h-28 w-28 shrink-0 items-center justify-center border bg-white p-1.5">
+          <div
+            className="flex h-28 w-28 shrink-0 items-center justify-center border bg-white p-1.5"
+            style={{ borderColor: "var(--border-rule)" }}
+          >
             {qrDataUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -101,7 +104,7 @@ export function QrProjectorCard({
                 className="h-full w-full object-contain"
               />
             ) : (
-              <span className="font-tech text-[10px] text-slate-500">
+              <span className="font-tech text-xs text-[#475569]">
                 QR...
               </span>
             )}
@@ -111,7 +114,7 @@ export function QrProjectorCard({
             <div className="font-tech text-xs font-bold uppercase tracking-wider">
               Scannable Check-In QR &amp; Code
             </div>
-            <code className="block font-tech text-2xl font-bold tracking-[0.2em]">
+            <code className="block font-tech text-2xl font-bold tracking-[0.2em] tabular-nums">
               {checkinCode}
             </code>
             <p className="text-xs" style={{ color: "var(--text-muted)" }}>
@@ -125,11 +128,7 @@ export function QrProjectorCard({
             ref={triggerBtnRef}
             type="button"
             onClick={() => setProjectorOpen(true)}
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 px-4 font-ui text-xs font-bold uppercase tracking-wider text-white"
-            style={{
-              backgroundColor: "#002855",
-              borderBottom: "3px solid #FFC72C",
-            }}
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A]"
           >
             <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Projector Mode</span>

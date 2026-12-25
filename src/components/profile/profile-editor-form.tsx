@@ -90,7 +90,7 @@ function tierBadgeStyle(code: string): React.CSSProperties {
     return {
       borderColor: "#0D9488",
       backgroundColor: "color-mix(in srgb, #0D9488 14%, transparent)",
-      color: "#0F766E",
+      color: "var(--brand-ieee-blue)",
     };
   }
   if (tier === "grad") {
@@ -502,25 +502,32 @@ export function ProfileEditorForm({
             >
               Member Stage / Degree *
             </label>
-            <select
-              id="profile-stage"
-              name="academic_stage"
-              required
-              value={academicStage}
-              onChange={(e) => setAcademicStage(e.target.value as AcademicStage)}
-              className="min-h-[44px] w-full border px-3 text-sm"
-              style={{
-                backgroundColor: "var(--bg-canvas)",
-                borderColor: "var(--border-rule)",
-                color: "var(--text-primary)",
-              }}
-            >
-              {ACADEMIC_STAGE_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                id="profile-stage"
+                name="academic_stage"
+                required
+                value={academicStage}
+                onChange={(e) => setAcademicStage(e.target.value as AcademicStage)}
+                className="min-h-[44px] w-full appearance-none border px-3 pr-10 text-sm"
+                style={{
+                  backgroundColor: "var(--bg-canvas)",
+                  borderColor: "var(--border-rule)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                {ACADEMIC_STAGE_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                style={{ color: "var(--text-muted)" }}
+                aria-hidden="true"
+              />
+            </div>
             <p className="text-xs" style={{ color: "var(--text-muted)" }}>
               Used for your directory profile and to set Undergraduate vs.
               Graduate electing requirements while electing.
@@ -535,26 +542,33 @@ export function ProfileEditorForm({
             >
               Field of Study
             </label>
-            <select
-              id="profile-field-of-study"
-              name="field_of_study"
-              value={fieldOfStudy}
-              onChange={(e) => setFieldOfStudy(e.target.value)}
-              className="min-h-[44px] w-full border px-3 text-sm"
-              style={{
-                backgroundColor: "var(--bg-canvas)",
-                borderColor: "var(--border-rule)",
-                color: "var(--text-primary)",
-              }}
-            >
-              <option value="">Select field of study...</option>
-              {FIELD_OF_STUDY_OPTIONS.map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt}
-                </option>
-              ))}
-              <option value="Other">Other</option>
-            </select>
+            <div className="relative">
+              <select
+                id="profile-field-of-study"
+                name="field_of_study"
+                value={fieldOfStudy}
+                onChange={(e) => setFieldOfStudy(e.target.value)}
+                className="min-h-[44px] w-full appearance-none border px-3 pr-10 text-sm"
+                style={{
+                  backgroundColor: "var(--bg-canvas)",
+                  borderColor: "var(--border-rule)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                <option value="">Select field of study...</option>
+                {FIELD_OF_STUDY_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+                <option value="Other">Other</option>
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                style={{ color: "var(--text-muted)" }}
+                aria-hidden="true"
+              />
+            </div>
             {fieldOfStudy === "Other" && (
               <input
                 id="profile-major-other"
@@ -587,44 +601,58 @@ export function ProfileEditorForm({
               value={formatTermString(gradSeason, gradYear)}
             />
             <div className="grid grid-cols-2 gap-2">
-              <select
-                id="profile-grad-season"
-                aria-label="Graduation season"
-                value={gradSeason}
-                onChange={(e) => setGradSeason(e.target.value)}
-                className="min-h-[44px] w-full border px-3 text-sm"
-                style={{
-                  backgroundColor: "var(--bg-canvas)",
-                  borderColor: "var(--border-rule)",
-                  color: "var(--text-primary)",
-                }}
-              >
-                <option value="">Term...</option>
-                {TERM_SEASONS.map((season) => (
-                  <option key={season} value={season}>
-                    {season}
-                  </option>
-                ))}
-              </select>
-              <select
-                id="profile-grad-year"
-                aria-label="Graduation year"
-                value={gradYear}
-                onChange={(e) => setGradYear(e.target.value)}
-                className="min-h-[44px] w-full border px-3 font-tech text-sm"
-                style={{
-                  backgroundColor: "var(--bg-canvas)",
-                  borderColor: "var(--border-rule)",
-                  color: "var(--text-primary)",
-                }}
-              >
-                <option value="">Year...</option>
-                {TERM_YEAR_OPTIONS.map((year) => (
-                  <option key={year} value={year}>
-                    {year}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  id="profile-grad-season"
+                  aria-label="Graduation season"
+                  value={gradSeason}
+                  onChange={(e) => setGradSeason(e.target.value)}
+                  className="min-h-[44px] w-full appearance-none border px-3 pr-10 text-sm"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-rule)",
+                    color: "var(--text-primary)",
+                  }}
+                >
+                  <option value="">Term...</option>
+                  {TERM_SEASONS.map((season) => (
+                    <option key={season} value={season}>
+                      {season}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                  style={{ color: "var(--text-muted)" }}
+                  aria-hidden="true"
+                />
+              </div>
+              <div className="relative">
+                <select
+                  id="profile-grad-year"
+                  aria-label="Graduation year"
+                  value={gradYear}
+                  onChange={(e) => setGradYear(e.target.value)}
+                  className="min-h-[44px] w-full appearance-none border px-3 pr-10 font-tech text-sm tabular-nums"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-rule)",
+                    color: "var(--text-primary)",
+                  }}
+                >
+                  <option value="">Year...</option>
+                  {TERM_YEAR_OPTIONS.map((year) => (
+                    <option key={year} value={year}>
+                      {year}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                  style={{ color: "var(--text-muted)" }}
+                  aria-hidden="true"
+                />
+              </div>
             </div>
           </div>
 
@@ -642,44 +670,58 @@ export function ProfileEditorForm({
               value={formatTermString(initSeason, initYear)}
             />
             <div className="grid grid-cols-2 gap-2">
-              <select
-                id="profile-init-season"
-                aria-label="Initiation season"
-                value={initSeason}
-                onChange={(e) => setInitSeason(e.target.value)}
-                className="min-h-[44px] w-full border px-3 text-sm"
-                style={{
-                  backgroundColor: "var(--bg-canvas)",
-                  borderColor: "var(--border-rule)",
-                  color: "var(--text-primary)",
-                }}
-              >
-                <option value="">Term...</option>
-                {TERM_SEASONS.map((season) => (
-                  <option key={season} value={season}>
-                    {season}
-                  </option>
-                ))}
-              </select>
-              <select
-                id="profile-init-year"
-                aria-label="Initiation year"
-                value={initYear}
-                onChange={(e) => setInitYear(e.target.value)}
-                className="min-h-[44px] w-full border px-3 font-tech text-sm"
-                style={{
-                  backgroundColor: "var(--bg-canvas)",
-                  borderColor: "var(--border-rule)",
-                  color: "var(--text-primary)",
-                }}
-              >
-                <option value="">Year...</option>
-                {TERM_YEAR_OPTIONS.map((year) => (
-                  <option key={year} value={year}>
-                    {year}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  id="profile-init-season"
+                  aria-label="Initiation season"
+                  value={initSeason}
+                  onChange={(e) => setInitSeason(e.target.value)}
+                  className="min-h-[44px] w-full appearance-none border px-3 pr-10 text-sm"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-rule)",
+                    color: "var(--text-primary)",
+                  }}
+                >
+                  <option value="">Term...</option>
+                  {TERM_SEASONS.map((season) => (
+                    <option key={season} value={season}>
+                      {season}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                  style={{ color: "var(--text-muted)" }}
+                  aria-hidden="true"
+                />
+              </div>
+              <div className="relative">
+                <select
+                  id="profile-init-year"
+                  aria-label="Initiation year"
+                  value={initYear}
+                  onChange={(e) => setInitYear(e.target.value)}
+                  className="min-h-[44px] w-full appearance-none border px-3 pr-10 font-tech text-sm tabular-nums"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-rule)",
+                    color: "var(--text-primary)",
+                  }}
+                >
+                  <option value="">Year...</option>
+                  {TERM_YEAR_OPTIONS.map((year) => (
+                    <option key={year} value={year}>
+                      {year}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                  style={{ color: "var(--text-muted)" }}
+                  aria-hidden="true"
+                />
+              </div>
             </div>
           </div>
 
@@ -725,7 +767,7 @@ export function ProfileEditorForm({
                 <label className="block font-ui text-xs font-semibold" style={{ color: "var(--text-secondary)" }}>
                   EECS Classes Taken
                 </label>
-                <div className="flex flex-wrap items-center gap-3 font-tech text-[11px]">
+                <div className="flex flex-wrap items-center gap-3 font-tech text-xs">
                   <span className="inline-flex items-center gap-1" style={{ color: "var(--brand-ieee-blue)" }}>
                     <span className="h-2 w-2 rounded-full bg-[var(--brand-ieee-blue)]" />
                     Core / Upper
@@ -781,10 +823,10 @@ export function ProfileEditorForm({
 
                 {courseMenuOpen && (
                   <div
-                    className="absolute left-0 right-0 top-full z-30 mt-1 border shadow-lg"
+                    className="absolute left-0 right-0 top-full z-30 mt-1 border"
                     style={{
                       backgroundColor: "var(--bg-canvas)",
-                      borderColor: "var(--border-rule)",
+                      borderColor: "var(--brand-navy)",
                     }}
                   >
                     <div
@@ -813,7 +855,7 @@ export function ProfileEditorForm({
                             key={course}
                             type="button"
                             onClick={() => toggleCourse(course)}
-                            className="flex min-h-[38px] items-center justify-between gap-1 border px-2.5 font-tech text-xs font-semibold transition-colors"
+                            className="flex min-h-[44px] items-center justify-between gap-1 border px-2.5 font-tech text-xs font-semibold tabular-nums transition-colors"
                             style={
                               active
                                 ? tierBadgeStyle(course)
@@ -824,7 +866,7 @@ export function ProfileEditorForm({
                                       tier === "mde"
                                         ? "var(--brand-gold-ink)"
                                         : tier === "upper"
-                                          ? "#0F766E"
+                                          ? "var(--brand-ieee-blue)"
                                           : tier === "grad"
                                             ? "var(--brand-scarlet)"
                                             : "var(--text-primary)",
@@ -877,25 +919,32 @@ export function ProfileEditorForm({
                 EECS Special Topics (298, 398, 498, 598)
               </label>
               <div className="flex flex-col gap-2 sm:flex-row">
-                <select
-                  aria-label="Special topics course number"
-                  value={newTopicCode}
-                  onChange={(e) =>
-                    setNewTopicCode(e.target.value as SpecialTopicCode)
-                  }
-                  className="min-h-[44px] border px-3 font-tech text-sm sm:w-36"
-                  style={{
-                    backgroundColor: "var(--bg-canvas)",
-                    borderColor: "var(--border-rule)",
-                    color: "var(--text-primary)",
-                  }}
-                >
-                  {EECS_SPECIAL_TOPIC_CODES.map((code) => (
-                    <option key={code} value={code}>
-                      {code}
-                    </option>
-                  ))}
-                </select>
+                <div className="relative sm:w-36">
+                  <select
+                    aria-label="Special topics course number"
+                    value={newTopicCode}
+                    onChange={(e) =>
+                      setNewTopicCode(e.target.value as SpecialTopicCode)
+                    }
+                    className="min-h-[44px] w-full appearance-none border px-3 pr-10 font-tech text-sm tabular-nums"
+                    style={{
+                      backgroundColor: "var(--bg-canvas)",
+                      borderColor: "var(--border-rule)",
+                      color: "var(--text-primary)",
+                    }}
+                  >
+                    {EECS_SPECIAL_TOPIC_CODES.map((code) => (
+                      <option key={code} value={code}>
+                        {code}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                    style={{ color: "var(--text-muted)" }}
+                    aria-hidden="true"
+                  />
+                </div>
                 <input
                   id="special-topic-title"
                   type="text"
@@ -1118,26 +1167,33 @@ export function ProfileEditorForm({
           </div>
 
           <div className="space-y-1.5">
-            <select
-              id="profile-contact-visibility"
-              name="contact_visibility"
-              value={contactVisibility}
-              onChange={(e) =>
-                setContactVisibility(e.target.value as ContactVisibility)
-              }
-              className="min-h-[44px] w-full border px-3 text-sm sm:max-w-md"
-              style={{
-                backgroundColor: "var(--bg-canvas)",
-                borderColor: "var(--border-rule)",
-                color: "var(--text-primary)",
-              }}
-            >
-              {CONTACT_VISIBILITY_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
+            <div className="relative sm:max-w-md">
+              <select
+                id="profile-contact-visibility"
+                name="contact_visibility"
+                value={contactVisibility}
+                onChange={(e) =>
+                  setContactVisibility(e.target.value as ContactVisibility)
+                }
+                className="min-h-[44px] w-full appearance-none border px-3 pr-10 text-sm"
+                style={{
+                  backgroundColor: "var(--bg-canvas)",
+                  borderColor: "var(--border-rule)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                {CONTACT_VISIBILITY_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                style={{ color: "var(--text-muted)" }}
+                aria-hidden="true"
+              />
+            </div>
             {selectedVisibilityMeta && (
               <p className="text-xs" style={{ color: "var(--text-muted)" }}>
                 {selectedVisibilityMeta.description}
@@ -1157,7 +1213,7 @@ export function ProfileEditorForm({
                   {CONTACT_TOPIC_OPTIONS.map((topic) => (
                     <label
                       key={topic.value}
-                      className="flex min-h-[36px] cursor-pointer items-center gap-2.5 text-sm"
+                      className="flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm"
                     >
                       <input
                         type="checkbox"
@@ -1180,7 +1236,7 @@ export function ProfileEditorForm({
                   {CONTACT_METHOD_OPTIONS.map((method) => (
                     <label
                       key={method.value}
-                      className="flex min-h-[36px] cursor-pointer items-center gap-2.5 text-sm"
+                      className="flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm"
                     >
                       <input
                         type="checkbox"

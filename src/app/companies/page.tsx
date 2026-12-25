@@ -118,17 +118,17 @@ export default async function CompaniesPage() {
             Connect directly with EE, CE, and CS scholars through tech talks,
             recruiting mixers, and our opt-in chapter Résumé Book.
           </p>
-          <div className="flex flex-wrap gap-3 pt-1">
+          <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap">
             <a
               href="mailto:hkn-officers@umich.edu?subject=IEEE-HKN%20Beta%20Epsilon%20Corporate%20Event%20Inquiry"
-              className="inline-flex min-h-[48px] items-center gap-2 bg-[#002855] px-6 font-ui text-sm font-semibold text-white transition-colors hover:bg-[#001B3A]"
+              className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 bg-[#002855] px-6 font-ui text-sm font-semibold text-white transition-colors hover:bg-[#001B3A] sm:w-auto sm:justify-start"
             >
-              <Mail className="h-4 w-4" aria-hidden={true} />
-              Host an Event With Us
+              <Mail className="h-4 w-4 shrink-0" aria-hidden={true} />
+              <span>Host an Event With Us</span>
             </a>
             <a
               href="#sponsors"
-              className="inline-flex min-h-[48px] items-center border px-6 font-ui text-sm font-semibold transition-colors hover:bg-[var(--bg-canvas)]"
+              className="inline-flex min-h-[48px] w-full items-center justify-center border px-6 font-ui text-sm font-semibold transition-colors hover:bg-[var(--bg-canvas)] sm:w-auto sm:justify-start"
               style={{
                 borderColor: "var(--border-rule)",
                 color: "var(--text-primary)",
@@ -143,26 +143,26 @@ export default async function CompaniesPage() {
                 href={packetUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[48px] items-center gap-2 border px-6 font-ui text-sm font-semibold transition-colors hover:bg-[var(--bg-canvas)]"
+                className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 border px-6 font-ui text-sm font-semibold transition-colors hover:bg-[var(--bg-canvas)] sm:w-auto sm:justify-start"
                 style={{
                   borderColor: "var(--border-rule)",
                   color: "var(--text-primary)",
                 }}
               >
-                <FileText className="h-4 w-4" aria-hidden={true} />
-                Sponsorship Packet (PDF)
+                <FileText className="h-4 w-4 shrink-0" aria-hidden={true} />
+                <span>Sponsorship Packet (PDF)</span>
               </a>
             ) : (
               <a
                 href="mailto:hkn-officers@umich.edu?subject=IEEE-HKN%20Beta%20Epsilon%20Sponsorship%20Packet%20Request"
-                className="inline-flex min-h-[48px] items-center gap-2 border px-6 font-ui text-sm font-semibold transition-colors hover:bg-[var(--bg-canvas)]"
+                className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 border px-6 font-ui text-sm font-semibold transition-colors hover:bg-[var(--bg-canvas)] sm:w-auto sm:justify-start"
                 style={{
                   borderColor: "var(--border-rule)",
                   color: "var(--text-secondary)",
                 }}
               >
-                <FileText className="h-4 w-4" aria-hidden={true} />
-                Sponsorship Packet (PDF · In Progress)
+                <FileText className="h-4 w-4 shrink-0" aria-hidden={true} />
+                <span>Sponsorship Packet (PDF · In Progress)</span>
               </a>
             )}
           </div>
@@ -235,10 +235,7 @@ export default async function CompaniesPage() {
           </div>
 
           {overview?.body_md && (
-            <DisclosureRow
-              label="Detailed Partnership Overview & Formats"
-              badge="CMS Details"
-            >
+            <DisclosureRow label="Detailed Partnership Overview & Formats">
               <div className="max-w-3xl">
                 <MarkdownContent source={overview.body_md} />
               </div>
@@ -291,7 +288,7 @@ export default async function CompaniesPage() {
                     )}
                     <div className="space-y-1">
                       <div
-                        className="font-tech text-[11px] font-bold uppercase tracking-wider"
+                        className="font-tech text-xs font-bold uppercase tracking-wider"
                         style={{ color: "var(--brand-gold-ink)" }}
                       >
                         {TIER_LABELS[partner.tier]}
@@ -398,8 +395,7 @@ export default async function CompaniesPage() {
           </div>
           <a
             href="mailto:hkn-officers@umich.edu?subject=IEEE-HKN%20Beta%20Epsilon%20Corporate%20Event%20Inquiry"
-            className="inline-flex min-h-[48px] shrink-0 items-center bg-[#002855] px-6 font-ui text-xs font-bold uppercase tracking-wider text-white hover:bg-[#001B3A]"
-            style={{ borderBottom: "3px solid #FFC72C" }}
+            className="inline-flex min-h-[48px] shrink-0 items-center bg-[#002855] px-6 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A]"
           >
             Email hkn-officers@umich.edu →
           </a>

@@ -51,7 +51,9 @@ export function ElecteeRequestCard({
           >
             Invited to Elect?
           </div>
-          <h2 className="font-editorial text-2xl">Request Electee Status</h2>
+          <h2 className="font-editorial text-2xl text-balance">
+            Request Electee Status
+          </h2>
         </div>
         {submittedPending && <StatusLabel tone="pending" label="Pending Review" />}
         {latestRequest?.status === "rejected" && !submittedPending && (
@@ -198,11 +200,7 @@ export function ElecteeRequestCard({
           <button
             type="submit"
             disabled={isPending}
-            className="inline-flex min-h-[44px] items-center px-5 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
-            style={{
-              backgroundColor: "#002855",
-              borderBottom: "3px solid #FFC72C",
-            }}
+            className="inline-flex min-h-[44px] items-center bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
           >
             {isPending ? "Submitting..." : "Submit Electee Status Request"}
           </button>

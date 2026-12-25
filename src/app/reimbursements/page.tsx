@@ -48,8 +48,7 @@ export default async function ReimbursementsPage({
         <div className="pt-2">
           <Link
             href="/"
-            className="inline-flex min-h-[44px] items-center bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white"
-            style={{ borderBottom: "3px solid #FFC72C" }}
+            className="inline-flex min-h-[44px] items-center bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A]"
           >
             Return Home →
           </Link>

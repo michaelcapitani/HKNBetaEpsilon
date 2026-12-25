@@ -15,7 +15,7 @@ export function FooterShortcutsButton() {
     >
       <Keyboard className="h-3.5 w-3.5" aria-hidden={true} />
       <span>Shortcuts</span>
-      <kbd className="border border-white/25 px-1.5 py-0.5 font-tech text-[10px] text-[#FFC72C]">
+      <kbd className="border border-white/25 px-1.5 py-0.5 font-tech text-xs text-[#FFC72C]">
         ?
       </kbd>
     </button>

@@ -160,7 +160,7 @@ function LoginCard() {
             type="button"
             onClick={handleGoogleSignIn}
             disabled={loading || !configured}
-            className="inline-flex min-h-[48px] w-full items-center justify-center gap-3 border border-[#CBD5E1] bg-white px-5 font-ui text-sm font-semibold text-[#0F172A] shadow-xs transition-colors hover:bg-[#F8FAFC] disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-[48px] w-full items-center justify-center gap-3 border border-[#CBD5E1] bg-white px-5 font-ui text-sm font-semibold text-[#0B1220] shadow-xs transition-colors hover:bg-[#F5F7FA] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <GoogleMark />
             <span>

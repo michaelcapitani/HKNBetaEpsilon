@@ -96,7 +96,7 @@ export function ShortcutDialogs({
     <>
       {paletteOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-4 pt-[12vh] backdrop-blur-[1px]"
+          className="fixed inset-0 z-50 flex items-start justify-center overscroll-contain bg-black/50 px-4 pt-[12vh] backdrop-blur-[1px]"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) onClosePalette();
           }}
@@ -137,7 +137,7 @@ export function ShortcutDialogs({
                 type="button"
                 onClick={onClosePalette}
                 aria-label="Close command palette"
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center border font-tech text-xs hover:opacity-80"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center border font-tech text-xs hover:opacity-80"
                 style={{
                   borderColor: "var(--border-rule)",
                   color: "var(--text-muted)",
@@ -147,7 +147,7 @@ export function ShortcutDialogs({
               </button>
             </div>
 
-            <div className="max-h-[55vh] overflow-y-auto py-2">
+            <div className="max-h-[55vh] overflow-y-auto overscroll-contain py-2">
               {groupedItems.length === 0 ? (
                 <div
                   className="px-4 py-8 text-center font-tech text-xs uppercase tracking-wider"
@@ -159,7 +159,7 @@ export function ShortcutDialogs({
                 groupedItems.map((group) => (
                   <div key={group.name} className="pb-2 last:pb-0">
                     <div
-                      className="px-4 py-1.5 font-tech text-[11px] font-bold uppercase tracking-widest"
+                      className="px-4 py-1.5 font-tech text-xs font-bold uppercase tracking-widest"
                       style={{ color: "var(--text-muted)" }}
                     >
                       {group.name}
@@ -200,7 +200,7 @@ export function ShortcutDialogs({
                           </div>
                           {item.shortcut && (
                             <kbd
-                              className="shrink-0 border px-1.5 py-0.5 font-tech text-[11px] font-semibold uppercase"
+                              className="shrink-0 border px-1.5 py-0.5 font-tech text-xs font-semibold uppercase"
                               style={{
                                 borderColor: "var(--border-rule)",
                                 color: "var(--text-muted)",
@@ -219,7 +219,7 @@ export function ShortcutDialogs({
             </div>
 
             <div
-              className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2 font-tech text-[11px]"
+              className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2 font-tech text-xs"
               style={{
                 borderColor: "var(--border-rule)",
                 backgroundColor: "var(--bg-surface)",
@@ -235,7 +235,7 @@ export function ShortcutDialogs({
 
       {shortcutsOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-[1px]"
+          className="fixed inset-0 z-50 flex items-center justify-center overscroll-contain bg-black/50 px-4 backdrop-blur-[1px]"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) onCloseShortcuts();
           }}
@@ -270,7 +270,7 @@ export function ShortcutDialogs({
                 type="button"
                 onClick={onCloseShortcuts}
                 aria-label="Close keyboard shortcuts"
-                className="inline-flex h-9 w-9 items-center justify-center border hover:opacity-80"
+                className="inline-flex h-11 w-11 items-center justify-center border hover:opacity-80"
                 style={{
                   borderColor: "var(--border-rule)",
                   color: "var(--text-muted)",
@@ -281,7 +281,7 @@ export function ShortcutDialogs({
             </div>
 
             <div
-              className="max-h-[65vh] overflow-y-auto divide-y px-5 py-3"
+              className="max-h-[65vh] overflow-y-auto overscroll-contain divide-y px-5 py-3"
               style={{ borderColor: "var(--border-rule)" }}
             >
               {(["General", "Navigation (G then key)"] as const).map((group) => (
@@ -291,7 +291,7 @@ export function ShortcutDialogs({
                   style={{ borderColor: "var(--border-rule)" }}
                 >
                   <div
-                    className="font-tech text-[11px] font-bold uppercase tracking-widest"
+                    className="font-tech text-xs font-bold uppercase tracking-widest"
                     style={{ color: "var(--brand-ieee-blue)" }}
                   >
                     {group}
@@ -311,7 +311,7 @@ export function ShortcutDialogs({
                               <React.Fragment key={key}>
                                 {idx > 0 && (
                                   <span
-                                    className="font-tech text-[11px]"
+                                    className="font-tech text-xs"
                                     style={{ color: "var(--text-muted)" }}
                                   >
                                     {group === "General" ? "or" : "then"}
@@ -339,7 +339,7 @@ export function ShortcutDialogs({
             </div>
 
             <div
-              className="flex items-center justify-between border-t px-5 py-3 font-tech text-[11px]"
+              className="flex items-center justify-between border-t px-5 py-3 font-tech text-xs"
               style={{
                 borderColor: "var(--border-rule)",
                 backgroundColor: "var(--bg-surface)",

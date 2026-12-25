@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import {
+  ChevronDown,
   ExternalLink,
   Github,
   Globe,
@@ -228,7 +229,7 @@ export function MemberDirectoryClient({
             >
               <span>{tab.label}</span>
               <span
-                className="font-tech text-[11px]"
+                className="font-tech text-xs tabular-nums"
                 style={{ color: "var(--text-muted)" }}
               >
                 {segmentCounts[tab.key]}
@@ -268,69 +269,97 @@ export function MemberDirectoryClient({
         {isFullDirectory && (
           <div className="flex flex-wrap items-center gap-3">
             {initiationTerms.length > 0 && (
-              <select
-                aria-label="Filter by initiation semester"
-                value={termFilter}
-                onChange={(e) => setTermFilter(e.target.value)}
-                className="min-h-[44px] border px-3 text-xs font-medium"
-                style={{
-                  backgroundColor: "var(--bg-canvas)",
-                  borderColor: "var(--border-rule)",
-                  color: "var(--text-primary)",
-                }}
-              >
-                <option value="all">All Initiation Terms</option>
-                {initiationTerms.map((term) => (
-                  <option key={term} value={term}>
-                    {term}
-                  </option>
-                ))}
-              </select>
+              <div className="relative w-full sm:w-auto">
+                <select
+                  aria-label="Filter by initiation semester"
+                  value={termFilter}
+                  onChange={(e) => setTermFilter(e.target.value)}
+                  className="min-h-[44px] w-full appearance-none border px-3 pr-10 text-xs font-medium sm:w-auto"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-rule)",
+                    color: "var(--text-primary)",
+                  }}
+                >
+                  <option value="all">All Initiation Terms</option>
+                  {initiationTerms.map((term) => (
+                    <option key={term} value={term}>
+                      {term}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                  style={{ color: "var(--text-muted)" }}
+                  aria-hidden="true"
+                />
+              </div>
             )}
 
             {majors.length > 0 && (
-              <select
-                aria-label="Filter by field of study"
-                value={majorFilter}
-                onChange={(e) => setMajorFilter(e.target.value)}
-                className="min-h-[44px] border px-3 text-xs font-medium"
-                style={{
-                  backgroundColor: "var(--bg-canvas)",
-                  borderColor: "var(--border-rule)",
-                  color: "var(--text-primary)",
-                }}
-              >
-                <option value="all">All Fields of Study</option>
-                {majors.map((major) => (
-                  <option key={major} value={major}>
-                    {major}
-                  </option>
-                ))}
-              </select>
+              <div className="relative w-full sm:w-auto">
+                <select
+                  aria-label="Filter by field of study"
+                  value={majorFilter}
+                  onChange={(e) => setMajorFilter(e.target.value)}
+                  className="min-h-[44px] w-full appearance-none border px-3 pr-10 text-xs font-medium sm:w-auto"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-rule)",
+                    color: "var(--text-primary)",
+                  }}
+                >
+                  <option value="all">All Fields of Study</option>
+                  {majors.map((major) => (
+                    <option key={major} value={major}>
+                      {major}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                  style={{ color: "var(--text-muted)" }}
+                  aria-hidden="true"
+                />
+              </div>
             )}
 
             {eecsCourses.length > 0 && (
-              <select
-                aria-label="Filter by EECS class taken"
-                value={courseFilter}
-                onChange={(e) => setCourseFilter(e.target.value)}
-                className="min-h-[44px] border px-3 font-tech text-xs font-medium"
-                style={{
-                  backgroundColor: "var(--bg-canvas)",
-                  borderColor: "var(--border-rule)",
-                  color: "var(--text-primary)",
-                }}
-              >
-                <option value="all">All EECS Classes</option>
-                {eecsCourses.map((course) => (
-                  <option key={course} value={course}>
-                    {course}
-                  </option>
-                ))}
-              </select>
+              <div className="relative w-full sm:w-auto">
+                <select
+                  aria-label="Filter by EECS class taken"
+                  value={courseFilter}
+                  onChange={(e) => setCourseFilter(e.target.value)}
+                  className="min-h-[44px] w-full appearance-none border px-3 pr-10 font-tech text-xs font-medium tabular-nums sm:w-auto"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-rule)",
+                    color: "var(--text-primary)",
+                  }}
+                >
+                  <option value="all">All EECS Classes</option>
+                  {eecsCourses.map((course) => (
+                    <option key={course} value={course}>
+                      {course}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                  style={{ color: "var(--text-muted)" }}
+                  aria-hidden="true"
+                />
+              </div>
             )}
 
-            <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 border px-3 text-xs font-medium">
+            <label
+              className="inline-flex min-h-[44px] w-full cursor-pointer items-center gap-2 border px-3 text-xs font-medium sm:w-auto"
+              style={{
+                borderColor: "var(--border-rule)",
+                backgroundColor: "var(--bg-canvas)",
+                color: "var(--text-primary)",
+              }}
+            >
               <input
                 type="checkbox"
                 checked={contactOnly}
@@ -402,7 +431,7 @@ export function MemberDirectoryClient({
                   </div>
 
                   <div
-                    className="flex flex-wrap items-center gap-x-3 gap-y-1 font-tech text-xs"
+                    className="flex flex-wrap items-center gap-x-3 gap-y-1 font-tech text-xs tabular-nums"
                     style={{ color: "var(--text-muted)" }}
                   >
                     <span>{formatMembershipStatus(member.membership_status)}</span>
@@ -490,7 +519,7 @@ export function MemberDirectoryClient({
                   )}
                 </div>
                 <div className="min-w-0">
-                  <div className="font-tech text-[11px] font-bold uppercase tracking-widest text-[#FFC72C]">
+                  <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
                     {formatMembershipStatus(selected.membership_status)}
                   </div>
                   <h2
@@ -614,7 +643,7 @@ export function MemberDirectoryClient({
                     {selected.interests.map((tag) => (
                       <span
                         key={tag}
-                        className="border px-2 py-1 font-tech text-[11px]"
+                        className="border px-2 py-1 font-tech text-xs"
                         style={{ borderColor: "var(--border-rule)" }}
                       >
                         {tag}
@@ -645,7 +674,7 @@ export function MemberDirectoryClient({
                       return (
                         <span
                           key={course}
-                          className="border px-2 py-1 font-tech text-[11px] font-semibold"
+                          className="border px-2 py-1 font-tech text-xs font-semibold tabular-nums"
                           style={{
                             borderColor:
                               tier === "mde"
@@ -660,7 +689,7 @@ export function MemberDirectoryClient({
                               tier === "mde"
                                 ? "var(--brand-gold-ink)"
                                 : tier === "upper"
-                                  ? "#0F766E"
+                                  ? "var(--brand-ieee-blue)"
                                   : tier === "grad"
                                     ? "var(--brand-scarlet)"
                                     : "var(--brand-ieee-blue)",
@@ -687,7 +716,7 @@ export function MemberDirectoryClient({
                       {selected.eecs_special_topics.map((st, idx) => (
                         <span
                           key={`${st.code}-${idx}`}
-                          className="border px-2 py-1 font-tech text-[11px] font-semibold"
+                          className="border px-2 py-1 font-tech text-xs font-semibold"
                           style={{
                             borderColor: "var(--border-rule)",
                             backgroundColor: "var(--bg-surface)",
@@ -713,7 +742,7 @@ export function MemberDirectoryClient({
                       {selected.non_eecs_courses.map((course) => (
                         <span
                           key={course}
-                          className="border px-2 py-1 font-tech text-[11px]"
+                          className="border px-2 py-1 font-tech text-xs"
                           style={{ borderColor: "var(--border-rule)" }}
                         >
                           {course}

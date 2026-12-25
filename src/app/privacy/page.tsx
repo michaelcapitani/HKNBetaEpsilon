@@ -45,7 +45,7 @@ export default function PrivacyPolicyPage() {
         eyebrowTone="blue"
         title="What We Collect & How It Is Used"
       >
-        <div className="max-w-3xl space-y-6 text-sm sm:text-base leading-relaxed">
+        <div className="max-w-[75ch] space-y-6 text-sm sm:text-base leading-relaxed">
           <section className="space-y-2">
             <h2 className="font-editorial text-xl">
               1. Google Sign-In &amp; Account Information

@@ -14,7 +14,7 @@ export const revalidate = 300;
 export const metadata: Metadata = {
   title: "Awards & Traditions",
   description:
-    "IEEE-HKN Key Chapter & Outstanding Chapter Awards, the annual HKN Professor of the Year Awards (ECE & CSE), and the IEEE-HKN Student-Faculty Mixer at the University of Michigan.",
+    "IEEE-HKN Key Chapter & Outstanding Chapter Awards, the annual IEEE-HKN Professor of the Year Awards (ECE & CSE), and the IEEE-HKN Student-Faculty Mixer at the University of Michigan.",
   alternates: { canonical: "/awards" },
   openGraph: {
     title: "Awards & Traditions | IEEE-HKN Beta Epsilon",
@@ -409,6 +409,13 @@ function ProfAwardLink({
   );
 }
 
+function ensureIeeeHknProfPrefix(text: string): string {
+  return text.replace(
+    /(?:IEEE-)?\bHKN Professor of the Year\b/g,
+    "IEEE-HKN Professor of the Year"
+  );
+}
+
 export default async function AwardsAndTraditionsPage() {
   const [content, awards, profEntries] = await Promise.all([
     getSiteContentMap(["awards_faculty_mixer", "awards_prof_of_year"]),
@@ -476,7 +483,7 @@ export default async function AwardsAndTraditionsPage() {
             className="border overflow-hidden"
             style={{ borderColor: "var(--border-rule)" }}
           >
-            <div className="bg-[#F8FAFC] dark:bg-[#E2E8F0] p-4 sm:p-6">
+            <div className="bg-white p-4 sm:p-6">
               <Image
                 src="/images/hkn-chapter-awards.jpg"
                 alt="IEEE-HKN Beta Epsilon Key Chapter Awards (2014–2025) and Outstanding Chapter Awards (2019–2024)"
@@ -488,7 +495,7 @@ export default async function AwardsAndTraditionsPage() {
               />
             </div>
             <figcaption
-              className="border-t px-4 py-2 font-tech text-[11px] uppercase tracking-wider"
+              className="border-t px-4 py-2 font-tech text-xs uppercase tracking-wider"
               style={{
                 borderColor: "var(--border-rule)",
                 backgroundColor: "var(--bg-surface)",
@@ -499,18 +506,16 @@ export default async function AwardsAndTraditionsPage() {
             </figcaption>
           </figure>
 
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid gap-8 lg:grid-cols-2">
             <div
-              className="border p-6 space-y-4"
+              className="border-t-2 pt-5 space-y-4"
               style={{
-                borderColor: "var(--border-rule)",
-                backgroundColor: "var(--bg-surface)",
-                borderTop: "3px solid #00629B",
+                borderColor: "var(--brand-ieee-blue)",
               }}
             >
               <div className="flex items-center justify-between gap-2">
                 <span
-                  className="font-tech text-xs font-bold uppercase tracking-widest"
+                  className="font-tech text-xs font-bold uppercase tracking-widest tabular-nums"
                   style={{ color: "var(--brand-ieee-blue)" }}
                 >
                   10× Honoree
@@ -535,10 +540,10 @@ export default async function AwardsAndTraditionsPage() {
                 {KEY_CHAPTER_YEARS.map((yr) => (
                   <span
                     key={yr}
-                    className="border px-2.5 py-1 font-tech text-xs font-semibold"
+                    className="border px-2.5 py-1 font-tech text-xs font-semibold tabular-nums"
                     style={{
                       borderColor: "var(--border-rule)",
-                      backgroundColor: "var(--bg-canvas)",
+                      backgroundColor: "var(--bg-surface)",
                     }}
                   >
                     {yr}
@@ -562,23 +567,21 @@ export default async function AwardsAndTraditionsPage() {
             </div>
 
             <div
-              className="border p-6 space-y-4"
+              className="border-t-2 pt-5 space-y-4"
               style={{
-                borderColor: "var(--border-rule)",
-                backgroundColor: "var(--bg-surface)",
-                borderTop: "3px solid #FFC72C",
+                borderColor: "var(--brand-gold)",
               }}
             >
               <div className="flex items-center justify-between gap-2">
                 <span
-                  className="font-tech text-xs font-bold uppercase tracking-widest"
-                  style={{ color: "var(--status-pending)" }}
+                  className="font-tech text-xs font-bold uppercase tracking-widest tabular-nums"
+                  style={{ color: "var(--brand-gold-ink)" }}
                 >
                   6 Consecutive Years
                 </span>
                 <Award
                   className="h-4 w-4"
-                  style={{ color: "var(--status-pending)" }}
+                  style={{ color: "var(--brand-gold-ink)" }}
                   aria-hidden="true"
                 />
               </div>
@@ -596,10 +599,10 @@ export default async function AwardsAndTraditionsPage() {
                 {OUTSTANDING_CHAPTER_YEARS.map((yr) => (
                   <span
                     key={yr}
-                    className="border px-2.5 py-1 font-tech text-xs font-semibold"
+                    className="border px-2.5 py-1 font-tech text-xs font-semibold tabular-nums"
                     style={{
                       borderColor: "var(--brand-gold)",
-                      backgroundColor: "var(--bg-canvas)",
+                      backgroundColor: "var(--bg-surface)",
                     }}
                   >
                     {yr}
@@ -645,16 +648,20 @@ export default async function AwardsAndTraditionsPage() {
         </div>
       </HairlineSection>
 
-      {/* Section 2: HKN Professor of the Year Awards (ECE & CSE) */}
+      {/* Section 2: IEEE-HKN Professor of the Year Awards (ECE & CSE) */}
       <HairlineSection
         id="professor-of-the-year"
         eyebrow={profIntro?.eyebrow || "Student-Voted Teaching Honor"}
         eyebrowTone="blue"
-        title={profIntro?.title || "IEEE-HKN Professor of the Year Awards"}
+        title={ensureIeeeHknProfPrefix(
+          profIntro?.title || "IEEE-HKN Professor of the Year Awards"
+        )}
       >
         <div className="grid gap-8 lg:grid-cols-12">
           <div className="lg:col-span-4">
-            <MarkdownContent source={profIntro?.body_md || ""} />
+            <MarkdownContent
+              source={ensureIeeeHknProfPrefix(profIntro?.body_md || "")}
+            />
           </div>
 
           <div className="lg:col-span-8 space-y-5">
@@ -835,8 +842,7 @@ export default async function AwardsAndTraditionsPage() {
         action={
           <Link
             href="/events"
-            className="inline-flex min-h-[44px] items-center bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white"
-            style={{ borderBottom: "3px solid #FFC72C" }}
+            className="inline-flex min-h-[44px] items-center bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A]"
           >
             See Upcoming Events →
           </Link>
@@ -846,12 +852,10 @@ export default async function AwardsAndTraditionsPage() {
           <div className="lg:col-span-8">
             <MarkdownContent source={mixer?.body_md || ""} />
           </div>
-          <div
-            className="border p-5 space-y-3 lg:col-span-4"
+          <aside
+            className="border-t-2 pt-5 space-y-3 lg:col-span-4"
             style={{
               borderColor: "var(--border-rule)",
-              backgroundColor: "var(--bg-surface)",
-              borderTop: "3px solid #002855",
             }}
           >
             <div className="flex items-center gap-2 font-tech text-xs font-bold uppercase tracking-wider">
@@ -863,7 +867,7 @@ export default async function AwardsAndTraditionsPage() {
               <span>Who Should Attend</span>
             </div>
             <p
-              className="text-xs leading-relaxed"
+              className="text-sm leading-relaxed"
               style={{ color: "var(--text-secondary)" }}
             >
               Open to Michigan EECS undergraduate &amp; graduate students,
@@ -871,7 +875,7 @@ export default async function AwardsAndTraditionsPage() {
               Watch the Events calendar for each semester&apos;s date and room
               announcement.
             </p>
-          </div>
+          </aside>
         </div>
       </HairlineSection>
     </div>

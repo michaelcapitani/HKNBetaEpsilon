@@ -99,10 +99,14 @@ export function MarkdownContent({
             );
           }
           case "paragraph":
-            return <p key={key}>{renderInline(block.tokens, key)}</p>;
+            return (
+              <p key={key} className="max-w-[75ch]">
+                {renderInline(block.tokens, key)}
+              </p>
+            );
           case "ul":
             return (
-              <ul key={key} className="space-y-2 pl-5 list-disc">
+              <ul key={key} className="max-w-[75ch] space-y-2 pl-5 list-disc">
                 {block.items.map((item, idx) => (
                   <li key={`${key}-li-${idx}`}>
                     {renderInline(item, `${key}-li-${idx}`)}
@@ -112,7 +116,7 @@ export function MarkdownContent({
             );
           case "ol":
             return (
-              <ol key={key} className="space-y-2 pl-5 list-decimal">
+              <ol key={key} className="max-w-[75ch] space-y-2 pl-5 list-decimal">
                 {block.items.map((item, idx) => (
                   <li key={`${key}-li-${idx}`}>
                     {renderInline(item, `${key}-li-${idx}`)}
@@ -124,7 +128,7 @@ export function MarkdownContent({
             return (
               <blockquote
                 key={key}
-                className="border-l-4 pl-4 py-1 italic"
+                className="max-w-[72ch] border-l-4 pl-4 py-1 italic"
                 style={{
                   borderColor: "var(--brand-ieee-blue)",
                   backgroundColor: "var(--bg-surface)",

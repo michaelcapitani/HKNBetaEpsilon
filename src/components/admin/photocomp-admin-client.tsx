@@ -6,6 +6,7 @@ import {
   Archive,
   Award,
   CheckCircle2,
+  ChevronDown,
   Download,
   Eye,
   EyeOff,
@@ -222,23 +223,31 @@ export function PhotocompAdminClient({
             >
               Semester
             </label>
-            <select
-              id="pcr-semester"
-              value={semesterId}
-              onChange={(e) => setSemesterId(e.target.value)}
-              className="min-h-[44px] w-full border px-3 text-sm"
-              style={{
-                backgroundColor: "var(--bg-canvas)",
-                borderColor: "var(--border-rule)",
-              }}
-            >
-              <option value="">No Semester</option>
-              {semesters.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name} {s.is_active ? "(Active)" : ""}
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                id="pcr-semester"
+                value={semesterId}
+                onChange={(e) => setSemesterId(e.target.value)}
+                className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                style={{
+                  backgroundColor: "var(--bg-canvas)",
+                  borderColor: "var(--border-rule)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                <option value="">No Semester</option>
+                {semesters.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name} {s.is_active ? "(Active)" : ""}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                style={{ color: "var(--text-muted)" }}
+                aria-hidden="true"
+              />
+            </div>
           </div>
         </div>
 
@@ -273,30 +282,37 @@ export function PhotocompAdminClient({
             >
               Initial Status
             </label>
-            <select
-              id="pcr-status"
-              value={status}
-              onChange={(e) =>
-                setStatus(e.target.value as PhotocompRoundStatus)
-              }
-              className="min-h-[44px] w-full border px-3 text-sm"
-              style={{
-                backgroundColor: "var(--bg-canvas)",
-                borderColor: "var(--border-rule)",
-              }}
-            >
-              <option value="open">Open (Accepting Uploads)</option>
-              <option value="draft">Draft (Hidden)</option>
-              <option value="closed">Closed (Gallery Only)</option>
-            </select>
+            <div className="relative">
+              <select
+                id="pcr-status"
+                value={status}
+                onChange={(e) =>
+                  setStatus(e.target.value as PhotocompRoundStatus)
+                }
+                className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                style={{
+                  backgroundColor: "var(--bg-canvas)",
+                  borderColor: "var(--border-rule)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                <option value="open">Open (Accepting Uploads)</option>
+                <option value="draft">Draft (Hidden)</option>
+                <option value="closed">Closed (Gallery Only)</option>
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                style={{ color: "var(--text-muted)" }}
+                aria-hidden="true"
+              />
+            </div>
           </div>
         </div>
 
         <button
           type="submit"
           disabled={isPending}
-          className="inline-flex min-h-[44px] items-center gap-2 bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
-          style={{ borderBottom: "3px solid #FFC72C" }}
+          className="inline-flex min-h-[44px] items-center gap-2 bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           <span>{isPending ? "Creating..." : "Create Round"}</span>
@@ -315,7 +331,7 @@ export function PhotocompAdminClient({
                     key={r.id}
                     type="button"
                     onClick={() => router.push(`/admin/photocomp?round=${r.id}`)}
-                    className="min-h-[40px] border px-3.5 font-tech text-xs font-bold uppercase"
+                    className="min-h-[44px] border px-3.5 font-tech text-xs font-bold uppercase"
                     style={{
                       borderColor: active
                         ? "var(--brand-gold)"
@@ -331,32 +347,39 @@ export function PhotocompAdminClient({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <select
-                aria-label="Update round status"
-                value={activeRound.status}
-                disabled={isPending}
-                onChange={(e) =>
-                  handleRoundStatus(
-                    activeRound.id,
-                    e.target.value as PhotocompRoundStatus
-                  )
-                }
-                className="min-h-[40px] border px-3 font-tech text-xs font-bold uppercase"
-                style={{
-                  backgroundColor: "var(--bg-canvas)",
-                  borderColor: "var(--border-rule)",
-                }}
-              >
-                <option value="draft">Draft</option>
-                <option value="open">Open</option>
-                <option value="closed">Closed</option>
-                <option value="archived">Archived</option>
-              </select>
+              <div className="relative">
+                <select
+                  aria-label="Update round status"
+                  value={activeRound.status}
+                  disabled={isPending}
+                  onChange={(e) =>
+                    handleRoundStatus(
+                      activeRound.id,
+                      e.target.value as PhotocompRoundStatus
+                    )
+                  }
+                  className="min-h-[44px] appearance-none border pl-3 pr-10 font-tech text-xs font-bold uppercase"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-rule)",
+                    color: "var(--text-primary)",
+                  }}
+                >
+                  <option value="draft">Draft</option>
+                  <option value="open">Open</option>
+                  <option value="closed">Closed</option>
+                  <option value="archived">Archived</option>
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                  style={{ color: "var(--text-muted)" }}
+                  aria-hidden="true"
+                />
+              </div>
 
               <a
                 href={`/api/photocomp/zip?roundId=${encodeURIComponent(activeRound.id)}`}
-                className="inline-flex min-h-[40px] items-center gap-2 bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white"
-                style={{ borderBottom: "3px solid #FFC72C" }}
+                className="inline-flex min-h-[44px] items-center gap-2 bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] tabular-nums"
               >
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Download All Approved ({submissions.filter((s) => s.moderation_status === "approved").length}) ZIP</span>
@@ -400,13 +423,13 @@ export function PhotocompAdminClient({
                       />
                     )}
                     {sub.is_winner && (
-                      <span className="absolute left-2 top-2 inline-flex items-center gap-1 bg-[#FFC72C] px-2 py-0.5 font-tech text-[11px] font-bold uppercase text-[#002855]">
+                      <span className="absolute left-2 top-2 inline-flex items-center gap-1 bg-[#FFC72C] px-2 py-0.5 font-tech text-xs font-bold uppercase text-[#002855]">
                         <Award className="h-3 w-3" aria-hidden="true" />
                         {sub.winner_label || "Winner"}
                       </span>
                     )}
                     {sub.moderation_status === "hidden" && (
-                      <span className="absolute right-2 top-2 bg-black/80 px-2 py-0.5 font-tech text-[10px] font-bold uppercase text-white">
+                      <span className="absolute right-2 top-2 bg-black/80 px-2 py-0.5 font-tech text-xs font-bold uppercase text-white">
                         Hidden
                       </span>
                     )}
@@ -414,7 +437,7 @@ export function PhotocompAdminClient({
 
                   <div className="p-3.5 space-y-2.5 flex-1 flex flex-col justify-between">
                     <div className="space-y-0.5">
-                      <div className="flex items-center justify-between text-[11px] font-tech">
+                      <div className="flex items-center justify-between text-xs font-tech">
                         <span style={{ color: "var(--brand-ieee-blue)" }}>
                           {sub.category}
                         </span>
@@ -427,12 +450,12 @@ export function PhotocompAdminClient({
                       </p>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2 pt-1 border-t" style={{ borderColor: "var(--border-rule)" }}>
+                    <div className="flex flex-wrap items-center gap-2 pt-2 border-t" style={{ borderColor: "var(--border-rule)" }}>
                       <button
                         type="button"
                         disabled={isPending}
                         onClick={() => handleToggleWinner(sub)}
-                        className="inline-flex items-center gap-1 border px-2 py-1 font-tech text-[11px] font-bold uppercase"
+                        className="inline-flex min-h-[44px] items-center gap-1 border px-3 font-tech text-xs font-bold uppercase"
                         style={{
                           borderColor: sub.is_winner
                             ? "var(--brand-gold)"
@@ -447,7 +470,7 @@ export function PhotocompAdminClient({
                         type="button"
                         disabled={isPending}
                         onClick={() => handleToggleVisibility(sub)}
-                        className="inline-flex items-center gap-1 border px-2 py-1 font-tech text-[11px] uppercase"
+                        className="inline-flex min-h-[44px] items-center gap-1 border px-3 font-tech text-xs uppercase"
                         style={{ borderColor: "var(--border-rule)" }}
                       >
                         {sub.moderation_status === "approved" ? (
@@ -467,7 +490,7 @@ export function PhotocompAdminClient({
                         type="button"
                         disabled={isPending}
                         onClick={() => handleDelete(sub)}
-                        className="ml-auto inline-flex items-center gap-1 font-tech text-[11px] uppercase"
+                        className="ml-auto inline-flex min-h-[44px] items-center gap-1 px-2 font-tech text-xs uppercase"
                         style={{ color: "var(--brand-scarlet)" }}
                       >
                         <Trash2 className="h-3 w-3" aria-hidden="true" />

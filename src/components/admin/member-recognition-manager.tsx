@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Award, Briefcase, Plus, Trash2 } from "lucide-react";
+import { Award, Briefcase, ChevronDown, Plus, Trash2 } from "lucide-react";
 import type { UserProfile } from "@/lib/auth/policy";
 import { StatusLabel } from "@/components/ui/status-label";
 import {
@@ -49,7 +49,7 @@ export function MemberRecognitionManager({
   const nameById = React.useMemo(
     () =>
       new Map(
-        profiles.map((p) => [p.id, p.full_name || p.email || "HKN Member"])
+        profiles.map((p) => [p.id, p.full_name || p.email || "IEEE-HKN Member"])
       ),
     [profiles]
   );
@@ -140,26 +140,34 @@ export function MemberRecognitionManager({
               <span>Grant Member Award</span>
             </div>
 
-            <select
-              name="profile_id"
-              required
-              disabled={!canEdit}
-              defaultValue=""
-              className="min-h-[44px] w-full border px-3 text-sm"
-              style={{
-                borderColor: "var(--border-input)",
-                backgroundColor: "var(--bg-canvas)",
-              }}
-            >
-              <option value="" disabled>
-                Select member...
-              </option>
-              {profiles.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.full_name || p.email} ({p.email})
+            <div className="relative">
+              <select
+                name="profile_id"
+                required
+                disabled={!canEdit}
+                defaultValue=""
+                className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                style={{
+                  borderColor: "var(--border-input)",
+                  backgroundColor: "var(--bg-canvas)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                <option value="" disabled>
+                  Select member...
                 </option>
-              ))}
-            </select>
+                {profiles.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.full_name || p.email} ({p.email})
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                style={{ color: "var(--text-muted)" }}
+                aria-hidden="true"
+              />
+            </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
               <input
@@ -202,8 +210,7 @@ export function MemberRecognitionManager({
             <button
               type="submit"
               disabled={!canEdit || isPending}
-              className="inline-flex min-h-[42px] items-center gap-2 bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
-              style={{ borderBottom: "3px solid #FFC72C" }}
+              className="inline-flex min-h-[44px] items-center gap-2 bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               <span>Add Award</span>
@@ -235,7 +242,7 @@ export function MemberRecognitionManager({
                       type="button"
                       onClick={() => handleDeleteAward(a.id)}
                       aria-label={`Remove award ${a.title}`}
-                      className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center border"
+                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border"
                       style={{
                         borderColor: "var(--border-rule)",
                         color: "var(--brand-scarlet)",
@@ -271,26 +278,34 @@ export function MemberRecognitionManager({
               the Leadership table.
             </p>
 
-            <select
-              name="profile_id"
-              required
-              disabled={!canEdit}
-              defaultValue=""
-              className="min-h-[44px] w-full border px-3 text-sm"
-              style={{
-                borderColor: "var(--border-input)",
-                backgroundColor: "var(--bg-canvas)",
-              }}
-            >
-              <option value="" disabled>
-                Select member...
-              </option>
-              {profiles.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.full_name || p.email} ({p.email})
+            <div className="relative">
+              <select
+                name="profile_id"
+                required
+                disabled={!canEdit}
+                defaultValue=""
+                className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                style={{
+                  borderColor: "var(--border-input)",
+                  backgroundColor: "var(--bg-canvas)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                <option value="" disabled>
+                  Select member...
                 </option>
-              ))}
-            </select>
+                {profiles.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.full_name || p.email} ({p.email})
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                style={{ color: "var(--text-muted)" }}
+                aria-hidden="true"
+              />
+            </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
               <input
@@ -333,8 +348,7 @@ export function MemberRecognitionManager({
             <button
               type="submit"
               disabled={!canEdit || isPending}
-              className="inline-flex min-h-[42px] items-center gap-2 bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
-              style={{ borderBottom: "3px solid #FFC72C" }}
+              className="inline-flex min-h-[44px] items-center gap-2 bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               <span>Add Position</span>
@@ -366,7 +380,7 @@ export function MemberRecognitionManager({
                       type="button"
                       onClick={() => handleDeleteHistory(h.id)}
                       aria-label={`Remove position ${h.role_title}`}
-                      className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center border"
+                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border"
                       style={{
                         borderColor: "var(--border-rule)",
                         color: "var(--brand-scarlet)",

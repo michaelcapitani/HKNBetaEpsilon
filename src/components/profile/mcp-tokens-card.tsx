@@ -284,7 +284,7 @@ export function McpTokensCard({
         </p>
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <span
-            className="font-tech text-[11px] font-bold uppercase tracking-wider"
+            className="font-tech text-xs font-bold uppercase tracking-wider"
             style={{ color: "var(--text-muted)" }}
           >
             Endpoint:
@@ -379,11 +379,7 @@ export function McpTokensCard({
             <button
               type="button"
               onClick={() => copyText(revealedToken, "token")}
-              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 px-4 font-ui text-xs font-bold uppercase tracking-wider text-white hover:opacity-90"
-              style={{
-                backgroundColor: "#002855",
-                borderBottom: "3px solid #FFC72C",
-              }}
+              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A]"
             >
               {copiedField === "token" ? (
                 <>
@@ -455,23 +451,30 @@ export function McpTokensCard({
             >
               Expiration
             </label>
-            <select
-              id="mcp-token-expiry"
-              value={expiryValue}
-              onChange={(e) => setExpiryValue(e.target.value)}
-              className="min-h-[44px] w-full border px-3 text-sm"
-              style={{
-                backgroundColor: "var(--bg-canvas)",
-                borderColor: "var(--border-rule)",
-                color: "var(--text-primary)",
-              }}
-            >
-              {EXPIRATION_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                id="mcp-token-expiry"
+                value={expiryValue}
+                onChange={(e) => setExpiryValue(e.target.value)}
+                className="min-h-[44px] w-full appearance-none border px-3 pr-10 text-sm"
+                style={{
+                  backgroundColor: "var(--bg-canvas)",
+                  borderColor: "var(--border-rule)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                {EXPIRATION_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                style={{ color: "var(--text-muted)" }}
+                aria-hidden="true"
+              />
+            </div>
           </div>
         </div>
 
@@ -548,11 +551,7 @@ export function McpTokensCard({
         <button
           type="submit"
           disabled={isPending}
-          className="inline-flex min-h-[44px] items-center gap-2 px-5 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50 hover:opacity-90"
-          style={{
-            backgroundColor: "#002855",
-            borderBottom: "3px solid #FFC72C",
-          }}
+          className="inline-flex min-h-[44px] items-center gap-2 bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
         >
           <KeyRound className="h-4 w-4" aria-hidden="true" />
           <span>{isPending ? "Generating..." : "Generate Token"}</span>
@@ -578,7 +577,7 @@ export function McpTokensCard({
               AI Client Configuration Snippets
             </h3>
           </div>
-          <span className="font-tech text-[11px]" style={{ color: "var(--text-muted)" }}>
+          <span className="font-tech text-xs break-all" style={{ color: "var(--text-muted)" }}>
             {activeClientMeta.fileHint}
           </span>
         </div>
@@ -647,7 +646,7 @@ export function McpTokensCard({
           </div>
 
           <pre
-            className="overflow-x-auto border p-4 font-tech text-xs leading-relaxed"
+            className="max-w-full overflow-x-auto border p-4 font-tech text-xs leading-relaxed"
             style={{
               backgroundColor: "var(--bg-canvas)",
               borderColor: "var(--border-rule)",
@@ -661,7 +660,7 @@ export function McpTokensCard({
 
       {/* Token List */}
       <div className="space-y-4">
-        <h3 className="font-tech text-xs font-bold uppercase tracking-wider">
+        <h3 className="font-tech text-xs font-bold uppercase tracking-wider tabular-nums">
           Your MCP Tokens ({tokens.length})
         </h3>
 
@@ -702,7 +701,7 @@ export function McpTokensCard({
                         {token.name}
                       </span>
                       <code
-                        className="border px-1.5 py-0.5 font-tech text-[11px]"
+                        className="border px-1.5 py-0.5 font-tech text-xs break-all"
                         style={{
                           backgroundColor: "var(--bg-canvas)",
                           borderColor: "var(--border-rule)",
@@ -726,7 +725,7 @@ export function McpTokensCard({
                     </div>
 
                     <div
-                      className="flex flex-wrap gap-x-4 gap-y-1 font-tech text-[11px]"
+                      className="flex flex-wrap gap-x-4 gap-y-1 font-tech text-xs tabular-nums"
                       style={{ color: "var(--text-muted)" }}
                     >
                       <span>Created: {formatTimestamp(token.created_at)}</span>
@@ -808,7 +807,7 @@ export function McpTokensCard({
           aria-expanded={logsExpanded}
           className="flex min-h-[44px] w-full items-center justify-between gap-2 text-left"
         >
-          <span className="font-tech text-xs font-bold uppercase tracking-wider">
+          <span className="font-tech text-xs font-bold uppercase tracking-wider tabular-nums">
             Recent MCP Activity ({recentLogs.length})
           </span>
           {logsExpanded ? (
@@ -844,7 +843,7 @@ export function McpTokensCard({
                           {log.tool_name}
                         </code>
                         <span
-                          className="border px-1.5 py-0.5 font-tech text-[10px] font-bold uppercase"
+                          className="border px-1.5 py-0.5 font-tech text-xs font-bold uppercase"
                           style={{
                             borderColor: "var(--border-rule)",
                             color: log.is_write
@@ -876,7 +875,7 @@ export function McpTokensCard({
                     </div>
 
                     <div
-                      className="flex flex-wrap items-center gap-3 shrink-0 font-tech text-[11px]"
+                      className="flex flex-wrap items-center gap-3 shrink-0 font-tech text-xs tabular-nums"
                       style={{ color: "var(--text-muted)" }}
                     >
                       {log.duration_ms !== null && (

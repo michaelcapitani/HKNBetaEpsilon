@@ -3,11 +3,16 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
+  BadgeCheck,
   CheckCircle2,
+  ChevronDown,
+  Clock,
   ExternalLink,
   FileUp,
+  MinusCircle,
   Receipt,
   Sparkles,
+  XCircle,
 } from "lucide-react";
 import {
   FINANCE_CATEGORIES,
@@ -47,7 +52,7 @@ const INPUT_STYLE: React.CSSProperties = {
   color: "var(--text-primary)",
 };
 const LABEL_CLASS =
-  "block font-tech text-[11px] font-bold uppercase tracking-wider";
+  "block font-tech text-xs font-bold uppercase tracking-wider";
 
 const PAYMENT_PLACEHOLDERS: Record<PaymentMethod, string> = {
   venmo: "e.g. @your-venmo-handle",
@@ -65,45 +70,51 @@ function centsToInputValue(cents: number | null | undefined): string {
 function StatusBadge({ status }: { status: ReimbursementStatus }) {
   const palette: Record<
     ReimbursementStatus,
-    { bg: string; fg: string; border: string }
+    { bg: string; fg: string; border: string; Icon: typeof Clock }
   > = {
     submitted: {
       bg: "var(--bg-surface)",
       fg: "var(--brand-gold-ink)",
       border: "var(--brand-gold)",
+      Icon: Clock,
     },
     approved: {
       bg: "var(--bg-surface)",
       fg: "var(--brand-ieee-blue)",
       border: "var(--brand-ieee-blue)",
+      Icon: CheckCircle2,
     },
     paid: {
       bg: "var(--bg-surface)",
       fg: "var(--status-approved)",
       border: "var(--status-approved)",
+      Icon: BadgeCheck,
     },
     rejected: {
       bg: "var(--bg-surface)",
       fg: "var(--brand-scarlet)",
       border: "var(--brand-scarlet)",
+      Icon: XCircle,
     },
     withdrawn: {
       bg: "var(--bg-surface)",
       fg: "var(--text-muted)",
       border: "var(--border-rule)",
+      Icon: MinusCircle,
     },
   };
-  const style = palette[status];
+  const { bg, fg, border, Icon } = palette[status];
   return (
     <span
-      className="inline-flex items-center border px-2.5 py-0.5 font-tech text-[11px] font-bold uppercase tracking-wider"
+      className="inline-flex items-center gap-1 border px-2.5 py-0.5 font-tech text-xs font-bold uppercase tracking-wider"
       style={{
-        backgroundColor: style.bg,
-        color: style.fg,
-        borderColor: style.border,
+        backgroundColor: bg,
+        color: fg,
+        borderColor: border,
       }}
     >
-      {REIMBURSEMENT_STATUS_LABELS[status]}
+      <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <span>{REIMBURSEMENT_STATUS_LABELS[status]}</span>
     </span>
   );
 }
@@ -408,23 +419,30 @@ export function ReimbursementPortalClient({
                   <label htmlFor="confirm-event-select" className={LABEL_CLASS}>
                     Select Past Event
                   </label>
-                  <select
-                    id="confirm-event-select"
-                    value={confirmEventId}
-                    onChange={(e) => handleSelectConfirmEvent(e.target.value)}
-                    className={INPUT_CLASS}
-                    style={INPUT_STYLE}
-                  >
-                    {pastEvents.map((evt) => (
-                      <option key={evt.id} value={evt.id}>
-                        {evt.finance_confirmed_at ? "✓ " : "• "}
-                        {evt.title}
-                        {evt.expected_cost_cents > 0 || evt.expected_revenue_cents > 0
-                          ? ` (Exp: +${formatCents(evt.expected_revenue_cents)} / -${formatCents(evt.expected_cost_cents)})`
-                          : ""}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="relative">
+                    <select
+                      id="confirm-event-select"
+                      value={confirmEventId}
+                      onChange={(e) => handleSelectConfirmEvent(e.target.value)}
+                      className={`${INPUT_CLASS} appearance-none pr-10`}
+                      style={INPUT_STYLE}
+                    >
+                      {pastEvents.map((evt) => (
+                        <option key={evt.id} value={evt.id}>
+                          {evt.finance_confirmed_at ? "✓ " : "• "}
+                          {evt.title}
+                          {evt.expected_cost_cents > 0 || evt.expected_revenue_cents > 0
+                            ? ` (Exp: +${formatCents(evt.expected_revenue_cents)} / -${formatCents(evt.expected_cost_cents)})`
+                            : ""}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown
+                      className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                      style={{ color: "var(--text-muted)" }}
+                      aria-hidden="true"
+                    />
+                  </div>
                 </div>
 
                 <div className="space-y-1 md:col-span-3">
@@ -438,7 +456,7 @@ export function ReimbursementPortalClient({
                     value={actualRevenue}
                     onChange={(e) => setActualRevenue(e.target.value)}
                     placeholder="0.00"
-                    className={INPUT_CLASS}
+                    className={`${INPUT_CLASS} tabular-nums`}
                     style={INPUT_STYLE}
                   />
                 </div>
@@ -454,7 +472,7 @@ export function ReimbursementPortalClient({
                     value={actualCost}
                     onChange={(e) => setActualCost(e.target.value)}
                     placeholder="0.00"
-                    className={INPUT_CLASS}
+                    className={`${INPUT_CLASS} tabular-nums`}
                     style={INPUT_STYLE}
                   />
                 </div>
@@ -462,7 +480,7 @@ export function ReimbursementPortalClient({
 
               {confirmEvent && (
                 <div
-                  className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs"
+                  className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs tabular-nums"
                   style={{ color: "var(--text-secondary)" }}
                 >
                   <span>
@@ -509,8 +527,7 @@ export function ReimbursementPortalClient({
                 <button
                   type="submit"
                   disabled={confirmPending || !confirmEventId}
-                  className="min-h-[44px] bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-60"
-                  style={{ borderBottom: "3px solid #FFC72C" }}
+                  className="min-h-[44px] bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] disabled:opacity-60"
                 >
                   {confirmPending ? "Saving…" : "Save Confirmed Financials"}
                 </button>
@@ -583,34 +600,41 @@ export function ReimbursementPortalClient({
               <label htmlFor="reimb-event" className={LABEL_CLASS}>
                 Related Chapter Event (Optional)
               </label>
-              <select
-                id="reimb-event"
-                name="event_id"
-                value={selectedEventId}
-                onChange={(e) => {
-                  const id = e.target.value;
-                  setSelectedEventId(id);
-                  const evt = events.find((x) => x.id === id);
-                  if (evt) {
-                    setCategory(guessCategoryForEventType(evt.event_type));
-                    if (!title) setTitle(`${evt.title} Expenses`);
-                  }
-                }}
-                className={INPUT_CLASS}
-                style={INPUT_STYLE}
-              >
-                <option value="">None / General Chapter Expense</option>
-                {events.map((evt) => (
-                  <option key={evt.id} value={evt.id}>
-                    {evt.title}
-                    {evt.expected_cost_cents > 0
-                      ? ` — Expected cost: ${formatCents(evt.expected_cost_cents)}`
-                      : ""}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  id="reimb-event"
+                  name="event_id"
+                  value={selectedEventId}
+                  onChange={(e) => {
+                    const id = e.target.value;
+                    setSelectedEventId(id);
+                    const evt = events.find((x) => x.id === id);
+                    if (evt) {
+                      setCategory(guessCategoryForEventType(evt.event_type));
+                      if (!title) setTitle(`${evt.title} Expenses`);
+                    }
+                  }}
+                  className={`${INPUT_CLASS} appearance-none pr-10`}
+                  style={INPUT_STYLE}
+                >
+                  <option value="">None / General Chapter Expense</option>
+                  {events.map((evt) => (
+                    <option key={evt.id} value={evt.id}>
+                      {evt.title}
+                      {evt.expected_cost_cents > 0
+                        ? ` — Expected cost: ${formatCents(evt.expected_cost_cents)}`
+                        : ""}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                  style={{ color: "var(--text-muted)" }}
+                  aria-hidden="true"
+                />
+              </div>
               {selectedEvent && selectedEvent.expected_cost_cents > 0 && (
-                <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
+                <p className="text-xs tabular-nums" style={{ color: "var(--text-secondary)" }}>
                   Expected event budget:{" "}
                   <strong>{formatCents(selectedEvent.expected_cost_cents)}</strong>
                 </p>
@@ -639,21 +663,28 @@ export function ReimbursementPortalClient({
               <label htmlFor="reimb-category" className={LABEL_CLASS}>
                 Category *
               </label>
-              <select
-                id="reimb-category"
-                name="category"
-                required
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                className={INPUT_CLASS}
-                style={INPUT_STYLE}
-              >
-                {FINANCE_CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  id="reimb-category"
+                  name="category"
+                  required
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className={`${INPUT_CLASS} appearance-none pr-10`}
+                  style={INPUT_STYLE}
+                >
+                  {FINANCE_CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                  style={{ color: "var(--text-muted)" }}
+                  aria-hidden="true"
+                />
+              </div>
             </div>
 
             <div className="space-y-1">
@@ -669,7 +700,7 @@ export function ReimbursementPortalClient({
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 placeholder="e.g. 42.75"
-                className={INPUT_CLASS}
+                className={`${INPUT_CLASS} tabular-nums`}
                 style={INPUT_STYLE}
               />
             </div>
@@ -685,7 +716,7 @@ export function ReimbursementPortalClient({
                 required
                 value={purchaseDate}
                 onChange={(e) => setPurchaseDate(e.target.value)}
-                className={INPUT_CLASS}
+                className={`${INPUT_CLASS} tabular-nums`}
                 style={INPUT_STYLE}
               />
             </div>
@@ -710,27 +741,34 @@ export function ReimbursementPortalClient({
               <label htmlFor="reimb-method" className={LABEL_CLASS}>
                 Preferred Payout Method *
               </label>
-              <select
-                id="reimb-method"
-                name="payment_method"
-                required
-                value={paymentMethod}
-                onChange={(e) =>
-                  setPaymentMethod(e.target.value as PaymentMethod)
-                }
-                className={INPUT_CLASS}
-                style={INPUT_STYLE}
-              >
-                {(
-                  Object.entries(PAYMENT_METHOD_LABELS) as Array<
-                    [PaymentMethod, string]
-                  >
-                ).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  id="reimb-method"
+                  name="payment_method"
+                  required
+                  value={paymentMethod}
+                  onChange={(e) =>
+                    setPaymentMethod(e.target.value as PaymentMethod)
+                  }
+                  className={`${INPUT_CLASS} appearance-none pr-10`}
+                  style={INPUT_STYLE}
+                >
+                  {(
+                    Object.entries(PAYMENT_METHOD_LABELS) as Array<
+                      [PaymentMethod, string]
+                    >
+                  ).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                  style={{ color: "var(--text-muted)" }}
+                  aria-hidden="true"
+                />
+              </div>
             </div>
 
             <div className="space-y-1 sm:col-span-2">
@@ -772,7 +810,7 @@ export function ReimbursementPortalClient({
                   accept="image/png,image/jpeg,image/webp,application/pdf"
                   disabled={receiptCompressing}
                   onChange={handleReceiptChange}
-                  className="min-h-[44px] flex-1 py-2 text-xs file:mr-3 file:border file:px-3 file:py-1.5 file:font-tech file:text-xs file:font-bold file:uppercase"
+                  className="min-h-[44px] min-w-0 flex-1 py-2 text-xs file:mr-3 file:border file:border-[var(--border-rule)] file:bg-[var(--bg-canvas)] file:px-3 file:py-1.5 file:font-tech file:text-xs file:font-bold file:uppercase file:text-[var(--text-primary)]"
                 />
                 {receiptFileName && (
                   <span
@@ -838,8 +876,7 @@ export function ReimbursementPortalClient({
           <button
             type="submit"
             disabled={pending || receiptCompressing}
-            className="min-h-[44px] bg-[#002855] px-6 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-60"
-            style={{ borderBottom: "3px solid #FFC72C" }}
+            className="min-h-[44px] bg-[#002855] px-6 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] disabled:opacity-60"
           >
             {pending
               ? "Submitting…"
@@ -855,13 +892,13 @@ export function ReimbursementPortalClient({
         <div className="flex flex-wrap items-baseline justify-between gap-2 border-b pb-2" style={{ borderColor: "var(--border-rule)" }}>
           <h2
             id="my-reimbursements-heading"
-            className="font-editorial text-2xl font-normal"
+            className="font-editorial text-2xl font-normal tabular-nums"
           >
             My Reimbursement Requests ({reimbursements.length})
           </h2>
           {reimbursements.length > 0 && (
             <span
-              className="font-tech text-xs"
+              className="font-tech text-xs tabular-nums"
               style={{ color: "var(--text-muted)" }}
             >
               Total requested:{" "}
@@ -904,18 +941,18 @@ export function ReimbursementPortalClient({
             You haven&apos;t submitted any reimbursement requests yet.
           </div>
         ) : (
-          <div className="grid gap-4">
+          <div
+            className="divide-y border-b"
+            style={{ borderColor: "var(--border-rule)" }}
+          >
             {reimbursements.map((req) => (
               <article
                 key={req.id}
-                className="border p-4 space-y-3"
-                style={{
-                  borderColor: "var(--border-rule)",
-                  backgroundColor: "var(--bg-canvas)",
-                }}
+                className="py-4 space-y-3"
+                style={{ borderColor: "var(--border-rule)" }}
               >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="space-y-1">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+                  <div className="space-y-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-ui text-base font-bold">
                         {req.title}
@@ -923,28 +960,28 @@ export function ReimbursementPortalClient({
                       <StatusBadge status={req.status} />
                     </div>
                     <div
-                      className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs"
+                      className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs tabular-nums"
                       style={{ color: "var(--text-secondary)" }}
                     >
                       <span>{req.category}</span>
-                      <span>·</span>
+                      <span aria-hidden="true">·</span>
                       <span>Purchased {req.purchase_date}</span>
                       {req.vendor && (
                         <>
-                          <span>·</span>
+                          <span aria-hidden="true">·</span>
                           <span>{req.vendor}</span>
                         </>
                       )}
                       {req.event_title && (
                         <>
-                          <span>·</span>
+                          <span aria-hidden="true">·</span>
                           <span>Event: {req.event_title}</span>
                         </>
                       )}
                     </div>
                   </div>
 
-                  <div className="text-right">
+                  <div className="text-left sm:text-right shrink-0">
                     <div
                       className="font-tech text-lg font-bold tabular-nums"
                       style={{ color: "var(--brand-ieee-blue)" }}
@@ -952,7 +989,7 @@ export function ReimbursementPortalClient({
                       {formatCents(req.amount_cents)}
                     </div>
                     <div
-                      className="font-tech text-[11px]"
+                      className="font-tech text-xs"
                       style={{ color: "var(--text-muted)" }}
                     >
                       {PAYMENT_METHOD_LABELS[req.payment_method]}
@@ -972,14 +1009,14 @@ export function ReimbursementPortalClient({
 
                 {req.reviewer_notes && (
                   <div
-                    className="border-l-2 pl-3 py-1 text-xs"
+                    className="border-l-2 pl-3 py-1.5 text-xs"
                     style={{
                       borderColor: "var(--brand-ieee-blue)",
                       backgroundColor: "var(--bg-surface)",
                     }}
                   >
                     <span
-                      className="font-tech text-[10px] font-bold uppercase tracking-wider block"
+                      className="font-tech text-xs font-bold uppercase tracking-wider block"
                       style={{ color: "var(--brand-ieee-blue)" }}
                     >
                       Treasurer Note
@@ -991,7 +1028,10 @@ export function ReimbursementPortalClient({
                 )}
 
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
-                  <span style={{ color: "var(--text-muted)" }}>
+                  <span
+                    className="tabular-nums"
+                    style={{ color: "var(--text-muted)" }}
+                  >
                     Submitted{" "}
                     {new Date(req.created_at).toLocaleDateString("en-US", {
                       month: "short",

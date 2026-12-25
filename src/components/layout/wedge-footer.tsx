@@ -114,13 +114,13 @@ export function WedgeFooter() {
             </Link>
             <Link
               href="/privacy"
-              className="inline-flex min-h-[44px] items-center text-xs font-medium text-[#CBD5E1] hover:text-[#FFC72C]"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-xs font-medium text-[#CBD5E1] hover:text-[#FFC72C]"
             >
               Privacy
             </Link>
             <Link
               href="/terms"
-              className="inline-flex min-h-[44px] items-center text-xs font-medium text-[#CBD5E1] hover:text-[#FFC72C]"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-xs font-medium text-[#CBD5E1] hover:text-[#FFC72C]"
             >
               Terms
             </Link>

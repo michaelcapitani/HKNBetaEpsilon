@@ -83,7 +83,7 @@ export default async function ElecteeInvitePage({
           <h1 className="font-editorial text-3xl font-normal">
             We couldn&apos;t find this invitation.
           </h1>
-          <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+          <p className="max-w-[75ch] text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
             Please double-check the link from your IEEE-HKN invitation email. If you
             believe this is an error, reach out to the officers at{" "}
             <a
@@ -98,11 +98,7 @@ export default async function ElecteeInvitePage({
           <div className="flex flex-wrap gap-3 pt-2">
             <Link
               href="/"
-              className="inline-flex min-h-[44px] items-center px-5 font-ui text-xs font-bold uppercase tracking-wider text-white"
-              style={{
-                backgroundColor: "#002855",
-                borderBottom: "3px solid #FFC72C",
-              }}
+              className="inline-flex min-h-[44px] items-center bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A]"
             >
               Back to Home
             </Link>
@@ -135,10 +131,10 @@ export default async function ElecteeInvitePage({
           <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
             IEEE-Eta Kappa Nu · Beta Epsilon Chapter
           </div>
-          <h1 className="font-editorial text-3xl sm:text-5xl font-normal leading-tight">
+          <h1 className="font-editorial text-3xl sm:text-5xl font-normal leading-tight text-balance">
             Congratulations, {displayName}.
           </h1>
-          <p className="max-w-2xl text-sm sm:text-base text-slate-200 leading-relaxed">
+          <p className="max-w-[75ch] text-sm sm:text-base text-slate-200 leading-relaxed">
             You have been invited to elect <strong>IEEE-Eta Kappa Nu (IEEE-HKN)</strong>{" "}
             Beta Epsilon Chapter, the honor society for Electrical Engineering and Computer
             Science at the University of Michigan
@@ -208,18 +204,14 @@ export default async function ElecteeInvitePage({
           <div className="flex flex-wrap items-center gap-3 pt-2">
             <Link
               href="/login?next=/onboarding"
-              className="inline-flex min-h-[48px] items-center gap-2 px-6 font-ui text-xs font-bold uppercase tracking-wider text-white"
-              style={{
-                backgroundColor: "#002855",
-                borderBottom: "3px solid #FFC72C",
-              }}
+              className="inline-flex min-h-[48px] items-center gap-2 bg-[#002855] px-6 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A]"
             >
               <span>Sign In &amp; Start Onboarding</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
             <Link
               href="/requirements"
-              className="inline-flex min-h-[48px] items-center border px-5 font-ui text-xs font-bold uppercase tracking-wider hover:opacity-80"
+              className="inline-flex min-h-[48px] items-center border px-5 font-ui text-xs font-bold uppercase tracking-wider transition-colors hover:bg-[var(--bg-canvas)]"
               style={{
                 borderColor: "var(--border-rule)",
                 color: "var(--text-primary)",
@@ -230,7 +222,7 @@ export default async function ElecteeInvitePage({
           </div>
         </div>
 
-        <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+        <p className="max-w-[75ch] text-xs leading-relaxed" style={{ color: "var(--text-muted)" }}>
           IEEE-Eta Kappa Nu (IEEE-HKN) Beta Epsilon Chapter is a Voluntary Student
           Organization (VSO) at the University of Michigan. Questions? Contact{" "}
           <a

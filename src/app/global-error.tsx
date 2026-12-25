@@ -15,8 +15,8 @@ export default function GlobalError({
         style={{
           margin: 0,
           fontFamily: "system-ui, -apple-system, sans-serif",
-          backgroundColor: "#FAF9F6",
-          color: "#0F172A",
+          backgroundColor: "#FFFFFF",
+          color: "#0B1220",
         }}
       >
         <main
@@ -35,7 +35,7 @@ export default function GlobalError({
               fontWeight: 700,
               letterSpacing: "0.1em",
               textTransform: "uppercase",
-              color: "#A6192E",
+              color: "#BA0C2F",
               margin: "0 0 0.75rem 0",
             }}
           >
@@ -61,7 +61,7 @@ export default function GlobalError({
                 backgroundColor: "#002855",
                 color: "#FFFFFF",
                 border: "none",
-                borderBottom: "3px solid #FFC72C",
+                minHeight: "44px",
                 padding: "0.75rem 1.25rem",
                 fontWeight: 700,
                 fontSize: "0.75rem",
@@ -77,8 +77,9 @@ export default function GlobalError({
               style={{
                 display: "inline-flex",
                 alignItems: "center",
+                minHeight: "44px",
                 border: "1px solid #CBD5E1",
-                color: "#0F172A",
+                color: "#0B1220",
                 padding: "0.75rem 1.25rem",
                 fontWeight: 700,
                 fontSize: "0.75rem",

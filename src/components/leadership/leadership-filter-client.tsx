@@ -48,14 +48,14 @@ export function LeadershipFilterClient({
           <div
             role="tablist"
             aria-label="Filter leadership roster by group"
-            className="mx-auto flex w-full flex-wrap gap-2 px-4 sm:gap-6 sm:px-6 lg:px-10 xl:px-14"
+            className="mx-auto flex w-full flex-nowrap gap-5 overflow-x-auto px-4 sm:gap-6 sm:px-6 lg:px-10 xl:px-14"
           >
             <button
               type="button"
               role="tab"
               aria-selected={filter === "all"}
               onClick={() => setFilter("all")}
-              className="-mb-px inline-flex min-h-[48px] items-center gap-2 border-b-2 px-2 font-ui text-sm font-semibold transition-colors hover:opacity-80 sm:px-0"
+              className="-mb-px inline-flex min-h-[48px] min-w-[44px] shrink-0 items-center justify-center gap-2 whitespace-nowrap border-b-2 px-1.5 font-ui text-sm font-semibold transition-colors hover:opacity-80"
               style={{
                 borderColor:
                   filter === "all" ? "var(--brand-gold)" : "transparent",
@@ -67,7 +67,7 @@ export function LeadershipFilterClient({
             >
               <span>All</span>
               <span
-                className="font-tech text-[11px]"
+                className="font-tech text-xs tabular-nums"
                 style={{ color: "var(--text-muted)" }}
               >
                 {totalCount}
@@ -83,7 +83,7 @@ export function LeadershipFilterClient({
                   role="tab"
                   aria-selected={active}
                   onClick={() => setFilter(section.key)}
-                  className="-mb-px inline-flex min-h-[48px] items-center gap-2 border-b-2 px-2 font-ui text-sm font-semibold transition-colors hover:opacity-80 sm:px-0"
+                  className="-mb-px inline-flex min-h-[48px] min-w-[44px] shrink-0 items-center justify-center gap-2 whitespace-nowrap border-b-2 px-1.5 font-ui text-sm font-semibold transition-colors hover:opacity-80"
                   style={{
                     borderColor: active ? "var(--brand-gold)" : "transparent",
                     color: active
@@ -93,7 +93,7 @@ export function LeadershipFilterClient({
                 >
                   <span>{section.label}</span>
                   <span
-                    className="font-tech text-[11px]"
+                    className="font-tech text-xs tabular-nums"
                     style={{ color: "var(--text-muted)" }}
                   >
                     {section.count}

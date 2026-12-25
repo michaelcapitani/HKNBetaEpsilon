@@ -7,6 +7,7 @@ import {
   CalendarPlus,
   Check,
   CheckCircle2,
+  ChevronDown,
   Copy,
   Download,
   MapPin,
@@ -64,7 +65,9 @@ export function EventsCatalogClient({
     message: string;
     gcalUrl?: string;
   } | null>(null);
-  const [copiedFeed, setCopiedFeed] = React.useState(false);
+  const [copiedFeedKey, setCopiedFeedKey] = React.useState<"rsvps" | "all" | null>(
+    null
+  );
   const [isPending, startTransition] = React.useTransition();
 
   const [origin, setOrigin] = React.useState("");
@@ -163,12 +166,12 @@ export function EventsCatalogClient({
     });
   }
 
-  async function handleCopyFeed(url: string | null) {
+  async function handleCopyFeed(url: string | null, key: "rsvps" | "all") {
     if (!url) return;
     try {
       await navigator.clipboard.writeText(url);
-      setCopiedFeed(true);
-      setTimeout(() => setCopiedFeed(false), 2500);
+      setCopiedFeedKey(key);
+      setTimeout(() => setCopiedFeedKey((curr) => (curr === key ? null : curr)), 2500);
     } catch {
       setBanner({
         ok: false,
@@ -223,7 +226,8 @@ export function EventsCatalogClient({
                 }}
               >
                 <span
-                  className="inline-block h-2.5 w-2.5 rounded-full"
+                  aria-hidden="true"
+                  className="inline-block h-2.5 w-2.5 rounded-none"
                   style={{
                     backgroundColor: autoSync
                       ? "var(--status-approved)"
@@ -237,7 +241,7 @@ export function EventsCatalogClient({
                 href={gcalSubscribeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] items-center gap-2 bg-[#002855] px-4 font-ui text-xs font-semibold text-white transition-colors hover:bg-[#001B3A]"
+                className="inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap bg-[#002855] px-4 font-ui text-xs font-semibold text-white transition-colors hover:bg-[#001B3A] dark:bg-[#FFC72C] dark:text-[#002855] dark:hover:opacity-90"
               >
                 <CalendarPlus className="h-4 w-4" aria-hidden="true" />
                 <span>Link Google Calendar</span>
@@ -246,7 +250,7 @@ export function EventsCatalogClient({
               <button
                 type="button"
                 onClick={() => setShowAdvancedFeed((prev) => !prev)}
-                className="inline-flex min-h-[44px] items-center px-2 font-tech text-[11px] font-semibold uppercase underline"
+                className="inline-flex min-h-[44px] items-center px-2 font-tech text-xs font-semibold uppercase underline"
                 style={{ color: "var(--text-muted)" }}
               >
                 {showAdvancedFeed ? "Hide iCal URLs" : "Apple / Outlook iCal"}
@@ -260,12 +264,12 @@ export function EventsCatalogClient({
               style={{ borderColor: "var(--border-rule)" }}
             >
               <div className="space-y-1.5">
-                <div className="font-tech text-[11px] font-bold uppercase tracking-wider">
+                <div className="font-tech text-xs font-bold uppercase tracking-wider">
                   My RSVPs Only (.ics)
                 </div>
                 <div className="flex items-center gap-2">
                   <code
-                    className="min-w-0 flex-1 truncate border px-2.5 py-2 font-tech text-[11px]"
+                    className="min-w-0 flex-1 truncate border px-2.5 py-2.5 font-tech text-xs"
                     style={{
                       backgroundColor: "var(--bg-canvas)",
                       borderColor: "var(--border-rule)",
@@ -275,27 +279,27 @@ export function EventsCatalogClient({
                   </code>
                   <button
                     type="button"
-                    onClick={() => handleCopyFeed(rsvpsFeedUrl)}
-                    className="inline-flex min-h-[44px] items-center gap-1.5 border px-3 font-ui text-xs font-semibold"
+                    onClick={() => handleCopyFeed(rsvpsFeedUrl, "rsvps")}
+                    className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 border px-3 font-ui text-xs font-semibold transition-colors hover:bg-[var(--bg-canvas)]"
                     style={{ borderColor: "var(--border-rule)" }}
                   >
-                    {copiedFeed ? (
+                    {copiedFeedKey === "rsvps" ? (
                       <Check className="h-3.5 w-3.5" aria-hidden="true" />
                     ) : (
                       <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                     )}
-                    <span>Copy</span>
+                    <span>{copiedFeedKey === "rsvps" ? "Copied" : "Copy"}</span>
                   </button>
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <div className="font-tech text-[11px] font-bold uppercase tracking-wider">
+                <div className="font-tech text-xs font-bold uppercase tracking-wider">
                   All Chapter Events (.ics)
                 </div>
                 <div className="flex items-center gap-2">
                   <code
-                    className="min-w-0 flex-1 truncate border px-2.5 py-2 font-tech text-[11px]"
+                    className="min-w-0 flex-1 truncate border px-2.5 py-2.5 font-tech text-xs"
                     style={{
                       backgroundColor: "var(--bg-canvas)",
                       borderColor: "var(--border-rule)",
@@ -305,12 +309,16 @@ export function EventsCatalogClient({
                   </code>
                   <button
                     type="button"
-                    onClick={() => handleCopyFeed(allEventsFeedUrl)}
-                    className="inline-flex min-h-[44px] items-center gap-1.5 border px-3 font-ui text-xs font-semibold"
+                    onClick={() => handleCopyFeed(allEventsFeedUrl, "all")}
+                    className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 border px-3 font-ui text-xs font-semibold transition-colors hover:bg-[var(--bg-canvas)]"
                     style={{ borderColor: "var(--border-rule)" }}
                   >
-                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Copy</span>
+                    {copiedFeedKey === "all" ? (
+                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    <span>{copiedFeedKey === "all" ? "Copied" : "Copy"}</span>
                   </button>
                 </div>
               </div>
@@ -386,7 +394,7 @@ export function EventsCatalogClient({
           <button
             type="button"
             onClick={() => setBanner(null)}
-            className="font-tech text-xs font-bold uppercase underline"
+            className="inline-flex min-h-[44px] items-center px-2 font-tech text-xs font-bold uppercase underline"
             style={{ color: "var(--text-muted)" }}
           >
             Dismiss
@@ -399,7 +407,7 @@ export function EventsCatalogClient({
         <div
           role="tablist"
           aria-label="Filter events by time"
-          className="flex flex-wrap gap-6 border-b sm:border-b-0"
+          className="flex flex-wrap gap-5 border-b sm:gap-6 sm:border-b-0"
           style={{ borderColor: "var(--border-rule)" }}
         >
           {(
@@ -417,7 +425,7 @@ export function EventsCatalogClient({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setTab(item.key)}
-                className="-mb-px inline-flex min-h-[48px] items-center border-b-2 font-ui text-sm font-semibold transition-colors"
+                className="-mb-px inline-flex min-h-[48px] items-center whitespace-nowrap border-b-2 font-ui text-sm font-semibold transition-colors"
                 style={{
                   borderColor: active ? "var(--brand-gold)" : "transparent",
                   color: active ? "var(--text-primary)" : "var(--text-muted)",
@@ -430,12 +438,12 @@ export function EventsCatalogClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-3 sm:pb-2.5">
-          <div className="w-full sm:w-auto">
+          <div className="relative w-full sm:w-auto">
             <select
               aria-label="Filter by event category"
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value)}
-              className="min-h-[44px] w-full sm:w-auto border px-3 py-2.5 font-ui text-sm font-medium leading-tight"
+              className="min-h-[44px] w-full cursor-pointer appearance-none border py-2.5 pl-3 pr-10 font-ui text-sm font-medium leading-tight sm:w-auto"
               style={{
                 backgroundColor: "var(--bg-canvas)",
                 borderColor: "var(--border-rule)",
@@ -449,12 +457,17 @@ export function EventsCatalogClient({
                 </option>
               ))}
             </select>
+            <ChevronDown
+              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+              style={{ color: "var(--text-muted)" }}
+              aria-hidden="true"
+            />
           </div>
 
           {canCreate && (
             <Link
               href="/admin/events"
-              className="inline-flex min-h-[44px] items-center bg-[#002855] px-4 font-ui text-sm font-semibold text-white transition-colors hover:bg-[#001B3A]"
+              className="inline-flex min-h-[44px] items-center whitespace-nowrap bg-[#002855] px-4 font-ui text-sm font-semibold text-white transition-colors hover:bg-[#001B3A] dark:bg-[#FFC72C] dark:text-[#002855] dark:hover:opacity-90"
             >
               + Create Event
             </Link>
@@ -484,7 +497,7 @@ export function EventsCatalogClient({
                   <span style={{ color: "var(--text-muted)" }}>
                     {VISIBILITY_LABELS[evt.visibility]}
                   </span>
-                  <span style={{ color: "var(--text-muted)" }}>
+                  <span className="tabular-nums" style={{ color: "var(--text-muted)" }}>
                     · {Number(evt.default_credit_value).toFixed(1)} Credit(s)
                   </span>
                   {!evt.is_published && (
@@ -520,13 +533,13 @@ export function EventsCatalogClient({
 
               <Link
                 href={`/events/${evt.id}`}
-                className="inline-flex min-h-[44px] shrink-0 items-center border px-4 font-ui text-xs font-bold uppercase tracking-wider hover:opacity-80"
+                className="inline-flex min-h-[44px] shrink-0 self-start items-center whitespace-nowrap border px-4 font-ui text-xs font-bold uppercase tracking-wider transition-colors hover:bg-[var(--bg-surface)]"
                 style={{
                   borderColor: "var(--border-rule)",
                   color: "var(--brand-ieee-blue)",
                 }}
               >
-                Details & Check-In →
+                Details &amp; Check-In →
               </Link>
             </div>
 
@@ -539,8 +552,10 @@ export function EventsCatalogClient({
               }}
             >
               {evt.shifts.map((shift) => {
-                const isRegistered = shift.my_rsvp_status === "registered";
-                const isWaitlisted = shift.my_rsvp_status === "waitlisted";
+                const effectiveStatus =
+                  optimisticStatus[shift.id] ?? shift.my_rsvp_status;
+                const isRegistered = effectiveStatus === "registered";
+                const isWaitlisted = effectiveStatus === "waitlisted";
                 const isEnded = new Date(shift.end_time).getTime() < nowMs;
                 const isFull =
                   shift.capacity !== null &&
@@ -580,7 +595,7 @@ export function EventsCatalogClient({
                       </div>
 
                       <div
-                        className="font-tech text-xs"
+                        className="font-tech text-xs tabular-nums"
                         style={{ color: "var(--text-secondary)" }}
                       >
                         {formatShiftTimeRange(shift.start_time, shift.end_time)}
@@ -600,7 +615,7 @@ export function EventsCatalogClient({
                         </div>
                       ) : (
                         <div
-                          className="font-tech text-xs"
+                          className="font-tech text-xs tabular-nums"
                           style={{ color: "var(--text-muted)" }}
                         >
                           {shift.registered_count} registered · Open capacity
@@ -638,15 +653,13 @@ export function EventsCatalogClient({
                       {isEnded ? (
                         <StatusLabel tone="neutral" label="Shift Ended" />
                       ) : isSignedIn ? (
-                        (optimisticStatus[shift.id] ?? shift.my_rsvp_status) ===
-                          "registered" ||
-                        (optimisticStatus[shift.id] ?? shift.my_rsvp_status) ===
-                          "waitlisted" ? (
+                        effectiveStatus === "registered" ||
+                        effectiveStatus === "waitlisted" ? (
                           <button
                             type="button"
                             disabled={pendingShiftId === shift.id}
                             onClick={() => handleCancel(shift.id, evt.id)}
-                            className="inline-flex min-h-[44px] items-center border px-4 font-ui text-xs font-semibold disabled:opacity-50"
+                            className="inline-flex min-h-[44px] items-center whitespace-nowrap border px-4 font-ui text-xs font-semibold disabled:opacity-50"
                             style={{
                               borderColor: "var(--brand-scarlet)",
                               color: "var(--brand-scarlet)",
@@ -662,7 +675,7 @@ export function EventsCatalogClient({
                             type="button"
                             disabled={pendingShiftId === shift.id}
                             onClick={() => handleRsvp(shift.id, evt.id, isFull)}
-                            className="inline-flex min-h-[44px] items-center bg-[#002855] px-4 font-ui text-xs font-semibold text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
+                            className="inline-flex min-h-[44px] items-center whitespace-nowrap bg-[#002855] px-4 font-ui text-xs font-semibold text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50 dark:bg-[#FFC72C] dark:text-[#002855] dark:hover:opacity-90"
                           >
                             {pendingShiftId === shift.id
                               ? "Saving..."
@@ -674,7 +687,7 @@ export function EventsCatalogClient({
                       ) : (
                         <Link
                           href="/login?next=/events"
-                          className="inline-flex min-h-[44px] items-center bg-[#002855] px-4 font-ui text-xs font-semibold text-white transition-colors hover:bg-[#001B3A]"
+                          className="inline-flex min-h-[44px] items-center whitespace-nowrap bg-[#002855] px-4 font-ui text-xs font-semibold text-white transition-colors hover:bg-[#001B3A] dark:bg-[#FFC72C] dark:text-[#002855] dark:hover:opacity-90"
                         >
                           Sign In to RSVP
                         </Link>

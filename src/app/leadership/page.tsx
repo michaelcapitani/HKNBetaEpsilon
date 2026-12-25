@@ -40,6 +40,13 @@ export const metadata: Metadata = {
   },
 };
 
+function ensureIeeeHknAdvisingPrefix(text: string): string {
+  return text.replace(
+    /(?:IEEE-)?\bHKN Advising & Peer Tutoring\b/g,
+    "IEEE-HKN Advising & Peer Tutoring"
+  );
+}
+
 function getInitials(name: string): string {
   return name
     .replace(/&/g, " ")
@@ -112,23 +119,21 @@ function LeadershipCard({
           )}
 
           <div className="min-w-0">
-            <div
-              className="font-tech text-xs font-semibold uppercase tracking-wider truncate"
-              style={{ color: "var(--brand-ieee-blue)" }}
-            >
-              {hasSeparateName
-                ? entry.role_title
-                : entry.role_group === "faculty_advisors"
-                  ? "Chapter Advisory"
-                  : "Chapter Position"}
-            </div>
+            {hasSeparateName && (
+              <div
+                className="font-tech text-xs font-semibold uppercase tracking-wider truncate"
+                style={{ color: "var(--brand-ieee-blue)" }}
+              >
+                {entry.role_title}
+              </div>
+            )}
             <h3 className="font-editorial text-lg leading-snug truncate">
               {hasSeparateName ? entry.full_name : entry.role_title}
             </h3>
             {hasSeparateName &&
               (entry.profile_major || entry.profile_grad_term) && (
                 <div
-                  className="font-tech text-[11px] truncate mt-0.5"
+                  className="font-tech text-xs truncate mt-0.5 tabular-nums"
                   style={{ color: "var(--text-muted)" }}
                 >
                   {[entry.profile_major, entry.profile_grad_term]
@@ -144,7 +149,7 @@ function LeadershipCard({
             className="text-sm leading-relaxed"
             style={{ color: "var(--text-secondary)" }}
           >
-            {entry.role_description}
+            {ensureIeeeHknAdvisingPrefix(entry.role_description)}
           </p>
         )}
       </div>
@@ -181,7 +186,7 @@ function SubgroupBlock({ subgroup }: { subgroup: LeadershipSubgroup }) {
           </h3>
           {subgroup.members.length > 1 && (
             <span
-              className="font-tech text-[11px] font-semibold uppercase tracking-wider"
+              className="font-tech text-xs font-semibold uppercase tracking-wider tabular-nums"
               style={{ color: "var(--text-muted)" }}
             >
               {subgroup.members.length} members
@@ -447,25 +452,29 @@ export default async function LeadershipPage({
         }}
       >
         <div className="mx-auto w-full px-4 py-8 sm:px-6 sm:py-10 lg:px-10 xl:px-14 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div
-              className="font-tech text-xs font-semibold uppercase tracking-wider"
-              style={{ color: "var(--brand-ieee-blue)" }}
-            >
-              Chapter Leadership · {selectedSemester.name}
+          <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+            <div className="space-y-3">
+              <div
+                className="font-tech text-xs font-semibold uppercase tracking-wider"
+                style={{ color: "var(--brand-ieee-blue)" }}
+              >
+                Chapter Leadership · {selectedSemester.name}
+              </div>
+              <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
+                Officers, Advisors &amp; Bylaws
+              </h1>
+              <p
+                className="max-w-2xl text-sm sm:text-base leading-relaxed"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                Student officers and faculty advisors guiding IEEE-Eta Kappa Nu
+                Beta Epsilon.
+              </p>
             </div>
-            <SharedEmailBadge email="hkn-officers@umich.edu" />
+            <div className="shrink-0">
+              <SharedEmailBadge email="hkn-officers@umich.edu" />
+            </div>
           </div>
-          <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
-            Officers, Advisors &amp; Bylaws
-          </h1>
-          <p
-            className="max-w-2xl text-sm sm:text-base leading-relaxed"
-            style={{ color: "var(--text-secondary)" }}
-          >
-            Student officers and faculty advisors guiding IEEE-Eta Kappa Nu
-            Beta Epsilon.
-          </p>
 
           {semestersWithOfficers.length > 1 && (
             <div className="flex flex-wrap items-center gap-2 pt-1">

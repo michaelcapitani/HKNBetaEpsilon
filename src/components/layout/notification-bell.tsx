@@ -188,7 +188,7 @@ export function NotificationBell() {
         {unreadCount > 0 && (
           <span
             aria-hidden="true"
-            className="absolute -right-1 -top-1 inline-flex min-h-[20px] min-w-[20px] items-center justify-center rounded-full px-1 font-tech text-xs font-bold leading-none text-white"
+            className="absolute -right-1 -top-1 inline-flex min-h-[20px] min-w-[20px] items-center justify-center rounded-[2px] px-1 font-tech text-xs font-bold leading-none text-white"
             style={{ backgroundColor: "var(--brand-scarlet)" }}
           >
             {badgeLabel}
@@ -223,7 +223,7 @@ export function NotificationBell() {
                 type="button"
                 onClick={() => void handleMarkAllRead()}
                 disabled={markingAll}
-                className="inline-flex min-h-[32px] items-center gap-1 font-tech text-xs font-semibold hover:underline disabled:opacity-50"
+                className="inline-flex min-h-[44px] items-center gap-1 font-tech text-xs font-semibold hover:underline disabled:opacity-50"
                 style={{ color: "var(--brand-ieee-blue)" }}
               >
                 <CheckCheck className="h-3.5 w-3.5" aria-hidden={true} />
@@ -232,7 +232,7 @@ export function NotificationBell() {
             )}
           </div>
 
-          <div className="max-h-80 overflow-y-auto divide-y" style={{ borderColor: "var(--border-rule)" }}>
+          <div className="max-h-80 overflow-y-auto overscroll-contain divide-y" style={{ borderColor: "var(--border-rule)" }}>
             {loading && notifications.length === 0 ? (
               <div
                 className="px-4 py-6 text-center text-xs"
@@ -324,7 +324,7 @@ export function NotificationBell() {
             <Link
               href="/profile#notifications"
               onClick={() => setOpen(false)}
-              className="flex min-h-[36px] items-center justify-center gap-1.5 font-ui text-xs font-semibold hover:underline"
+              className="flex min-h-[44px] items-center justify-center gap-1.5 font-ui text-xs font-semibold hover:underline"
               style={{ color: "var(--brand-ieee-blue)" }}
             >
               <Settings className="h-3.5 w-3.5" aria-hidden={true} />

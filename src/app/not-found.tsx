@@ -7,7 +7,7 @@ export default function NotFound() {
         className="border p-8 space-y-5"
         style={{
           borderColor: "var(--border-rule)",
-          borderTop: "3px solid #002855",
+          borderTop: "3px solid var(--brand-ieee-blue)",
           backgroundColor: "var(--bg-surface)",
         }}
       >
@@ -30,8 +30,7 @@ export default function NotFound() {
         <div className="flex flex-wrap gap-3 pt-2">
           <Link
             href="/"
-            className="inline-flex min-h-[44px] items-center bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white hover:opacity-90"
-            style={{ borderBottom: "3px solid #FFC72C" }}
+            className="inline-flex min-h-[44px] items-center bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A]"
           >
             Home Page
           </Link>

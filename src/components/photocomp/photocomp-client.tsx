@@ -6,6 +6,7 @@ import {
   Award,
   Camera,
   CheckCircle2,
+  ChevronDown,
   Download,
   Trash2,
   UploadCloud,
@@ -318,7 +319,7 @@ export function PhotocompClient({
           <button
             type="button"
             onClick={() => setBanner(null)}
-            className="font-tech text-xs font-bold uppercase underline"
+            className="inline-flex min-h-[44px] items-center px-2 font-tech text-xs font-bold uppercase underline"
             style={{ color: "var(--text-muted)" }}
           >
             Dismiss
@@ -366,22 +367,30 @@ export function PhotocompClient({
               >
                 Category
               </label>
-              <select
-                id="pc-category"
-                value={uploadCategory}
-                onChange={(e) => setUploadCategory(e.target.value)}
-                className="min-h-[44px] w-full border px-3 text-sm"
-                style={{
-                  backgroundColor: "var(--bg-canvas)",
-                  borderColor: "var(--border-rule)",
-                }}
-              >
-                {PHOTOCOMP_CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  id="pc-category"
+                  value={uploadCategory}
+                  onChange={(e) => setUploadCategory(e.target.value)}
+                  className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-rule)",
+                    color: "var(--text-primary)",
+                  }}
+                >
+                  {PHOTOCOMP_CATEGORIES.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                  style={{ color: "var(--text-muted)" }}
+                  aria-hidden="true"
+                />
+              </div>
             </div>
 
             <div className="space-y-1">
@@ -402,6 +411,7 @@ export function PhotocompClient({
                 style={{
                   backgroundColor: "var(--bg-canvas)",
                   borderColor: "var(--border-rule)",
+                  color: "var(--text-primary)",
                 }}
               />
             </div>
@@ -469,7 +479,7 @@ export function PhotocompClient({
           {queue.length > 0 && (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <span className="font-tech text-xs font-bold uppercase">
+                <span className="font-tech text-xs font-bold uppercase tabular-nums">
                   Ready to Upload ({queue.length} photo
                   {queue.length === 1 ? "" : "s"})
                 </span>
@@ -481,7 +491,7 @@ export function PhotocompClient({
                       for (const q of queue) URL.revokeObjectURL(q.previewUrl);
                       setQueue([]);
                     }}
-                    className="font-tech text-xs uppercase underline"
+                    className="inline-flex min-h-[44px] items-center px-2 font-tech text-xs uppercase underline"
                     style={{ color: "var(--text-muted)" }}
                   >
                     Clear Queue
@@ -490,8 +500,7 @@ export function PhotocompClient({
                     type="button"
                     disabled={uploading}
                     onClick={handleUploadAll}
-                    className="inline-flex min-h-[44px] items-center gap-2 bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
-                    style={{ borderBottom: "3px solid #FFC72C" }}
+                    className="inline-flex min-h-[44px] items-center gap-2 bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white tabular-nums transition-colors hover:bg-[#001B3A] disabled:opacity-50"
                   >
                     <Camera className="h-4 w-4" aria-hidden="true" />
                     <span>
@@ -513,7 +522,10 @@ export function PhotocompClient({
                       backgroundColor: "var(--bg-canvas)",
                     }}
                   >
-                    <div className="relative aspect-[4/3] overflow-hidden bg-slate-900/10">
+                    <div
+                      className="relative aspect-[4/3] overflow-hidden"
+                      style={{ backgroundColor: "var(--bg-surface)" }}
+                    >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={entry.previewUrl}
@@ -527,7 +539,7 @@ export function PhotocompClient({
                         type="button"
                         onClick={() => removeQueued(entry.id)}
                         aria-label={`Remove ${entry.file.name}`}
-                        className="absolute right-1.5 top-1.5 flex h-11 w-11 items-center justify-center bg-black/70 text-white hover:bg-black"
+                        className="absolute right-1.5 top-1.5 flex h-11 w-11 items-center justify-center bg-[#001B3A]/85 text-white hover:bg-[#001B3A]"
                       >
                         <X className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
@@ -545,10 +557,11 @@ export function PhotocompClient({
                         )
                       }
                       placeholder="Photo caption (optional)"
-                      className="w-full border px-2 py-1 text-xs"
+                      className="min-h-[44px] w-full border px-2.5 text-xs"
                       style={{
                         borderColor: "var(--border-rule)",
                         backgroundColor: "var(--bg-surface)",
+                        color: "var(--text-primary)",
                       }}
                     />
                   </div>
@@ -584,12 +597,12 @@ export function PhotocompClient({
           })}
         </div>
 
-        <label className="inline-flex items-center gap-2 font-tech text-xs font-bold uppercase cursor-pointer">
+        <label className="inline-flex min-h-[44px] items-center gap-2 px-1 font-tech text-xs font-bold uppercase cursor-pointer">
           <input
             type="checkbox"
             checked={onlyMine}
             onChange={(e) => setOnlyMine(e.target.checked)}
-            className="h-4 w-4"
+            className="h-4 w-4 accent-[#002855] dark:accent-[#FFC72C]"
           />
           <span>My Photos Only</span>
         </label>
@@ -614,21 +627,20 @@ export function PhotocompClient({
           {visibleSubmissions.map((sub) => (
             <article
               key={sub.id}
-              className="group border overflow-hidden flex flex-col"
+              className="group border overflow-hidden flex flex-col min-w-0"
               style={{
                 borderColor: sub.is_winner
                   ? "var(--brand-gold)"
                   : "var(--border-rule)",
                 backgroundColor: "var(--bg-canvas)",
-                borderTop: sub.is_winner
-                  ? "3px solid #FFC72C"
-                  : "3px solid #002855",
+                borderTop: sub.is_winner ? "3px solid #FFC72C" : undefined,
               }}
             >
               <button
                 type="button"
                 onClick={() => setLightbox(sub)}
-                className="relative aspect-[4/3] w-full overflow-hidden bg-slate-900/10 text-left"
+                className="relative aspect-[4/3] w-full overflow-hidden text-left"
+                style={{ backgroundColor: "var(--bg-surface)" }}
               >
                 {sub.signed_url ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -641,12 +653,15 @@ export function PhotocompClient({
                     className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
                   />
                 ) : (
-                  <div className="flex h-full items-center justify-center text-xs">
+                  <div
+                    className="flex h-full items-center justify-center text-xs"
+                    style={{ color: "var(--text-muted)" }}
+                  >
                     Preview unavailable
                   </div>
                 )}
                 {sub.is_winner && (
-                  <span className="absolute left-2 top-2 inline-flex items-center gap-1 bg-[#FFC72C] px-2.5 py-1 font-tech text-[11px] font-bold uppercase text-[#002855]">
+                  <span className="absolute left-2 top-2 inline-flex items-center gap-1 bg-[#FFC72C] px-2.5 py-1 font-tech text-xs font-bold uppercase text-[#002855]">
                     <Award className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{sub.winner_label || "Winner"}</span>
                   </span>
@@ -654,23 +669,28 @@ export function PhotocompClient({
               </button>
 
               <div className="flex flex-1 flex-col justify-between gap-2 p-3.5">
-                <div className="space-y-1">
+                <div className="space-y-1 min-w-0">
                   <div className="flex items-center justify-between gap-2">
                     <span
-                      className="font-tech text-[11px] font-bold uppercase"
+                      className="font-tech text-xs font-bold uppercase truncate"
                       style={{ color: "var(--brand-ieee-blue)" }}
                     >
                       {sub.category}
                     </span>
                     <span
-                      className="font-tech text-[11px]"
+                      className="font-tech text-xs truncate"
                       style={{ color: "var(--text-muted)" }}
                     >
                       {sub.submitter_name}
                     </span>
                   </div>
                   {sub.caption && (
-                    <p className="text-xs leading-snug">{sub.caption}</p>
+                    <p
+                      className="text-xs leading-snug"
+                      style={{ color: "var(--text-secondary)" }}
+                    >
+                      {sub.caption}
+                    </p>
                   )}
                 </div>
 
@@ -680,10 +700,10 @@ export function PhotocompClient({
                       type="button"
                       disabled={isPending}
                       onClick={() => handleDelete(sub)}
-                      className="inline-flex items-center gap-1 font-tech text-[11px] uppercase hover:underline"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 px-2 font-tech text-xs font-semibold uppercase hover:underline disabled:opacity-50"
                       style={{ color: "var(--brand-scarlet)" }}
                     >
-                      <Trash2 className="h-3 w-3" aria-hidden="true" />
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Delete</span>
                     </button>
                   </div>
@@ -742,7 +762,7 @@ export function PhotocompClient({
               </div>
             </div>
             {lightbox.signed_url && (
-              <div className="flex max-h-[75dvh] items-center justify-center bg-black p-2">
+              <div className="flex max-h-[75dvh] items-center justify-center bg-[#030C1A] p-2">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={lightbox.signed_url}

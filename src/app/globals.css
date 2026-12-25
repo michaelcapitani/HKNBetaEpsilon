@@ -8,6 +8,7 @@
  */
 
 :root {
+  color-scheme: light;
   --bg-canvas: #ffffff;
   --bg-surface: #f5f7fa;
   --border-rule: #cbd5e1;
@@ -41,6 +42,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --bg-canvas: #071629;
   --bg-surface: #0d223d;
   --border-rule: #1e3554;
@@ -99,6 +101,26 @@
     outline-offset: 2px;
   }
 
+  ::selection {
+    background-color: #002855;
+    color: #ffc72c;
+  }
+
+  .dark ::selection {
+    background-color: #ffc72c;
+    color: #002855;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
   /* WCAG 1.4.11: ensure form controls have >= 3:1 boundary contrast in Light & Dark modes */
   input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
   select,
@@ -150,14 +172,18 @@
   contain-intrinsic-size: auto 420px;
 }
 
-.select-clean {
+.select-clean,
+select.appearance-none {
   appearance: none;
   -webkit-appearance: none;
   -moz-appearance: none;
   background-image: none;
 }
 
-.select-clean::-ms-expand {
+.select-clean::-ms-expand,
+select.appearance-none::-ms-expand,
+.select-clean::picker-icon,
+select.appearance-none::picker-icon {
   display: none;
 }
 

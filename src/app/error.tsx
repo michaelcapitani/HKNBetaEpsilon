@@ -20,7 +20,7 @@ export default function AppError({
         className="border p-8 space-y-5"
         style={{
           borderColor: "var(--border-rule)",
-          borderTop: "3px solid #A6192E",
+          borderTop: "3px solid var(--brand-scarlet)",
           backgroundColor: "var(--bg-surface)",
         }}
       >
@@ -49,8 +49,7 @@ export default function AppError({
           <button
             type="button"
             onClick={() => reset()}
-            className="inline-flex min-h-[44px] items-center bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white hover:opacity-90"
-            style={{ borderBottom: "3px solid #FFC72C" }}
+            className="inline-flex min-h-[44px] items-center bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A]"
           >
             Try Again
           </button>

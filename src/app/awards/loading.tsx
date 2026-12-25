@@ -16,11 +16,11 @@ export default function AwardsLoading() {
             backgroundColor: "var(--bg-surface)",
           }}
         />
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid gap-8 lg:grid-cols-2">
           {[0, 1].map((i) => (
             <div
               key={i}
-              className="h-44 animate-pulse border"
+              className="h-44 animate-pulse border-t-2"
               style={{
                 borderColor: "var(--border-rule)",
                 backgroundColor: "var(--bg-surface)",

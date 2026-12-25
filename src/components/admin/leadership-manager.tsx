@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, Plus, Trash2 } from "lucide-react";
 import {
   deleteLeadershipAction,
   reorderLeadershipAction,
@@ -211,38 +211,46 @@ export function LeadershipManager({
           <span className="font-tech text-xs font-bold uppercase">
             Quick Role Preset (Optional)
           </span>
-          <select
-            disabled={!canEdit}
-            value=""
-            onChange={(e) => {
-              const preset = STANDARD_LEADERSHIP_ROLE_PRESETS.find(
-                (p) => p.role_title === e.target.value
-              );
-              if (!preset) return;
-              setForm((prev) => ({
-                ...prev,
-                role_title: preset.role_title,
-                role_group: preset.role_group,
-                email: preset.email ?? "",
-                role_description:
-                  prev.role_description.trim() || preset.role_description,
-              }));
-            }}
-            className="min-h-[44px] w-full border px-3 text-sm"
-            style={{
-              borderColor: "var(--border-input)",
-              backgroundColor: "var(--bg-canvas)",
-            }}
-          >
-            <option value="">Auto-fill role, group &amp; default email...</option>
-            {STANDARD_LEADERSHIP_ROLE_PRESETS.map((preset) => (
-              <option key={preset.role_title} value={preset.role_title}>
-                {preset.role_title}
-                {preset.role_group === "committee_chairs" ? " (Committee)" : ""}
-                {preset.email ? ` — ${preset.email}` : ""}
-              </option>
-            ))}
-          </select>
+          <div className="relative">
+            <select
+              disabled={!canEdit}
+              value=""
+              onChange={(e) => {
+                const preset = STANDARD_LEADERSHIP_ROLE_PRESETS.find(
+                  (p) => p.role_title === e.target.value
+                );
+                if (!preset) return;
+                setForm((prev) => ({
+                  ...prev,
+                  role_title: preset.role_title,
+                  role_group: preset.role_group,
+                  email: preset.email ?? "",
+                  role_description:
+                    prev.role_description.trim() || preset.role_description,
+                }));
+              }}
+              className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+              style={{
+                borderColor: "var(--border-input)",
+                backgroundColor: "var(--bg-canvas)",
+                color: "var(--text-primary)",
+              }}
+            >
+              <option value="">Auto-fill role, group &amp; default email...</option>
+              {STANDARD_LEADERSHIP_ROLE_PRESETS.map((preset) => (
+                <option key={preset.role_title} value={preset.role_title}>
+                  {preset.role_title}
+                  {preset.role_group === "committee_chairs" ? " (Committee)" : ""}
+                  {preset.email ? ` — ${preset.email}` : ""}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+              style={{ color: "var(--text-muted)" }}
+              aria-hidden={true}
+            />
+          </div>
         </label>
 
         <div className="grid gap-3 sm:grid-cols-2">
@@ -267,25 +275,33 @@ export function LeadershipManager({
 
           <label className="block space-y-1">
             <span className="font-tech text-xs font-bold uppercase">Group</span>
-            <select
-              disabled={!canEdit}
-              value={form.role_group}
-              onChange={(e) =>
-                setForm({
-                  ...form,
-                  role_group: e.target.value as LeadershipGroup,
-                })
-              }
-              className="min-h-[44px] w-full border px-3 text-sm"
-              style={{
-                borderColor: "var(--border-input)",
-                backgroundColor: "var(--bg-canvas)",
-              }}
-            >
-              <option value="executive_board">Executive Board</option>
-              <option value="committee_chairs">Committee Chairs</option>
-              <option value="faculty_advisors">Faculty &amp; Chapter Advisors</option>
-            </select>
+            <div className="relative">
+              <select
+                disabled={!canEdit}
+                value={form.role_group}
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    role_group: e.target.value as LeadershipGroup,
+                  })
+                }
+                className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                style={{
+                  borderColor: "var(--border-input)",
+                  backgroundColor: "var(--bg-canvas)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                <option value="executive_board">Executive Board</option>
+                <option value="committee_chairs">Committee Chairs</option>
+                <option value="faculty_advisors">Faculty &amp; Chapter Advisors</option>
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                style={{ color: "var(--text-muted)" }}
+                aria-hidden={true}
+              />
+            </div>
           </label>
         </div>
 
@@ -329,24 +345,32 @@ export function LeadershipManager({
             <span className="font-tech text-xs font-bold uppercase">
               Linked Semester
             </span>
-            <select
-              disabled={!canEdit}
-              value={form.semester_id}
-              onChange={(e) => setForm({ ...form, semester_id: e.target.value })}
-              className="min-h-[44px] w-full border px-3 text-sm"
-              style={{
-                borderColor: "var(--border-input)",
-                backgroundColor: "var(--bg-canvas)",
-              }}
-            >
-              <option value="">Ongoing / All Semesters</option>
-              {semesters.map((sem) => (
-                <option key={sem.id} value={sem.id}>
-                  {sem.name}
-                  {sem.is_active ? " (Active)" : ""}
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                disabled={!canEdit}
+                value={form.semester_id}
+                onChange={(e) => setForm({ ...form, semester_id: e.target.value })}
+                className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                style={{
+                  borderColor: "var(--border-input)",
+                  backgroundColor: "var(--bg-canvas)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                <option value="">Ongoing / All Semesters</option>
+                {semesters.map((sem) => (
+                  <option key={sem.id} value={sem.id}>
+                    {sem.name}
+                    {sem.is_active ? " (Active)" : ""}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                style={{ color: "var(--text-muted)" }}
+                aria-hidden={true}
+              />
+            </div>
           </label>
         </div>
 
@@ -369,7 +393,7 @@ export function LeadershipManager({
           </p>
           {editingEntry && (
             <p
-              className="font-tech text-[11px] uppercase tracking-wider pt-0.5"
+              className="font-tech text-xs uppercase tracking-wider pt-0.5"
               style={{ color: "var(--text-muted)" }}
             >
               {editingEntry.profile_matched
@@ -386,8 +410,7 @@ export function LeadershipManager({
         <button
           type="submit"
           disabled={!canEdit || saving}
-          className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
-          style={{ borderBottom: "3px solid #FFC72C" }}
+          className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
         >
           <Plus className="h-4 w-4" aria-hidden={true} />
           {saving ? "Saving..." : form.id ? "Update Entry" : "Add Leadership Entry"}
@@ -398,7 +421,7 @@ export function LeadershipManager({
       <div className="lg:col-span-7 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div
-            className="font-tech text-xs font-bold uppercase tracking-widest"
+            className="font-tech text-xs font-bold uppercase tracking-widest tabular-nums"
             style={{ color: "var(--text-muted)" }}
           >
             Current Leadership Roster (
@@ -415,25 +438,33 @@ export function LeadershipManager({
           </div>
 
           {semesters.length > 0 && (
-            <select
-              aria-label="Filter officers by semester"
-              value={filterSemesterId}
-              onChange={(e) => setFilterSemesterId(e.target.value)}
-              className="min-h-[40px] border px-3 font-tech text-xs"
-              style={{
-                borderColor: "var(--border-input)",
-                backgroundColor: "var(--bg-canvas)",
-              }}
-            >
-              <option value="">All Semesters</option>
-              <option value="__ongoing__">Ongoing / Unassigned</option>
-              {semesters.map((sem) => (
-                <option key={sem.id} value={sem.id}>
-                  {sem.name}
-                  {sem.is_active ? " (Active)" : ""}
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                aria-label="Filter officers by semester"
+                value={filterSemesterId}
+                onChange={(e) => setFilterSemesterId(e.target.value)}
+                className="min-h-[44px] appearance-none border pl-3 pr-10 font-tech text-xs"
+                style={{
+                  borderColor: "var(--border-input)",
+                  backgroundColor: "var(--bg-canvas)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                <option value="">All Semesters</option>
+                <option value="__ongoing__">Ongoing / Unassigned</option>
+                {semesters.map((sem) => (
+                  <option key={sem.id} value={sem.id}>
+                    {sem.name}
+                    {sem.is_active ? " (Active)" : ""}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                style={{ color: "var(--text-muted)" }}
+                aria-hidden={true}
+              />
+            </div>
           )}
         </div>
 
@@ -451,11 +482,11 @@ export function LeadershipManager({
           return (
             <div key={group.key} className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-ui text-xs font-bold uppercase tracking-wider">
+                <h3 className="font-ui text-xs font-bold uppercase tracking-wider tabular-nums">
                   {group.title} ({items.length})
                 </h3>
                 <span
-                  className="font-tech text-[11px] uppercase tracking-wider"
+                  className="font-tech text-xs uppercase tracking-wider"
                   style={{ color: "var(--text-muted)" }}
                 >
                   {group.autoSorted
@@ -523,7 +554,7 @@ export function LeadershipManager({
                           </div>
                           {(entry.profile_major || entry.profile_grad_term) && (
                             <div
-                              className="font-tech text-[11px] truncate"
+                              className="font-tech text-xs truncate"
                               style={{ color: "var(--text-muted)" }}
                             >
                               {[entry.profile_major, entry.profile_grad_term]

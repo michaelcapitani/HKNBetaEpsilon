@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Download, ExternalLink, Mail, Search } from "lucide-react";
+import { ChevronDown, Download, ExternalLink, Mail, Search } from "lucide-react";
 import {
   SEEKING_LABELS,
   type PublicRecruiterResumeEntry,
@@ -78,71 +78,91 @@ export function RecruiterPortalClient({
 
         <div className="flex flex-wrap items-center gap-2">
           {majors.length > 0 && (
-            <select
-              aria-label="Filter by major"
-              value={majorFilter}
-              onChange={(e) => setMajorFilter(e.target.value)}
-              className="min-h-[44px] border px-3 text-xs"
-              style={{
-                backgroundColor: "var(--bg-canvas)",
-                borderColor: "var(--border-rule)",
-              }}
-            >
-              <option value="all">All Majors</option>
-              {majors.map((m) => (
-                <option key={m} value={m}>
-                  {m}
-                </option>
-              ))}
-            </select>
+            <div className="relative w-full sm:w-auto">
+              <select
+                aria-label="Filter by major"
+                value={majorFilter}
+                onChange={(e) => setMajorFilter(e.target.value)}
+                className="min-h-[44px] w-full appearance-none border px-3 pr-10 text-xs sm:w-auto"
+                style={{
+                  backgroundColor: "var(--bg-canvas)",
+                  borderColor: "var(--border-rule)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                <option value="all">All Majors</option>
+                {majors.map((m) => (
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                style={{ color: "var(--text-muted)" }}
+                aria-hidden="true"
+              />
+            </div>
           )}
 
-          <select
-            aria-label="Filter by seeking type"
-            value={seekingFilter}
-            onChange={(e) => setSeekingFilter(e.target.value)}
-            className="min-h-[44px] border px-3 text-xs"
-            style={{
-              backgroundColor: "var(--bg-canvas)",
-              borderColor: "var(--border-rule)",
-            }}
-          >
-            <option value="all">All Role Types</option>
-            {(Object.keys(SEEKING_LABELS) as SeekingType[]).map((key) => (
-              <option key={key} value={key}>
-                {SEEKING_LABELS[key]}
-              </option>
-            ))}
-          </select>
-
-          {gradTerms.length > 0 && (
+          <div className="relative w-full sm:w-auto">
             <select
-              aria-label="Filter by graduation term"
-              value={gradFilter}
-              onChange={(e) => setGradFilter(e.target.value)}
-              className="min-h-[44px] border px-3 text-xs"
+              aria-label="Filter by seeking type"
+              value={seekingFilter}
+              onChange={(e) => setSeekingFilter(e.target.value)}
+              className="min-h-[44px] w-full appearance-none border px-3 pr-10 text-xs sm:w-auto"
               style={{
                 backgroundColor: "var(--bg-canvas)",
                 borderColor: "var(--border-rule)",
+                color: "var(--text-primary)",
               }}
             >
-              <option value="all">All Grad Terms</option>
-              {gradTerms.map((g) => (
-                <option key={g} value={g}>
-                  {g}
+              <option value="all">All Role Types</option>
+              {(Object.keys(SEEKING_LABELS) as SeekingType[]).map((key) => (
+                <option key={key} value={key}>
+                  {SEEKING_LABELS[key]}
                 </option>
               ))}
             </select>
+            <ChevronDown
+              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+              style={{ color: "var(--text-muted)" }}
+              aria-hidden="true"
+            />
+          </div>
+
+          {gradTerms.length > 0 && (
+            <div className="relative w-full sm:w-auto">
+              <select
+                aria-label="Filter by graduation term"
+                value={gradFilter}
+                onChange={(e) => setGradFilter(e.target.value)}
+                className="min-h-[44px] w-full appearance-none border px-3 pr-10 text-xs tabular-nums sm:w-auto"
+                style={{
+                  backgroundColor: "var(--bg-canvas)",
+                  borderColor: "var(--border-rule)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                <option value="all">All Grad Terms</option>
+                {gradTerms.map((g) => (
+                  <option key={g} value={g}>
+                    {g}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                style={{ color: "var(--text-muted)" }}
+                aria-hidden="true"
+              />
+            </div>
           )}
 
           {filtered.length > 0 && (
             <a
               href={zipUrl}
-              className="inline-flex min-h-[44px] items-center gap-2 px-4 font-ui text-xs font-bold uppercase tracking-wider text-white"
-              style={{
-                backgroundColor: "#002855",
-                borderBottom: "3px solid #FFC72C",
-              }}
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white tabular-nums transition-colors hover:bg-[#001B3A] sm:w-auto"
             >
               <Download className="h-4 w-4" aria-hidden="true" />
               <span>Download ZIP ({filtered.length})</span>
@@ -167,7 +187,7 @@ export function RecruiterPortalClient({
                   {candidate.full_name}
                 </span>
                 <span
-                  className="border px-2 py-0.5 font-tech text-[11px] uppercase"
+                  className="border px-2 py-0.5 font-tech text-xs uppercase"
                   style={{
                     borderColor: "var(--brand-ieee-blue)",
                     color: "var(--brand-ieee-blue)",
@@ -177,7 +197,7 @@ export function RecruiterPortalClient({
                 </span>
                 {candidate.gpa_display && (
                   <span
-                    className="font-tech text-xs"
+                    className="font-tech text-xs tabular-nums"
                     style={{ color: "var(--text-muted)" }}
                   >
                     GPA {candidate.gpa_display}
@@ -186,7 +206,7 @@ export function RecruiterPortalClient({
               </div>
 
               <div
-                className="font-tech text-xs"
+                className="font-tech text-xs tabular-nums"
                 style={{ color: "var(--text-secondary)" }}
               >
                 {candidate.major ?? "EECS"}
@@ -198,7 +218,7 @@ export function RecruiterPortalClient({
                   {candidate.focus_areas.map((area) => (
                     <span
                       key={area}
-                      className="border px-2 py-0.5 font-tech text-[11px]"
+                      className="border px-2 py-0.5 font-tech text-xs"
                       style={{ borderColor: "var(--border-rule)" }}
                     >
                       {area}
@@ -235,11 +255,7 @@ export function RecruiterPortalClient({
                 href={`/api/resumes/download?profileId=${candidate.profile_id}&token=${encodeURIComponent(token)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] items-center gap-1.5 px-4 font-ui text-xs font-bold uppercase tracking-wider text-white"
-                style={{
-                  backgroundColor: "#002855",
-                  borderBottom: "3px solid #FFC72C",
-                }}
+                className="inline-flex min-h-[44px] items-center gap-1.5 bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A]"
               >
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>PDF</span>

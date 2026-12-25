@@ -70,7 +70,7 @@ export function ContentCmsEditor({ entries, canEdit }: ContentCmsEditorProps) {
     <div className="grid gap-6 lg:grid-cols-12">
       {/* Section Selector */}
       <aside className="lg:col-span-4 space-y-2">
-        <div className="font-tech text-xs font-bold uppercase tracking-widest" style={{ color: "var(--text-muted)" }}>
+        <div className="font-tech text-xs font-bold uppercase tracking-widest tabular-nums" style={{ color: "var(--text-muted)" }}>
           Editable Sections ({entries.length})
         </div>
         <div
@@ -124,8 +124,7 @@ export function ContentCmsEditor({ entries, canEdit }: ContentCmsEditorProps) {
           <button
             type="submit"
             disabled={!canEdit || saving}
-            className="inline-flex min-h-[44px] items-center gap-2 bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
-            style={{ borderBottom: "3px solid #FFC72C" }}
+            className="inline-flex min-h-[44px] items-center gap-2 bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
           >
             <Save className="h-4 w-4" aria-hidden={true} />
             {saving ? "Saving..." : "Save Changes"}

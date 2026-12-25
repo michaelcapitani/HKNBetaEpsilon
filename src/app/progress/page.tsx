@@ -95,7 +95,7 @@ function CategoryProgressRow({
           summary.category.unit !== "checklist" && !summary.isComplete ? (
             <Link
               href={getCategoryEventsHref(summary.category)}
-              className="font-ui text-xs font-bold uppercase tracking-wider hover:underline"
+              className="inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap font-ui text-xs font-bold uppercase tracking-wider hover:underline"
               style={{ color: "var(--brand-ieee-blue)" }}
             >
               Browse Events →
@@ -122,7 +122,7 @@ function CategoryProgressRow({
         summary.adhocEntries.length > 0 ||
         summary.manualChecked) && (
         <div
-          className="mb-4 ml-1 space-y-1.5 border-l-2 pl-4 text-xs"
+          className="mb-4 ml-1 space-y-1.5 border-l-2 pl-4 text-xs tabular-nums"
           style={{ borderColor: "var(--border-rule)" }}
         >
           {summary.manualChecked && (
@@ -249,7 +249,7 @@ async function ProgressDetailsStream({
           <div className="font-tech text-xs font-bold uppercase tracking-wider">
             Standing ({formatRequirementTrack(track)})
           </div>
-          <div className="font-ui text-sm font-bold">
+          <div className="font-ui text-sm font-bold tabular-nums">
             {progress.allComplete
               ? "All semester requirements complete"
               : progress.allProjectedComplete
@@ -281,7 +281,7 @@ async function ProgressDetailsStream({
           {pendingCategories.length > 0 && (
             <div className="space-y-3">
               <div
-                className="font-tech text-xs font-bold uppercase tracking-wider"
+                className="font-tech text-xs font-bold uppercase tracking-wider tabular-nums"
                 style={{ color: "var(--brand-ieee-blue)" }}
               >
                 Up Next ({pendingCategories.length})
@@ -346,10 +346,10 @@ async function ProgressDetailsStream({
               ({ award, progress: awardProg, baseComplete, earned, onTrack }) => (
                 <div
                   key={award.id}
-                  className="border p-5 space-y-4"
+                  className="border border-t-2 p-5 space-y-4"
                   style={{
                     borderColor: "var(--border-rule)",
-                    borderTop: "3px solid #FFC72C",
+                    borderTopColor: "var(--brand-gold)",
                     backgroundColor: "var(--bg-surface)",
                   }}
                 >
@@ -362,7 +362,7 @@ async function ProgressDetailsStream({
                       <h3 className="font-editorial text-xl">{award.name}</h3>
                       {award.description && (
                         <p
-                          className="text-xs"
+                          className="max-w-[75ch] text-xs leading-relaxed"
                           style={{ color: "var(--text-secondary)" }}
                         >
                           {award.description}
@@ -515,7 +515,7 @@ export default async function MyProgressPage({
 
             <Link
               href="/profile"
-              className="inline-flex min-h-[44px] items-center border border-white/35 px-4 font-ui text-xs font-bold uppercase tracking-wider text-white hover:bg-white/10"
+              className="inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap border border-white/35 px-4 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-white/10"
             >
               Edit Profile &amp; Courses →
             </Link>
@@ -557,7 +557,10 @@ export default async function MyProgressPage({
               <strong style={{ color: "var(--text-primary)" }}>
                 Tutoring Courses:
               </strong>{" "}
-              <span style={{ color: "var(--text-secondary)" }}>
+              <span
+                className="tabular-nums"
+                style={{ color: "var(--text-secondary)" }}
+              >
                 {(profile.eecs_courses_taken ?? profile.tutoring_courses ?? []).filter(
                   isTutoringEligibleCourse
                 ).length}{" "}
@@ -567,7 +570,7 @@ export default async function MyProgressPage({
           </div>
           <Link
             href="/profile"
-            className="font-ui text-xs font-bold uppercase tracking-wider hover:underline"
+            className="inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap font-ui text-xs font-bold uppercase tracking-wider hover:underline"
             style={{ color: "var(--brand-ieee-blue)" }}
           >
             Update Track / EECS Courses / Résumé →

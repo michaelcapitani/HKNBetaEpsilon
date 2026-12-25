@@ -326,7 +326,7 @@ export default async function ElectionsPage({
         <div className="space-y-10">
           {openPollItems.length > 0 && (
             <div className="space-y-4">
-              <div className="font-tech text-xs font-bold uppercase tracking-widest" style={{ color: "var(--brand-ieee-blue)" }}>
+              <div className="font-tech text-xs font-bold uppercase tracking-widest tabular-nums" style={{ color: "var(--brand-ieee-blue)" }}>
                 Open Chapter Polls ({openPollItems.length})
               </div>
               <PollsBoardClient items={openPollItems} />
@@ -341,7 +341,7 @@ export default async function ElectionsPage({
                     <Link
                       key={el.id}
                       href={`/elections?election=${el.id}`}
-                      className="inline-flex min-h-[38px] items-center border px-3 font-tech text-xs font-semibold"
+                      className="inline-flex min-h-[44px] items-center border px-3 font-tech text-xs font-semibold"
                       style={{
                         borderColor:
                           selectedElection.id === el.id
@@ -400,7 +400,7 @@ export default async function ElectionsPage({
             {pastPollItems.length > 0 && (
               <div className="space-y-4">
                 <div
-                  className="font-tech text-xs font-bold uppercase tracking-widest"
+                  className="font-tech text-xs font-bold uppercase tracking-widest tabular-nums"
                   style={{ color: "var(--text-muted)" }}
                 >
                   Past Chapter Polls ({pastPollItems.length})
@@ -412,7 +412,7 @@ export default async function ElectionsPage({
             {pastElections.length > 0 && (
               <div className="space-y-4">
                 <div
-                  className="font-tech text-xs font-bold uppercase tracking-widest"
+                  className="font-tech text-xs font-bold uppercase tracking-widest tabular-nums"
                   style={{ color: "var(--text-muted)" }}
                 >
                   Past Officer Elections ({pastElections.length})
@@ -452,7 +452,7 @@ export default async function ElectionsPage({
                         </div>
                         <Link
                           href={`/elections?election=${el.id}`}
-                          className="inline-flex min-h-[40px] items-center border px-3 font-tech text-xs font-semibold uppercase"
+                          className="inline-flex min-h-[44px] items-center border px-3 font-tech text-xs font-semibold uppercase"
                           style={{
                             borderColor: isSelected
                               ? "var(--brand-gold)"

@@ -7,6 +7,7 @@ import dynamic from "next/dynamic";
 import {
   CalendarPlus,
   CheckCircle2,
+  ChevronDown,
   Download,
   QrCode,
   Receipt,
@@ -248,11 +249,7 @@ export function EventDetailClient({
             href={`/login?next=${encodeURIComponent(
               `/events/${event.id}?shift=${defaultShiftId}&checkin=${initialCheckinCode}`
             )}`}
-            className="inline-flex min-h-[44px] items-center px-5 font-ui text-xs font-bold uppercase tracking-wider text-white"
-            style={{
-              backgroundColor: "#002855",
-              borderBottom: "3px solid #FFC72C",
-            }}
+            className="inline-flex min-h-[44px] items-center bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A]"
           >
             Sign In to Check In →
           </Link>
@@ -279,7 +276,7 @@ export function EventDetailClient({
           </div>
           <a
             href="#qr-checkin-box"
-            className="inline-flex min-h-[38px] items-center bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white"
+            className="inline-flex min-h-[44px] items-center bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A]"
           >
             Check In Now ↓
           </a>
@@ -316,7 +313,7 @@ export function EventDetailClient({
           <button
             type="button"
             onClick={() => setBanner(null)}
-            className="font-tech text-xs font-bold uppercase underline"
+            className="inline-flex min-h-[44px] shrink-0 items-center px-2 font-tech text-xs font-bold uppercase underline"
             style={{ color: "var(--text-muted)" }}
           >
             Dismiss
@@ -370,7 +367,7 @@ export function EventDetailClient({
                     )}
                   </div>
                   <div
-                    className="font-tech text-xs"
+                    className="font-tech text-xs tabular-nums"
                     style={{ color: "var(--text-secondary)" }}
                   >
                     {formatShiftTimeRange(shift.start_time, shift.end_time)} ·{" "}
@@ -388,7 +385,7 @@ export function EventDetailClient({
                     </div>
                   ) : (
                     <div
-                      className="font-tech text-xs"
+                      className="font-tech text-xs tabular-nums"
                       style={{ color: "var(--text-muted)" }}
                     >
                       {shift.registered_count} registered · Open capacity
@@ -436,11 +433,7 @@ export function EventDetailClient({
                         type="button"
                         disabled={isPending}
                         onClick={() => handleRsvp(shift.id)}
-                        className="inline-flex min-h-[44px] items-center px-5 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
-                        style={{
-                          backgroundColor: "#002855",
-                          borderBottom: "3px solid #FFC72C",
-                        }}
+                        className="inline-flex min-h-[44px] items-center bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
                       >
                         {isFull ? "Join Waitlist" : "RSVP"}
                       </button>
@@ -448,11 +441,7 @@ export function EventDetailClient({
                   ) : (
                     <Link
                       href={`/login?next=/events/${event.id}`}
-                      className="inline-flex min-h-[44px] items-center px-5 font-ui text-xs font-bold uppercase tracking-wider text-white"
-                      style={{
-                        backgroundColor: "#002855",
-                        borderBottom: "3px solid #FFC72C",
-                      }}
+                      className="inline-flex min-h-[44px] items-center bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A]"
                     >
                       Sign In to RSVP
                     </Link>
@@ -491,22 +480,30 @@ export function EventDetailClient({
                 >
                   Shift
                 </label>
-                <select
-                  id="checkin-shift"
-                  value={selectedShiftId}
-                  onChange={(e) => setSelectedShiftId(e.target.value)}
-                  className="min-h-[44px] border px-3 text-sm"
-                  style={{
-                    backgroundColor: "var(--bg-canvas)",
-                    borderColor: "var(--border-rule)",
-                  }}
-                >
-                  {event.shifts.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.label}
-                    </option>
-                  ))}
-                </select>
+                <div className="relative">
+                  <select
+                    id="checkin-shift"
+                    value={selectedShiftId}
+                    onChange={(e) => setSelectedShiftId(e.target.value)}
+                    className="min-h-[44px] appearance-none border pl-3 pr-10 text-sm"
+                    style={{
+                      backgroundColor: "var(--bg-canvas)",
+                      borderColor: "var(--border-rule)",
+                      color: "var(--text-primary)",
+                    }}
+                  >
+                    {event.shifts.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.label}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                    style={{ color: "var(--text-muted)" }}
+                    aria-hidden="true"
+                  />
+                </div>
               </div>
             )}
 
@@ -536,11 +533,7 @@ export function EventDetailClient({
             <button
               type="submit"
               disabled={isPending}
-              className="inline-flex min-h-[44px] items-center px-5 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
-              style={{
-                backgroundColor: "#002855",
-                borderBottom: "3px solid #FFC72C",
-              }}
+              className="inline-flex min-h-[44px] items-center bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
             >
               Check In Now
             </button>
@@ -644,7 +637,7 @@ export function EventDetailClient({
                 backgroundColor: "var(--bg-surface)",
               }}
             >
-              <div className="font-tech text-xs font-bold uppercase tracking-wider">
+              <div className="font-tech text-xs font-bold uppercase tracking-wider tabular-nums">
                 Bulk Approve All Registered ({shiftRegistrations.length})
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -655,7 +648,7 @@ export function EventDetailClient({
                   value={bulkCredits}
                   onChange={(e) => setBulkCredits(e.target.value)}
                   aria-label="Bulk credit override"
-                  className="min-h-[44px] w-24 border px-3 font-tech text-sm"
+                  className="min-h-[44px] w-24 border px-3 font-tech text-sm tabular-nums"
                   style={{
                     backgroundColor: "var(--bg-canvas)",
                     borderColor: "var(--border-rule)",
@@ -668,11 +661,7 @@ export function EventDetailClient({
                   type="button"
                   disabled={isPending || shiftRegistrations.length === 0}
                   onClick={handleBulkApprove}
-                  className="inline-flex min-h-[44px] items-center px-4 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
-                  style={{
-                    backgroundColor: "#002855",
-                    borderBottom: "3px solid #FFC72C",
-                  }}
+                  className="inline-flex min-h-[44px] items-center bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
                 >
                   Approve All Registered
                 </button>
@@ -764,7 +753,7 @@ export function EventDetailClient({
                   defaultValue={String(
                     activeShift.credit_override ?? event.default_credit_value
                   )}
-                  className="min-h-[44px] w-full border px-3 font-tech text-sm"
+                  className="min-h-[44px] w-full border px-3 font-tech text-sm tabular-nums"
                   style={{
                     backgroundColor: "var(--bg-canvas)",
                     borderColor: "var(--border-rule)",
@@ -775,11 +764,7 @@ export function EventDetailClient({
               <button
                 type="submit"
                 disabled={isPending}
-                className="inline-flex min-h-[44px] items-center px-5 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
-                style={{
-                  backgroundColor: "#002855",
-                  borderBottom: "3px solid #FFC72C",
-                }}
+                className="inline-flex min-h-[44px] items-center bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
               >
                 Add Walk-In
               </button>
@@ -852,7 +837,7 @@ function AttendanceRow({
           value={credits}
           onChange={(e) => setCredits(e.target.value)}
           aria-label={`Credits for ${reg.profile?.full_name ?? "attendee"}`}
-          className="min-h-[44px] w-20 border px-2 font-tech text-xs"
+          className="min-h-[44px] w-20 border px-2 font-tech text-xs tabular-nums"
           style={{
             backgroundColor: "var(--bg-canvas)",
             borderColor: "var(--border-rule)",
@@ -862,8 +847,7 @@ function AttendanceRow({
           type="button"
           disabled={isPending}
           onClick={() => onAction(reg.id, "approved", credits)}
-          className="inline-flex min-h-[44px] items-center px-3 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
-          style={{ backgroundColor: "#002855" }}
+          className="inline-flex min-h-[44px] items-center bg-[#002855] px-3 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
         >
           Approve
         </button>

@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { CheckCircle2, Plus, Trash2, XCircle } from "lucide-react";
+import { CheckCircle2, ChevronDown, Plus, Trash2, XCircle } from "lucide-react";
 import {
   POLL_ELIGIBILITY_LABELS,
   POLL_RESULTS_VISIBILITY_LABELS,
@@ -110,7 +110,7 @@ export function PollsAdminConsole({
           <button
             type="button"
             onClick={() => setBanner(null)}
-            className="font-tech text-xs font-bold uppercase underline"
+            className="inline-flex min-h-[44px] items-center px-2 font-tech text-xs font-bold uppercase underline shrink-0"
             style={{ color: "var(--text-muted)" }}
           >
             Dismiss
@@ -125,10 +125,9 @@ export function PollsAdminConsole({
         style={{
           borderColor: "var(--border-rule)",
           backgroundColor: "var(--bg-surface)",
-          borderTop: "3px solid #002855",
         }}
       >
-        <div className="font-tech text-xs font-bold uppercase tracking-wider">
+        <div className="font-tech text-xs font-bold uppercase tracking-wider tabular-nums">
           Create New Chapter Poll / Bylaws Vote ({polls.length} total)
         </div>
 
@@ -142,10 +141,11 @@ export function PollsAdminConsole({
               type="text"
               required
               placeholder="e.g., Approve Fall 2026 Bylaws Amendment (Article IV)"
-              className="min-h-[44px] w-full border px-3 text-sm"
+              className="min-h-[44px] w-full min-w-0 border px-3 text-sm"
               style={{
                 backgroundColor: "var(--bg-canvas)",
                 borderColor: "var(--border-input)",
+                color: "var(--text-primary)",
               }}
             />
           </label>
@@ -158,97 +158,130 @@ export function PollsAdminConsole({
               name="description"
               rows={2}
               placeholder="Summary of the motion, link to proposed bylaws text, or threshold required to pass..."
-              className="w-full border p-3 text-sm"
+              className="w-full min-w-0 border p-3 text-sm"
               style={{
                 backgroundColor: "var(--bg-canvas)",
                 borderColor: "var(--border-input)",
+                color: "var(--text-primary)",
               }}
             />
           </label>
 
           <label className="block space-y-1">
             <span className="font-tech text-xs font-bold uppercase">Category</span>
-            <select
-              name="poll_type"
-              defaultValue="bylaws"
-              className="min-h-[44px] w-full border px-3 text-sm"
-              style={{
-                backgroundColor: "var(--bg-canvas)",
-                borderColor: "var(--border-input)",
-              }}
-            >
-              {(Object.keys(POLL_TYPE_LABELS) as PollType[]).map((key) => (
-                <option key={key} value={key}>
-                  {POLL_TYPE_LABELS[key]}
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                name="poll_type"
+                defaultValue="bylaws"
+                className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                style={{
+                  backgroundColor: "var(--bg-canvas)",
+                  borderColor: "var(--border-input)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                {(Object.keys(POLL_TYPE_LABELS) as PollType[]).map((key) => (
+                  <option key={key} value={key}>
+                    {POLL_TYPE_LABELS[key]}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                style={{ color: "var(--text-muted)" }}
+                aria-hidden="true"
+              />
+            </div>
           </label>
 
           <label className="block space-y-1">
             <span className="font-tech text-xs font-bold uppercase">
               Eligible Voters
             </span>
-            <select
-              name="eligibility"
-              defaultValue="active_members"
-              className="min-h-[44px] w-full border px-3 text-sm"
-              style={{
-                backgroundColor: "var(--bg-canvas)",
-                borderColor: "var(--border-input)",
-              }}
-            >
-              {(Object.keys(POLL_ELIGIBILITY_LABELS) as PollEligibility[]).map(
-                (key) => (
-                  <option key={key} value={key}>
-                    {POLL_ELIGIBILITY_LABELS[key]}
-                  </option>
-                )
-              )}
-            </select>
+            <div className="relative">
+              <select
+                name="eligibility"
+                defaultValue="active_members"
+                className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                style={{
+                  backgroundColor: "var(--bg-canvas)",
+                  borderColor: "var(--border-input)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                {(Object.keys(POLL_ELIGIBILITY_LABELS) as PollEligibility[]).map(
+                  (key) => (
+                    <option key={key} value={key}>
+                      {POLL_ELIGIBILITY_LABELS[key]}
+                    </option>
+                  )
+                )}
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                style={{ color: "var(--text-muted)" }}
+                aria-hidden="true"
+              />
+            </div>
           </label>
 
           <label className="block space-y-1">
             <span className="font-tech text-xs font-bold uppercase">
               Results Display Mode
             </span>
-            <select
-              name="results_visibility"
-              defaultValue="percentages_and_counts"
-              className="min-h-[44px] w-full border px-3 text-sm"
-              style={{
-                backgroundColor: "var(--bg-canvas)",
-                borderColor: "var(--border-input)",
-              }}
-            >
-              {(
-                Object.keys(
-                  POLL_RESULTS_VISIBILITY_LABELS
-                ) as PollResultsVisibility[]
-              ).map((key) => (
-                <option key={key} value={key}>
-                  {POLL_RESULTS_VISIBILITY_LABELS[key]}
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                name="results_visibility"
+                defaultValue="percentages_and_counts"
+                className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                style={{
+                  backgroundColor: "var(--bg-canvas)",
+                  borderColor: "var(--border-input)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                {(
+                  Object.keys(
+                    POLL_RESULTS_VISIBILITY_LABELS
+                  ) as PollResultsVisibility[]
+                ).map((key) => (
+                  <option key={key} value={key}>
+                    {POLL_RESULTS_VISIBILITY_LABELS[key]}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                style={{ color: "var(--text-muted)" }}
+                aria-hidden="true"
+              />
+            </div>
           </label>
 
           <label className="block space-y-1">
             <span className="font-tech text-xs font-bold uppercase">
               Initial Status
             </span>
-            <select
-              name="status"
-              defaultValue="open"
-              className="min-h-[44px] w-full border px-3 text-sm"
-              style={{
-                backgroundColor: "var(--bg-canvas)",
-                borderColor: "var(--border-input)",
-              }}
-            >
-              <option value="open">Open Immediately</option>
-              <option value="draft">Save as Draft</option>
-            </select>
+            <div className="relative">
+              <select
+                name="status"
+                defaultValue="open"
+                className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                style={{
+                  backgroundColor: "var(--bg-canvas)",
+                  borderColor: "var(--border-input)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                <option value="open">Open Immediately</option>
+                <option value="draft">Save as Draft</option>
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                style={{ color: "var(--text-muted)" }}
+                aria-hidden="true"
+              />
+            </div>
           </label>
 
           <label className="block space-y-1 sm:col-span-2">
@@ -261,10 +294,11 @@ export function PollsAdminConsole({
               required
               defaultValue={"Approve\nReject"}
               placeholder={"Approve\nReject"}
-              className="w-full border p-3 font-tech text-xs"
+              className="w-full min-w-0 border p-3 font-tech text-xs"
               style={{
                 backgroundColor: "var(--bg-canvas)",
                 borderColor: "var(--border-input)",
+                color: "var(--text-primary)",
               }}
             />
           </label>
@@ -277,7 +311,7 @@ export function PollsAdminConsole({
                 type="checkbox"
                 name="allow_abstain"
                 defaultChecked
-                className="h-4 w-4"
+                className="h-4 w-4 shrink-0"
               />
               <span>Allow &ldquo;Abstain&rdquo;</span>
             </label>
@@ -285,7 +319,7 @@ export function PollsAdminConsole({
               <input
                 type="checkbox"
                 name="show_results_while_open"
-                className="h-4 w-4"
+                className="h-4 w-4 shrink-0"
               />
               <span>Show live results to members while poll is open</span>
             </label>
@@ -294,11 +328,7 @@ export function PollsAdminConsole({
           <button
             type="submit"
             disabled={isPending}
-            className="inline-flex min-h-[44px] items-center gap-2 px-5 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
-            style={{
-              backgroundColor: "#002855",
-              borderBottom: "3px solid #FFC72C",
-            }}
+            className="inline-flex min-h-[44px] items-center gap-2 bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             <span>Create Poll</span>
@@ -331,13 +361,13 @@ export function PollsAdminConsole({
                         label={poll.status}
                       />
                       <span
-                        className="font-tech text-[11px] uppercase"
+                        className="font-tech text-xs uppercase"
                         style={{ color: "var(--brand-ieee-blue)" }}
                       >
                         {POLL_TYPE_LABELS[poll.poll_type]}
                       </span>
                       <span
-                        className="font-tech text-[11px]"
+                        className="font-tech text-xs"
                         style={{ color: "var(--text-muted)" }}
                       >
                         · {POLL_ELIGIBILITY_LABELS[poll.eligibility]}
@@ -361,11 +391,11 @@ export function PollsAdminConsole({
                         type="button"
                         disabled={isPending || poll.status === st}
                         onClick={() => handleStatus(poll.id, st)}
-                        className="inline-flex min-h-[38px] items-center border px-3 font-tech text-xs font-bold uppercase tracking-wider"
+                        className="inline-flex min-h-[44px] items-center border px-3 font-tech text-xs font-bold uppercase tracking-wider"
                         style={{
                           borderColor:
                             poll.status === st
-                              ? "var(--brand-gold)"
+                              ? "#002855"
                               : "var(--border-rule)",
                           backgroundColor:
                             poll.status === st ? "#002855" : "transparent",
@@ -383,7 +413,7 @@ export function PollsAdminConsole({
                       disabled={isPending}
                       onClick={() => handleDelete(poll)}
                       aria-label={`Delete poll ${poll.title}`}
-                      className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center border"
+                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border"
                       style={{
                         borderColor: "var(--border-rule)",
                         color: "var(--brand-scarlet)",
@@ -403,37 +433,45 @@ export function PollsAdminConsole({
                       backgroundColor: "var(--bg-surface)",
                     }}
                   >
-                    <div className="font-tech text-[11px] font-bold uppercase tracking-wider">
+                    <div className="font-tech text-xs font-bold uppercase tracking-wider">
                       Member Result Display
                     </div>
-                    <select
-                      aria-label="Results display mode"
-                      disabled={isPending}
-                      value={poll.results_visibility}
-                      onChange={(e) =>
-                        handleDisplayChange(
-                          poll.id,
-                          e.target.value as PollResultsVisibility,
-                          poll.show_results_while_open
-                        )
-                      }
-                      className="min-h-[40px] w-full border px-2.5 text-xs"
-                      style={{
-                        backgroundColor: "var(--bg-canvas)",
-                        borderColor: "var(--border-input)",
-                      }}
-                    >
-                      {(
-                        Object.keys(
-                          POLL_RESULTS_VISIBILITY_LABELS
-                        ) as PollResultsVisibility[]
-                      ).map((key) => (
-                        <option key={key} value={key}>
-                          {POLL_RESULTS_VISIBILITY_LABELS[key]}
-                        </option>
-                      ))}
-                    </select>
-                    <label className="inline-flex cursor-pointer items-center gap-2 text-xs">
+                    <div className="relative">
+                      <select
+                        aria-label="Results display mode"
+                        disabled={isPending}
+                        value={poll.results_visibility}
+                        onChange={(e) =>
+                          handleDisplayChange(
+                            poll.id,
+                            e.target.value as PollResultsVisibility,
+                            poll.show_results_while_open
+                          )
+                        }
+                        className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-xs"
+                        style={{
+                          backgroundColor: "var(--bg-canvas)",
+                          borderColor: "var(--border-input)",
+                          color: "var(--text-primary)",
+                        }}
+                      >
+                        {(
+                          Object.keys(
+                            POLL_RESULTS_VISIBILITY_LABELS
+                          ) as PollResultsVisibility[]
+                        ).map((key) => (
+                          <option key={key} value={key}>
+                            {POLL_RESULTS_VISIBILITY_LABELS[key]}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown
+                        className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                        style={{ color: "var(--text-muted)" }}
+                        aria-hidden="true"
+                      />
+                    </div>
+                    <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-xs">
                       <input
                         type="checkbox"
                         disabled={isPending}
@@ -445,7 +483,7 @@ export function PollsAdminConsole({
                             e.target.checked
                           )
                         }
-                        className="h-4 w-4"
+                        className="h-4 w-4 shrink-0"
                       />
                       <span>Visible while open</span>
                     </label>
@@ -455,7 +493,7 @@ export function PollsAdminConsole({
                     className="lg:col-span-7 border p-3.5 space-y-2"
                     style={{ borderColor: "var(--border-rule)" }}
                   >
-                    <div className="flex items-center justify-between font-tech text-[11px] font-bold uppercase tracking-wider">
+                    <div className="flex flex-wrap items-center justify-between gap-2 font-tech text-xs font-bold uppercase tracking-wider tabular-nums">
                       <span>Anonymized Tally ({options.length} options)</span>
                       <span style={{ color: "var(--text-muted)" }}>
                         {tally?.totalBallots ?? 0} total · {tally?.abstainVotes ?? 0} abstain
@@ -467,8 +505,8 @@ export function PollsAdminConsole({
                           key={opt.option_id}
                           className="flex items-center justify-between gap-2 text-xs"
                         >
-                          <span>{opt.label}</span>
-                          <span className="font-tech">
+                          <span className="min-w-0">{opt.label}</span>
+                          <span className="shrink-0 font-tech tabular-nums">
                             {opt.percentOfNonAbstain}% ({opt.votes})
                           </span>
                         </div>

@@ -97,10 +97,7 @@ async function TutoringDetailsStream() {
       }}
     >
       <div className="mx-auto w-full px-4 py-8 sm:px-6 lg:px-10 xl:px-14">
-        <DisclosureRow
-          label="How Advising & Peer Tutoring Works & Quick Facts"
-          badge="Details"
-        >
+        <DisclosureRow label="How Advising & Peer Tutoring Works & Quick Facts">
           <div className="grid gap-8 lg:grid-cols-12">
             <div className="lg:col-span-8">
               <MarkdownContent source={doc?.body_md || ""} />

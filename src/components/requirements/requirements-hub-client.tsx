@@ -101,7 +101,7 @@ export function RequirementsHubClient({
         <div
           role="tablist"
           aria-label="Membership requirement stages"
-          className="mx-auto flex w-full flex-wrap gap-2 px-4 sm:gap-6 sm:px-6 lg:px-10 xl:px-14"
+          className="mx-auto flex w-full flex-wrap gap-3 px-4 sm:gap-6 sm:px-6 lg:px-10 xl:px-14"
         >
           {TABS.map((item) => {
             const isActive = tab === item.key;
@@ -114,7 +114,7 @@ export function RequirementsHubClient({
                 aria-selected={isActive}
                 aria-controls={`req-panel-${item.key}`}
                 onClick={() => selectTab(item.key)}
-                className="-mb-px inline-flex min-h-[48px] items-center gap-2 border-b-2 px-2 font-ui text-sm font-semibold transition-colors hover:opacity-80 sm:px-0"
+                className="-mb-px inline-flex min-h-[48px] items-center gap-2 whitespace-nowrap border-b-2 px-1.5 font-ui text-sm font-semibold transition-colors hover:opacity-80 sm:px-0"
                 style={{
                   borderColor: isActive ? "var(--brand-gold)" : "transparent",
                   color: isActive ? "var(--text-primary)" : "var(--text-muted)",
@@ -172,8 +172,8 @@ export function RequirementsHubClient({
                   >
                     Juniors · EE / CE / CS
                   </div>
-                  <div className="font-editorial text-2xl">Top 25%</div>
-                  <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
+                  <div className="font-editorial text-2xl tabular-nums">Top 25%</div>
+                  <p className="text-xs leading-relaxed" style={{ color: "var(--text-secondary)" }}>
                     Top quarter of junior class by CoE / LSA standing.
                   </p>
                 </div>
@@ -185,8 +185,8 @@ export function RequirementsHubClient({
                   >
                     Seniors · EE / CE / CS
                   </div>
-                  <div className="font-editorial text-2xl">Top 33%</div>
-                  <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
+                  <div className="font-editorial text-2xl tabular-nums">Top 33%</div>
+                  <p className="text-xs leading-relaxed" style={{ color: "var(--text-secondary)" }}>
                     Top third of senior class by CoE / LSA standing.
                   </p>
                 </div>
@@ -199,7 +199,7 @@ export function RequirementsHubClient({
                     Graduate · ECE / CSE
                   </div>
                   <div className="font-editorial text-2xl">Strong Standing</div>
-                  <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
+                  <p className="text-xs leading-relaxed" style={{ color: "var(--text-secondary)" }}>
                     Eligible graduate standing in Michigan ECE or CSE.
                   </p>
                 </div>
@@ -227,7 +227,7 @@ export function RequirementsHubClient({
                     <div className="flex flex-col gap-2 pt-1">
                       <Link
                         href="/login"
-                        className="inline-flex min-h-[44px] items-center justify-center bg-[#002855] px-4 font-ui text-sm font-semibold text-white hover:bg-[#001B3A]"
+                        className="inline-flex min-h-[44px] items-center justify-center bg-[#002855] px-4 font-ui text-sm font-semibold text-white transition-colors hover:bg-[#001B3A] dark:bg-[#FFC72C] dark:text-[#002855] dark:hover:opacity-90"
                       >
                         Sign In With @umich.edu →
                       </Link>
@@ -277,21 +277,11 @@ export function RequirementsHubClient({
                     type="button"
                     aria-pressed={electeeTrack === "undergrad"}
                     onClick={() => setElecteeTrack("undergrad")}
-                    className="inline-flex min-h-[44px] items-center border px-4 font-ui text-xs font-bold uppercase tracking-wider transition-colors"
-                    style={{
-                      borderColor:
-                        electeeTrack === "undergrad"
-                          ? "#002855"
-                          : "var(--border-rule)",
-                      backgroundColor:
-                        electeeTrack === "undergrad"
-                          ? "#002855"
-                          : "var(--bg-canvas)",
-                      color:
-                        electeeTrack === "undergrad"
-                          ? "#FFFFFF"
-                          : "var(--text-primary)",
-                    }}
+                    className={`inline-flex min-h-[44px] items-center border px-4 font-ui text-xs font-bold uppercase tracking-wider transition-colors ${
+                      electeeTrack === "undergrad"
+                        ? "border-[#002855] bg-[#002855] text-white dark:border-[#FFC72C] dark:bg-[#FFC72C] dark:text-[#002855]"
+                        : "border-[var(--border-rule)] bg-[var(--bg-canvas)] text-[var(--text-primary)] hover:opacity-85"
+                    }`}
                   >
                     Undergraduate Track
                   </button>
@@ -299,27 +289,17 @@ export function RequirementsHubClient({
                     type="button"
                     aria-pressed={electeeTrack === "grad"}
                     onClick={() => setElecteeTrack("grad")}
-                    className="inline-flex min-h-[44px] items-center border px-4 font-ui text-xs font-bold uppercase tracking-wider transition-colors"
-                    style={{
-                      borderColor:
-                        electeeTrack === "grad"
-                          ? "#002855"
-                          : "var(--border-rule)",
-                      backgroundColor:
-                        electeeTrack === "grad"
-                          ? "#002855"
-                          : "var(--bg-canvas)",
-                      color:
-                        electeeTrack === "grad"
-                          ? "#FFFFFF"
-                          : "var(--text-primary)",
-                    }}
+                    className={`inline-flex min-h-[44px] items-center border px-4 font-ui text-xs font-bold uppercase tracking-wider transition-colors ${
+                      electeeTrack === "grad"
+                        ? "border-[#002855] bg-[#002855] text-white dark:border-[#FFC72C] dark:bg-[#FFC72C] dark:text-[#002855]"
+                        : "border-[var(--border-rule)] bg-[var(--bg-canvas)] text-[var(--text-primary)] hover:opacity-85"
+                    }`}
                   >
                     Graduate Track
                   </button>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-4 font-tech text-xs">
+                <div className="flex flex-wrap items-center gap-4 font-tech text-xs tabular-nums">
                   <span>
                     <strong>{electeeSummary.hours}</strong> hrs
                   </span>
@@ -404,7 +384,7 @@ export function RequirementsHubClient({
                 <span className="font-ui text-sm font-semibold">
                   {semesterName} Active Member Commitment
                 </span>
-                <div className="flex flex-wrap items-center gap-4 font-tech text-xs">
+                <div className="flex flex-wrap items-center gap-4 font-tech text-xs tabular-nums">
                   <span>
                     <strong>{activeSummary.hours}</strong> hrs
                   </span>

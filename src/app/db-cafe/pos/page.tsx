@@ -69,8 +69,7 @@ export default async function DbCafePosPage() {
             <div className="flex flex-wrap gap-3 pt-1">
               <Link
                 href="/events?type=db_cafe"
-                className="inline-flex min-h-[44px] items-center bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white"
-                style={{ borderBottom: "3px solid #FFC72C" }}
+                className="inline-flex min-h-[44px] items-center bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A]"
               >
                 Sign Up for a dB Cafe Shift →
               </Link>

@@ -44,7 +44,7 @@ export default function TermsOfServicePage() {
         eyebrowTone="blue"
         title="Using the IEEE-HKN Beta Epsilon Website"
       >
-        <div className="max-w-3xl space-y-6 text-sm sm:text-base leading-relaxed">
+        <div className="max-w-[75ch] space-y-6 text-sm sm:text-base leading-relaxed">
           <section className="space-y-2">
             <h2 className="font-editorial text-xl">
               1. Organization Identity

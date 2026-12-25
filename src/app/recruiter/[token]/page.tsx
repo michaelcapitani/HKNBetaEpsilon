@@ -117,14 +117,14 @@ export default async function RecruiterResumeBookPage({
           <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
             IEEE-Eta Kappa Nu · Beta Epsilon Chapter · Corporate Résumé Book
           </div>
-          <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
+          <h1 className="font-editorial text-3xl sm:text-4xl font-normal text-balance">
             Prepared for {meta.company_name}
           </h1>
           <p className="max-w-2xl text-sm text-slate-200">
             Opt-in résumés from top Electrical Engineering, Computer Engineering,
             and Computer Science students at the University of Michigan. Link
             expires{" "}
-            <span className="font-tech font-semibold text-white">
+            <span className="font-tech font-semibold text-white tabular-nums">
               {new Date(meta.expires_at).toLocaleDateString("en-US", {
                 month: "long",
                 day: "numeric",

@@ -6,6 +6,7 @@ import {
   Award,
   BarChart3,
   CheckCircle2,
+  ChevronDown,
   GraduationCap,
   Plus,
   Save,
@@ -301,7 +302,7 @@ export function HomepageMetricsAwardsEditor({
                 <div className="space-y-1">
                   <label
                     htmlFor={`metric-value-${metric.id}`}
-                    className="block font-tech text-[11px] font-bold uppercase"
+                    className="block font-tech text-xs font-bold uppercase"
                   >
                     Stat Value *
                   </label>
@@ -312,7 +313,7 @@ export function HomepageMetricsAwardsEditor({
                     required
                     defaultValue={metric.value}
                     disabled={!canEdit}
-                    className="min-h-[44px] w-full border px-2.5 font-tech text-sm font-bold"
+                    className="min-h-[44px] w-full border px-2.5 font-tech text-sm font-bold tabular-nums"
                     style={{
                       backgroundColor: "var(--bg-canvas)",
                       borderColor: "var(--border-rule)",
@@ -322,7 +323,7 @@ export function HomepageMetricsAwardsEditor({
                 <div className="space-y-1">
                   <label
                     htmlFor={`metric-sort-${metric.id}`}
-                    className="block font-tech text-[11px] font-bold uppercase"
+                    className="block font-tech text-xs font-bold uppercase"
                   >
                     Sort Order
                   </label>
@@ -332,7 +333,7 @@ export function HomepageMetricsAwardsEditor({
                     type="number"
                     defaultValue={metric.sort_order}
                     disabled={!canEdit}
-                    className="min-h-[44px] w-full border px-2.5 font-tech text-sm"
+                    className="min-h-[44px] w-full border px-2.5 font-tech text-sm tabular-nums"
                     style={{
                       backgroundColor: "var(--bg-canvas)",
                       borderColor: "var(--border-rule)",
@@ -344,7 +345,7 @@ export function HomepageMetricsAwardsEditor({
               <div className="space-y-1">
                 <label
                   htmlFor={`metric-label-${metric.id}`}
-                  className="block font-tech text-[11px] font-bold uppercase"
+                  className="block font-tech text-xs font-bold uppercase"
                 >
                   Label *
                 </label>
@@ -366,7 +367,7 @@ export function HomepageMetricsAwardsEditor({
               <div className="space-y-1">
                 <label
                   htmlFor={`metric-detail-${metric.id}`}
-                  className="block font-tech text-[11px] font-bold uppercase"
+                  className="block font-tech text-xs font-bold uppercase"
                 >
                   Subtitle / Detail
                 </label>
@@ -402,7 +403,7 @@ export function HomepageMetricsAwardsEditor({
                       type="button"
                       disabled={isPending}
                       onClick={() => handleDeleteMetric(metric)}
-                      className="inline-flex min-h-[44px] items-center gap-1 border px-2.5 font-tech text-[11px] uppercase"
+                      className="inline-flex min-h-[44px] items-center gap-1 border px-2.5 font-tech text-xs uppercase"
                       style={{
                         borderColor: "var(--border-rule)",
                         color: "var(--brand-scarlet)",
@@ -414,8 +415,7 @@ export function HomepageMetricsAwardsEditor({
                     <button
                       type="submit"
                       disabled={isPending}
-                      className="inline-flex min-h-[44px] items-center gap-1.5 bg-[#002855] px-3.5 font-ui text-xs font-bold uppercase tracking-wider text-white"
-                      style={{ borderBottom: "2px solid #FFC72C" }}
+                      className="inline-flex min-h-[44px] items-center gap-1.5 bg-[#002855] px-3.5 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A]"
                     >
                       <Save className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Save</span>
@@ -439,7 +439,7 @@ export function HomepageMetricsAwardsEditor({
             <div className="space-y-1">
               <label
                 htmlFor="new-metric-value"
-                className="block font-tech text-[11px] font-bold uppercase"
+                className="block font-tech text-xs font-bold uppercase"
               >
                 New Value
               </label>
@@ -450,14 +450,14 @@ export function HomepageMetricsAwardsEditor({
                 value={newMetricValue}
                 onChange={(e) => setNewMetricValue(e.target.value)}
                 placeholder="e.g., 21"
-                className="min-h-[44px] w-full border px-2.5 text-sm font-tech"
+                className="min-h-[44px] w-full border px-2.5 text-sm font-tech tabular-nums"
                 style={{ borderColor: "var(--border-rule)" }}
               />
             </div>
             <div className="space-y-1">
               <label
                 htmlFor="new-metric-label"
-                className="block font-tech text-[11px] font-bold uppercase"
+                className="block font-tech text-xs font-bold uppercase"
               >
                 New Label
               </label>
@@ -475,7 +475,7 @@ export function HomepageMetricsAwardsEditor({
             <div className="space-y-1">
               <label
                 htmlFor="new-metric-detail"
-                className="block font-tech text-[11px] font-bold uppercase"
+                className="block font-tech text-xs font-bold uppercase"
               >
                 Detail (Optional)
               </label>
@@ -492,8 +492,7 @@ export function HomepageMetricsAwardsEditor({
             <button
               type="submit"
               disabled={isPending}
-              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white"
-              style={{ borderBottom: "2px solid #FFC72C" }}
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A]"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               <span>Add Metric</span>
@@ -533,7 +532,7 @@ export function HomepageMetricsAwardsEditor({
                 <div className="space-y-1 sm:col-span-2">
                   <label
                     htmlFor={`award-title-${award.id}`}
-                    className="block font-tech text-[11px] font-bold uppercase"
+                    className="block font-tech text-xs font-bold uppercase"
                   >
                     Award Title *
                   </label>
@@ -554,7 +553,7 @@ export function HomepageMetricsAwardsEditor({
                 <div className="space-y-1">
                   <label
                     htmlFor={`award-year-${award.id}`}
-                    className="block font-tech text-[11px] font-bold uppercase"
+                    className="block font-tech text-xs font-bold uppercase"
                   >
                     Year
                   </label>
@@ -564,7 +563,7 @@ export function HomepageMetricsAwardsEditor({
                     type="text"
                     defaultValue={award.award_year}
                     disabled={!canEdit}
-                    className="min-h-[44px] w-full border px-2.5 font-tech text-sm"
+                    className="min-h-[44px] w-full border px-2.5 font-tech text-sm tabular-nums"
                     style={{
                       backgroundColor: "var(--bg-canvas)",
                       borderColor: "var(--border-rule)",
@@ -644,7 +643,7 @@ export function HomepageMetricsAwardsEditor({
                       type="button"
                       disabled={isPending}
                       onClick={() => handleDeleteAward(award)}
-                      className="inline-flex min-h-[44px] items-center gap-1 border px-2.5 font-tech text-[11px] uppercase"
+                      className="inline-flex min-h-[44px] items-center gap-1 border px-2.5 font-tech text-xs uppercase"
                       style={{
                         borderColor: "var(--border-rule)",
                         color: "var(--brand-scarlet)",
@@ -656,8 +655,7 @@ export function HomepageMetricsAwardsEditor({
                     <button
                       type="submit"
                       disabled={isPending}
-                      className="inline-flex min-h-[44px] items-center gap-1.5 bg-[#002855] px-3.5 font-ui text-xs font-bold uppercase tracking-wider text-white"
-                      style={{ borderBottom: "2px solid #FFC72C" }}
+                      className="inline-flex min-h-[44px] items-center gap-1.5 bg-[#002855] px-3.5 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A]"
                     >
                       <Save className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Save</span>
@@ -750,8 +748,7 @@ export function HomepageMetricsAwardsEditor({
             <button
               type="submit"
               disabled={isPending}
-              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white"
-              style={{ borderBottom: "2px solid #FFC72C" }}
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A]"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               <span>Add Award</span>
@@ -771,7 +768,7 @@ export function HomepageMetricsAwardsEditor({
             style={{ color: "var(--brand-ieee-blue)" }}
             aria-hidden="true"
           />
-          <h3 className="font-editorial text-xl">
+          <h3 className="font-editorial text-xl tabular-nums">
             Professor of the Year Archive ({professorAwards.length})
           </h3>
         </div>
@@ -833,20 +830,28 @@ export function HomepageMetricsAwardsEditor({
               >
                 Department
               </label>
-              <select
-                id="new-prof-dept"
-                value={newProfDept}
-                onChange={(e) => setNewProfDept(e.target.value)}
-                className="min-h-[44px] w-full border px-2.5 text-sm"
-                style={{
-                  backgroundColor: "var(--bg-surface)",
-                  borderColor: "var(--border-rule)",
-                }}
-              >
-                <option value="ECE">ECE</option>
-                <option value="CSE">CSE</option>
-                <option value="EECS">EECS</option>
-              </select>
+              <div className="relative">
+                <select
+                  id="new-prof-dept"
+                  value={newProfDept}
+                  onChange={(e) => setNewProfDept(e.target.value)}
+                  className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-rule)",
+                    color: "var(--text-primary)",
+                  }}
+                >
+                  <option value="ECE">ECE</option>
+                  <option value="CSE">CSE</option>
+                  <option value="EECS">EECS</option>
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                  style={{ color: "var(--text-muted)" }}
+                  aria-hidden="true"
+                />
+              </div>
             </div>
             <div className="space-y-1">
               <label
@@ -885,8 +890,7 @@ export function HomepageMetricsAwardsEditor({
             <button
               type="submit"
               disabled={isPending}
-              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white"
-              style={{ borderBottom: "2px solid #FFC72C" }}
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A]"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               <span>Add Recipient</span>
@@ -933,7 +937,7 @@ export function HomepageMetricsAwardsEditor({
                       required
                       defaultValue={entry.academic_year}
                       disabled={!allowProfEdit}
-                      className="min-h-[44px] w-full border px-2.5 font-tech text-sm font-bold"
+                      className="min-h-[44px] w-full border px-2.5 font-tech text-sm font-bold tabular-nums"
                       style={{
                         backgroundColor: "var(--bg-canvas)",
                         borderColor: "var(--border-rule)",
@@ -1041,7 +1045,7 @@ export function HomepageMetricsAwardsEditor({
                       type="number"
                       defaultValue={entry.sort_order}
                       disabled={!allowProfEdit}
-                      className="min-h-[44px] w-full border px-2.5 font-tech text-sm"
+                      className="min-h-[44px] w-full border px-2.5 font-tech text-sm tabular-nums"
                       style={{
                         backgroundColor: "var(--bg-canvas)",
                         borderColor: "var(--border-rule)",
@@ -1068,8 +1072,7 @@ export function HomepageMetricsAwardsEditor({
                     <button
                       type="submit"
                       disabled={isPending}
-                      className="inline-flex min-h-[44px] items-center gap-1.5 bg-[#002855] px-3.5 font-ui text-xs font-bold uppercase tracking-wider text-white"
-                      style={{ borderBottom: "2px solid #FFC72C" }}
+                      className="inline-flex min-h-[44px] items-center gap-1.5 bg-[#002855] px-3.5 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A]"
                     >
                       <Save className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Save</span>

@@ -52,13 +52,16 @@ async function HomeUtilityAndEventsStream({
         >
           <div className="space-y-2.5">
             <div
-              className="font-tech text-xs font-semibold"
+              className="font-tech text-xs font-bold uppercase tracking-wider"
               style={{ color: "var(--brand-ieee-blue)" }}
             >
-              01 · Advising & Tutoring
+              01 · Advising &amp; Tutoring
             </div>
             <h3 className="font-editorial text-xl">
-              {cardTutoring?.title || "IEEE-HKN Advising & Peer Tutoring"}
+              {(cardTutoring?.title || "IEEE-HKN Advising & Peer Tutoring").replace(
+                /(?<!IEEE-)\bHKN\b/g,
+                "IEEE-HKN"
+              )}
             </h3>
             <p
               className="text-sm leading-relaxed"
@@ -78,7 +81,7 @@ async function HomeUtilityAndEventsStream({
 
           <div className="space-y-2.5">
             <div
-              className="font-tech text-xs font-semibold"
+              className="font-tech text-xs font-bold uppercase tracking-wider"
               style={{ color: "var(--brand-gold-ink)" }}
             >
               02 · EECS Building
@@ -104,7 +107,7 @@ async function HomeUtilityAndEventsStream({
 
           <div className="space-y-2.5">
             <div
-              className="font-tech text-xs font-semibold"
+              className="font-tech text-xs font-bold uppercase tracking-wider"
               style={{ color: "var(--brand-scarlet)" }}
             >
               03 · Industry &amp; Community
@@ -420,9 +423,9 @@ export default async function HomePage() {
         <div className="mx-auto w-full px-4 py-10 sm:px-6 sm:py-14 lg:px-10 xl:px-14">
           <div className="grid items-center gap-8 lg:grid-cols-12">
             <div className="space-y-5 lg:col-span-6">
-              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-l-4 border-[#FFC72C] pl-3 font-tech text-xs font-semibold uppercase tracking-wider text-[#FFC72C]">
+              <div className="flex flex-col gap-0.5 border-l-4 border-[#FFC72C] pl-3 font-tech text-xs font-semibold uppercase tracking-wider text-[#FFC72C] sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-2.5 sm:gap-y-1">
                 <span>{hero?.eyebrow || "University of Michigan · Est. 1941"}</span>
-                <span aria-hidden="true" className="text-white/40">
+                <span aria-hidden="true" className="hidden text-white/40 sm:inline">
                   /
                 </span>
                 <span className="text-slate-200">{activeSemester.name}</span>
@@ -469,11 +472,11 @@ export default async function HomePage() {
                   sizes="(max-width: 1024px) 100vw, 42vw"
                   className="aspect-[16/10] w-full object-cover"
                 />
-                <figcaption className="flex items-center justify-between gap-2 border-t border-white/10 px-3.5 py-2.5 font-tech text-xs text-slate-300">
+                <figcaption className="flex items-center justify-between gap-2 border-t border-white/10 py-0.5 pl-3.5 pr-2 font-tech text-xs text-slate-300">
                   <span>EECS Building · North Campus</span>
                   <Link
                     href="/db-cafe"
-                    className="font-semibold text-[#FFC72C] hover:underline"
+                    className="inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap px-1.5 font-semibold text-[#FFC72C] hover:underline"
                   >
                     Visit dB Cafe →
                   </Link>
@@ -504,7 +507,7 @@ export default async function HomePage() {
               style={{ borderColor: "var(--border-rule)" }}
             >
               <div
-                className="font-tech text-2xl font-bold tabular-nums sm:text-3xl"
+                className="font-tech text-2xl font-bold tracking-tight tabular-nums sm:text-3xl"
                 style={{ color: "var(--brand-ieee-blue)" }}
               >
                 {metric.value}

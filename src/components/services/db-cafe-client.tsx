@@ -3,7 +3,7 @@
 import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Clock, Coffee, ShoppingCart } from "lucide-react";
+import { CheckCircle2, Clock, Coffee, ShoppingCart } from "lucide-react";
 import { useAuthProfile } from "@/components/providers/auth-profile-provider";
 import { HairlineSection } from "@/components/ui/hairline-section";
 import { StatusLabel } from "@/components/ui/status-label";
@@ -107,37 +107,38 @@ export function DbCafeClient({
               </div>
               {liveStatus && (
                 <span
-                  className="inline-flex items-center gap-1.5 px-2.5 py-0.5 font-tech text-[11px] font-bold uppercase tracking-wider"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 font-tech text-xs font-bold uppercase tracking-wider whitespace-nowrap"
                   style={{
                     backgroundColor: liveStatus.isOpen
-                      ? "rgba(22, 163, 74, 0.2)"
-                      : "rgba(255, 255, 255, 0.12)",
+                      ? "rgba(255, 199, 44, 0.16)"
+                      : "rgba(255, 255, 255, 0.10)",
                     border: liveStatus.isOpen
-                      ? "1px solid #4ADE80"
-                      : "1px solid rgba(255, 255, 255, 0.3)",
-                    color: liveStatus.isOpen ? "#86EFAC" : "#E2E8F0",
+                      ? "1px solid #FFC72C"
+                      : "1px solid rgba(255, 255, 255, 0.30)",
+                    color: liveStatus.isOpen ? "#FFC72C" : "#E2E8F0",
                   }}
                   title={liveStatus.detail}
                 >
-                  <span
-                    className="h-2 w-2 rounded-full"
-                    style={{
-                      backgroundColor: liveStatus.isOpen ? "#4ADE80" : "#94A3B8",
-                    }}
-                  />
+                  {liveStatus.isOpen ? (
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  )}
                   {liveStatus.label}
                 </span>
               )}
             </div>
-            <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
+            <h1 className="font-editorial text-3xl sm:text-4xl font-normal text-balance">
               The dB Cafe
             </h1>
-            <p className="text-sm sm:text-base text-slate-200 leading-relaxed">
+            <p className="max-w-2xl text-sm sm:text-base text-slate-200 leading-relaxed text-pretty">
               Student-run snacks, drinks, and hot ramen in the EECS Building.
               We accept <strong>Cash</strong> and{" "}
-              <strong>Venmo ({DB_CAFE_VENMO_HANDLE})</strong>. All proceeds fund
-              IEEE-HKN Beta Epsilon peer tutoring, outreach, and student
-              services.
+              <strong className="whitespace-nowrap">
+                Venmo ({DB_CAFE_VENMO_HANDLE})
+              </strong>
+              . All proceeds fund IEEE-HKN Beta Epsilon peer tutoring, outreach,
+              and student services.
             </p>
 
             {(canUseRegister || canEdit) && (
@@ -224,7 +225,7 @@ export function DbCafeClient({
                           aria-hidden="true"
                         />
                       </div>
-                      <div className="font-editorial text-2xl">
+                      <div className="font-editorial text-2xl tabular-nums">
                         {row.hours_text}
                       </div>
                       {row.notes && (
@@ -325,14 +326,14 @@ export function DbCafeClient({
 
                           <div className="shrink-0 text-right">
                             <div
-                              className="font-tech text-sm font-bold"
+                              className="font-tech text-sm font-bold tabular-nums"
                               style={{ color: "var(--brand-ieee-blue)" }}
                             >
                               {formatPriceCents(item.price_cents)}
                             </div>
                             {showHknPrices && hknPrice !== undefined && (
                               <div
-                                className="font-tech text-[11px]"
+                                className="font-tech text-xs tabular-nums"
                                 style={{ color: "var(--text-muted)" }}
                               >
                                 {formatPriceCents(hknPrice)} IEEE-HKN

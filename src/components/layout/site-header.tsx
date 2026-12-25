@@ -605,27 +605,34 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
                         <Eye className="h-3.5 w-3.5" aria-hidden={true} />
                         <span>View As Role</span>
                       </label>
-                      <select
-                        id="header-view-as-select"
-                        value={viewAs ?? ""}
-                        disabled={viewAsPending}
-                        onChange={(e) => void handleViewAsChange(e.target.value)}
-                        className="min-h-[44px] w-full border px-2.5 font-ui text-xs font-semibold disabled:opacity-60"
-                        style={{
-                          borderColor: "var(--border-rule)",
-                          backgroundColor: "var(--bg-surface)",
-                          color: "var(--text-primary)",
-                        }}
-                      >
-                        <option value="">
-                          {realIsAdmin ? "My Admin View" : "My Officer View"}
-                        </option>
-                        {getAllowedViewAsOptions(realIsAdmin, realIsOfficer).map((opt) => (
-                          <option key={opt.value} value={opt.value}>
-                            {opt.label}
+                      <div className="relative">
+                        <select
+                          id="header-view-as-select"
+                          value={viewAs ?? ""}
+                          disabled={viewAsPending}
+                          onChange={(e) => void handleViewAsChange(e.target.value)}
+                          className="min-h-[44px] w-full appearance-none border pl-3 pr-10 font-ui text-xs font-semibold disabled:opacity-60"
+                          style={{
+                            borderColor: "var(--border-rule)",
+                            backgroundColor: "var(--bg-surface)",
+                            color: "var(--text-primary)",
+                          }}
+                        >
+                          <option value="">
+                            {realIsAdmin ? "My Admin View" : "My Officer View"}
                           </option>
-                        ))}
-                      </select>
+                          {getAllowedViewAsOptions(realIsAdmin, realIsOfficer).map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                        <ChevronDown
+                          className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                          style={{ color: "var(--text-muted)" }}
+                          aria-hidden={true}
+                        />
+                      </div>
                     </div>
                   )}
 
@@ -704,7 +711,7 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
           role="dialog"
           aria-modal="true"
           aria-label="Navigation menu"
-          className="md:hidden max-h-[calc(100dvh-74px)] overflow-y-auto border-t"
+          className="md:hidden max-h-[calc(100svh-74px)] overflow-y-auto overscroll-contain border-t"
           style={{
             backgroundColor: "var(--bg-canvas)",
             borderColor: "var(--border-rule)",
@@ -854,33 +861,40 @@ export function SiteHeader({ profile: profileProp }: SiteHeaderProps) {
               >
                 <label
                   htmlFor="mobile-view-as-select"
-                  className="flex items-center gap-1.5 font-tech text-[10px] font-bold uppercase tracking-wider"
+                  className="flex items-center gap-1.5 font-tech text-xs font-bold uppercase tracking-wider"
                   style={{ color: "var(--text-muted)" }}
                 >
                   <Eye className="h-3.5 w-3.5" aria-hidden={true} />
                   <span>{realIsAdmin ? "Admin Preview (View As)" : "Officer Preview (View As)"}</span>
                 </label>
-                <select
-                  id="mobile-view-as-select"
-                  value={viewAs ?? ""}
-                  disabled={viewAsPending}
-                  onChange={(e) => void handleViewAsChange(e.target.value)}
-                  className="min-h-[44px] w-full border px-2.5 font-ui text-xs font-semibold normal-case tracking-normal disabled:opacity-60"
-                  style={{
-                    borderColor: "var(--border-rule)",
-                    backgroundColor: "var(--bg-surface)",
-                    color: "var(--text-primary)",
-                  }}
-                >
-                  <option value="">
-                    {realIsAdmin ? "My Admin View" : "My Officer View"}
-                  </option>
-                  {getAllowedViewAsOptions(realIsAdmin, realIsOfficer).map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
+                <div className="relative">
+                  <select
+                    id="mobile-view-as-select"
+                    value={viewAs ?? ""}
+                    disabled={viewAsPending}
+                    onChange={(e) => void handleViewAsChange(e.target.value)}
+                    className="min-h-[44px] w-full appearance-none border pl-3 pr-10 font-ui text-xs font-semibold normal-case tracking-normal disabled:opacity-60"
+                    style={{
+                      borderColor: "var(--border-rule)",
+                      backgroundColor: "var(--bg-surface)",
+                      color: "var(--text-primary)",
+                    }}
+                  >
+                    <option value="">
+                      {realIsAdmin ? "My Admin View" : "My Officer View"}
                     </option>
-                  ))}
-                </select>
+                    {getAllowedViewAsOptions(realIsAdmin, realIsOfficer).map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                    style={{ color: "var(--text-muted)" }}
+                    aria-hidden={true}
+                  />
+                </div>
               </div>
             )}
 

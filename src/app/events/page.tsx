@@ -81,7 +81,7 @@ export default async function EventsPage({
             Events &amp; Service Shifts
           </h1>
           <p
-            className="max-w-2xl text-sm leading-relaxed"
+            className="max-w-2xl text-sm sm:text-base leading-relaxed"
             style={{ color: "var(--text-secondary)" }}
           >
             RSVP for tutoring, dB Cafe shifts, outreach, professional

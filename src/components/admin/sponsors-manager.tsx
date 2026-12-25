@@ -236,8 +236,7 @@ export function SponsorsManager({
         <button
           type="submit"
           disabled={!canEdit || saving}
-          className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
-          style={{ borderBottom: "3px solid #FFC72C" }}
+          className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
         >
           <Plus className="h-4 w-4" aria-hidden={true} />
           {saving ? "Saving..." : form.id ? "Update Partner" : "Add Partner"}
@@ -246,7 +245,7 @@ export function SponsorsManager({
 
       <div className="lg:col-span-7 space-y-4">
         <div
-          className="font-tech text-xs font-bold uppercase tracking-widest"
+          className="font-tech text-xs font-bold uppercase tracking-widest tabular-nums"
           style={{ color: "var(--text-muted)" }}
         >
           Corporate Partners &amp; Event Hosts ({sortedPartners.length})
@@ -278,7 +277,7 @@ export function SponsorsManager({
                 <button
                   type="button"
                   onClick={() => loadSponsor(s)}
-                  className="inline-flex min-h-[40px] items-center border px-3 font-tech text-xs font-bold uppercase"
+                  className="inline-flex min-h-[44px] items-center border px-3 font-tech text-xs font-bold uppercase"
                   style={{
                     borderColor: "var(--border-rule)",
                     color: "var(--brand-ieee-blue)",
@@ -291,7 +290,7 @@ export function SponsorsManager({
                     type="button"
                     onClick={() => handleDelete(s.id)}
                     aria-label={`Delete ${s.name}`}
-                    className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center border"
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border"
                     style={{
                       borderColor: "var(--brand-scarlet)",
                       color: "var(--brand-scarlet)",

@@ -44,11 +44,11 @@ export default async function ElecteeOnboardingPage({
           >
             Electee Onboarding
           </div>
-          <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
+          <h1 className="font-editorial text-3xl sm:text-4xl font-normal text-balance">
             Welcome to Your Electee Class
           </h1>
           <p
-            className="max-w-2xl text-sm leading-relaxed"
+            className="max-w-[75ch] text-sm leading-relaxed"
             style={{ color: "var(--text-secondary)" }}
           >
             Confirm a few essentials so we can set up your credit tracker. Your

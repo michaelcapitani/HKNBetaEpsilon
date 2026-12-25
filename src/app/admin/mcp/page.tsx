@@ -177,7 +177,7 @@ export default async function AdminMcpLogsPage() {
               member and officer personal access tokens.
             </p>
           </div>
-          <div className="font-tech text-xs font-bold uppercase tracking-wider text-[#FFC72C]">
+          <div className="font-tech text-xs font-bold uppercase tracking-wider text-[#FFC72C] tabular-nums">
             {rows.length} Recent Call{rows.length === 1 ? "" : "s"}
           </div>
         </div>

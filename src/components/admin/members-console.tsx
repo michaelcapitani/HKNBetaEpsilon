@@ -3,6 +3,7 @@
 import * as React from "react";
 import {
   CheckCircle2,
+  ChevronDown,
   Download,
   FileSpreadsheet,
   Mail,
@@ -298,7 +299,7 @@ export function MembersConsole({
           Electee Queue & Pre-Approval
           {pendingRequests.length > 0 && (
             <span
-              className="px-1.5 py-0.5 font-tech text-[10px] font-bold text-[#002855]"
+              className="px-1.5 py-0.5 font-tech text-xs font-bold tabular-nums text-[#002855]"
               style={{ backgroundColor: "#FFC72C" }}
             >
               {pendingRequests.length}
@@ -374,25 +375,32 @@ export function MembersConsole({
               >
                 Filter
               </label>
-              <select
-                id="roster-status-filter"
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="min-h-[44px] border px-3 text-sm"
-                style={{
-                  backgroundColor: "var(--bg-canvas)",
-                  borderColor: "var(--border-rule)",
-                  color: "var(--text-primary)",
-                }}
-              >
-                <option value="all">All Profiles ({profiles.length})</option>
-                <option value="officers">Officers Only</option>
-                {MEMBERSHIP_STATUS_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  id="roster-status-filter"
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  className="min-h-[44px] appearance-none border pl-3 pr-10 text-sm"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-rule)",
+                    color: "var(--text-primary)",
+                  }}
+                >
+                  <option value="all">All Profiles ({profiles.length})</option>
+                  <option value="officers">Officers Only</option>
+                  {MEMBERSHIP_STATUS_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                  style={{ color: "var(--text-muted)" }}
+                  aria-hidden="true"
+                />
+              </div>
               <button
                 type="button"
                 onClick={handleExportMembersCsv}
@@ -524,51 +532,65 @@ export function MembersConsole({
                           >
                             Layer 1 · Membership Status
                           </label>
-                          <select
-                            id={`status-${member.id}`}
-                            name="membership_status"
-                            defaultValue={member.membership_status}
-                            className="min-h-[44px] w-full border px-3 text-sm"
-                            style={{
-                              backgroundColor: "var(--bg-canvas)",
-                              borderColor: "var(--border-rule)",
-                              color: "var(--text-primary)",
-                            }}
-                          >
-                            {MEMBERSHIP_STATUS_OPTIONS.map((opt) => (
-                              <option key={opt.value} value={opt.value}>
-                                {opt.label}
-                              </option>
-                            ))}
-                          </select>
+                          <div className="relative">
+                            <select
+                              id={`status-${member.id}`}
+                              name="membership_status"
+                              defaultValue={member.membership_status}
+                              className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                              style={{
+                                backgroundColor: "var(--bg-canvas)",
+                                borderColor: "var(--border-rule)",
+                                color: "var(--text-primary)",
+                              }}
+                            >
+                              {MEMBERSHIP_STATUS_OPTIONS.map((opt) => (
+                                <option key={opt.value} value={opt.value}>
+                                  {opt.label}
+                                </option>
+                              ))}
+                            </select>
+                            <ChevronDown
+                              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                              style={{ color: "var(--text-muted)" }}
+                              aria-hidden="true"
+                            />
+                          </div>
 
                           <label
                             htmlFor={`level-${member.id}`}
-                            className="block pt-1 font-tech text-[11px] font-bold uppercase tracking-wider"
+                            className="block pt-1 font-tech text-xs font-bold uppercase tracking-wider"
                             style={{ color: "var(--text-muted)" }}
                           >
                             Electee Track Level
                           </label>
-                          <select
-                            id={`level-${member.id}`}
-                            name="electee_level"
-                            defaultValue={
-                              member.electee_level === "grad"
-                                ? "grad"
-                                : "undergrad"
-                            }
-                            className="min-h-[44px] w-full border px-3 text-sm"
-                            style={{
-                              backgroundColor: "var(--bg-canvas)",
-                              borderColor: "var(--border-input)",
-                              color: "var(--text-primary)",
-                            }}
-                          >
-                            <option value="undergrad">
-                              Undergraduate Electee
-                            </option>
-                            <option value="grad">Graduate Electee</option>
-                          </select>
+                          <div className="relative">
+                            <select
+                              id={`level-${member.id}`}
+                              name="electee_level"
+                              defaultValue={
+                                member.electee_level === "grad"
+                                  ? "grad"
+                                  : "undergrad"
+                              }
+                              className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                              style={{
+                                backgroundColor: "var(--bg-canvas)",
+                                borderColor: "var(--border-input)",
+                                color: "var(--text-primary)",
+                              }}
+                            >
+                              <option value="undergrad">
+                                Undergraduate Electee
+                              </option>
+                              <option value="grad">Graduate Electee</option>
+                            </select>
+                            <ChevronDown
+                              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                              style={{ color: "var(--text-muted)" }}
+                              aria-hidden="true"
+                            />
+                          </div>
                         </div>
 
                         {/* Layer 2: Officer Position */}
@@ -634,7 +656,7 @@ export function MembersConsole({
                           </span>
                           {!canEditAdminFlags && (
                             <span
-                              className="font-tech text-[11px]"
+                              className="font-tech text-xs"
                               style={{ color: "var(--text-muted)" }}
                             >
                               Admin-only (read-only for non-Admin member managers)
@@ -643,7 +665,7 @@ export function MembersConsole({
                         </div>
 
                         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                          <label className="flex min-h-[40px] items-center gap-2 text-xs font-semibold">
+                          <label className="flex min-h-[44px] items-center gap-2 text-xs font-semibold">
                             <input
                               type="checkbox"
                               name="is_admin"
@@ -654,7 +676,7 @@ export function MembersConsole({
                             <span>Admin (Full Control)</span>
                           </label>
 
-                          <label className="flex min-h-[40px] items-center gap-2 text-xs font-semibold">
+                          <label className="flex min-h-[44px] items-center gap-2 text-xs font-semibold">
                             <input
                               type="checkbox"
                               name="is_advisor"
@@ -668,7 +690,7 @@ export function MembersConsole({
                           {GRANULAR_FLAGS.map((flag) => (
                             <label
                               key={flag.key}
-                              className="flex min-h-[40px] items-center gap-2 text-xs"
+                              className="flex min-h-[44px] items-center gap-2 text-xs"
                             >
                               <input
                                 type="checkbox"
@@ -694,11 +716,7 @@ export function MembersConsole({
                           <button
                             type="submit"
                             disabled={isPending}
-                            className="inline-flex min-h-[44px] items-center px-5 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
-                            style={{
-                              backgroundColor: "#002855",
-                              borderBottom: "3px solid #FFC72C",
-                            }}
+                            className="inline-flex min-h-[44px] items-center bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
                           >
                             {isPending ? "Saving..." : "Save Permissions"}
                           </button>
@@ -787,11 +805,7 @@ export function MembersConsole({
                           type="button"
                           disabled={isPending}
                           onClick={() => handleReviewRequest(req.id, "approved")}
-                          className="inline-flex min-h-[44px] items-center px-4 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
-                          style={{
-                            backgroundColor: "#002855",
-                            borderBottom: "3px solid #FFC72C",
-                          }}
+                          className="inline-flex min-h-[44px] items-center bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
                         >
                           Approve as Electee
                         </button>
@@ -870,24 +884,31 @@ export function MembersConsole({
                   >
                     Assign Status
                   </label>
-                  <select
-                    id="preapprove-status"
-                    name="membership_status"
-                    defaultValue="electee"
-                    disabled={!canEditMembers}
-                    className="min-h-[44px] w-full border px-3 text-sm"
-                    style={{
-                      backgroundColor: "var(--bg-canvas)",
-                      borderColor: "var(--border-rule)",
-                      color: "var(--text-primary)",
-                    }}
-                  >
-                    {MEMBERSHIP_STATUS_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="relative">
+                    <select
+                      id="preapprove-status"
+                      name="membership_status"
+                      defaultValue="electee"
+                      disabled={!canEditMembers}
+                      className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                      style={{
+                        backgroundColor: "var(--bg-canvas)",
+                        borderColor: "var(--border-rule)",
+                        color: "var(--text-primary)",
+                      }}
+                    >
+                      {MEMBERSHIP_STATUS_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown
+                      className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                      style={{ color: "var(--text-muted)" }}
+                      aria-hidden="true"
+                    />
+                  </div>
                 </div>
 
                 <div className="space-y-1.5">
@@ -917,11 +938,7 @@ export function MembersConsole({
               <button
                 type="submit"
                 disabled={!canEditMembers || isPending}
-                className="inline-flex min-h-[44px] items-center px-5 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
-                style={{
-                  backgroundColor: "#002855",
-                  borderBottom: "3px solid #FFC72C",
-                }}
+                className="inline-flex min-h-[44px] items-center bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
               >
                 {isPending ? "Processing..." : "Pre-Approve Emails"}
               </button>
@@ -1022,53 +1039,92 @@ export function MembersConsole({
             )}
 
             {csvPreview.rows.length > 0 && (
-              <div className="overflow-x-auto border" style={{ borderColor: "var(--border-rule)" }}>
-                <table className="w-full text-left text-xs">
-                  <thead
-                    className="border-b font-tech uppercase tracking-wider"
-                    style={{
-                      borderColor: "var(--border-rule)",
-                      color: "var(--text-muted)",
-                    }}
-                  >
-                    <tr>
-                      <th className="px-3 py-2">Email</th>
-                      <th className="px-3 py-2">Name</th>
-                      <th className="px-3 py-2">Status</th>
-                      <th className="px-3 py-2">Major</th>
-                      <th className="px-3 py-2">Initiation</th>
-                      <th className="px-3 py-2">Contact Default</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y" style={{ borderColor: "var(--border-rule)" }}>
-                    {csvPreview.rows.slice(0, 12).map((row) => (
-                      <tr key={row.email}>
-                        <td className="px-3 py-2 font-tech">{row.email}</td>
-                        <td className="px-3 py-2">{row.full_name || "—"}</td>
-                        <td className="px-3 py-2">
-                          {formatMembershipStatus(row.membership_status as MembershipStatus)}
-                        </td>
-                        <td className="px-3 py-2">{row.major ?? "—"}</td>
-                        <td className="px-3 py-2">{row.initiation_term ?? "—"}</td>
-                        <td className="px-3 py-2">
-                          <StatusLabel tone="neutral" label="Private" />
-                        </td>
+              <>
+                <div
+                  role="region"
+                  aria-label="CSV import preview"
+                  tabIndex={0}
+                  className="hidden md:block overflow-x-auto border"
+                  style={{ borderColor: "var(--border-rule)" }}
+                >
+                  <table className="w-full text-left text-xs">
+                    <thead
+                      className="border-b font-tech uppercase tracking-wider"
+                      style={{
+                        borderColor: "var(--border-rule)",
+                        backgroundColor: "var(--bg-surface)",
+                        color: "var(--text-muted)",
+                      }}
+                    >
+                      <tr>
+                        <th className="px-3 py-2">Email</th>
+                        <th className="px-3 py-2">Name</th>
+                        <th className="px-3 py-2">Status</th>
+                        <th className="px-3 py-2">Major</th>
+                        <th className="px-3 py-2">Initiation</th>
+                        <th className="px-3 py-2">Contact Default</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody className="divide-y" style={{ borderColor: "var(--border-rule)" }}>
+                      {csvPreview.rows.slice(0, 12).map((row) => (
+                        <tr key={row.email}>
+                          <td className="px-3 py-2 font-tech">{row.email}</td>
+                          <td className="px-3 py-2">{row.full_name || "—"}</td>
+                          <td className="px-3 py-2">
+                            {formatMembershipStatus(row.membership_status as MembershipStatus)}
+                          </td>
+                          <td className="px-3 py-2">{row.major ?? "—"}</td>
+                          <td className="px-3 py-2 font-tech tabular-nums">{row.initiation_term ?? "—"}</td>
+                          <td className="px-3 py-2">
+                            <StatusLabel tone="neutral" label="Private" />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div
+                  className="md:hidden divide-y border"
+                  style={{ borderColor: "var(--border-rule)" }}
+                >
+                  {csvPreview.rows.slice(0, 12).map((row) => (
+                    <div key={row.email} className="p-3.5 space-y-1.5 text-xs">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="font-semibold truncate">
+                            {row.full_name || "—"}
+                          </div>
+                          <div
+                            className="font-tech truncate"
+                            style={{ color: "var(--text-muted)" }}
+                          >
+                            {row.email}
+                          </div>
+                        </div>
+                        <StatusLabel tone="neutral" label="Private" />
+                      </div>
+                      <div
+                        className="flex flex-wrap gap-x-3 gap-y-1 font-tech tabular-nums"
+                        style={{ color: "var(--text-secondary)" }}
+                      >
+                        <span>
+                          {formatMembershipStatus(row.membership_status as MembershipStatus)}
+                        </span>
+                        {row.major && <span>· {row.major}</span>}
+                        {row.initiation_term && <span>· {row.initiation_term}</span>}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
             )}
 
             <button
               type="button"
               disabled={!canEditMembers || isPending || csvPreview.rows.length === 0}
               onClick={handleCsvImport}
-              className="inline-flex min-h-[44px] items-center px-5 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
-              style={{
-                backgroundColor: "#002855",
-                borderBottom: "3px solid #FFC72C",
-              }}
+              className="inline-flex min-h-[44px] items-center bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white tabular-nums transition-colors hover:bg-[#001B3A] disabled:opacity-50"
             >
               {isPending
                 ? "Importing Roster..."

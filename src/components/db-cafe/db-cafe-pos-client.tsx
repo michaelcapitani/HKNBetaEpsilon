@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   ArrowDownToLine,
   CheckCircle2,
+  ChevronDown,
   Edit3,
   Package,
   Plus,
@@ -617,7 +618,7 @@ export function DbCafePosClient({
 
         <div className="flex flex-wrap items-center gap-2">
           <span
-            className="border px-2.5 py-1.5 font-tech text-[11px] uppercase"
+            className="border px-2.5 py-2 font-tech text-xs uppercase"
             style={{
               borderColor: "var(--border-rule)",
               backgroundColor: "var(--bg-surface)",
@@ -688,7 +689,7 @@ export function DbCafePosClient({
           <button
             type="button"
             onClick={() => setBanner(null)}
-            className="font-tech text-xs font-bold uppercase underline"
+            className="inline-flex min-h-[44px] items-center px-2 font-tech text-xs font-bold uppercase underline"
             style={{ color: "var(--text-muted)" }}
           >
             Dismiss
@@ -765,14 +766,14 @@ export function DbCafePosClient({
                               </div>
                               <div className="flex flex-wrap items-baseline gap-2">
                                 <span
-                                  className="font-tech text-base font-bold"
+                                  className="font-tech text-base font-bold tabular-nums"
                                   style={{ color: "var(--brand-ieee-blue)" }}
                                 >
                                   {formatPriceCents(displayPrice)}
                                 </span>
                                 {item.hkn_price_cents !== null && (
                                   <span
-                                    className="font-tech text-[11px]"
+                                    className="font-tech text-xs tabular-nums"
                                     style={{ color: "var(--text-muted)" }}
                                   >
                                     {isHknPrice
@@ -783,7 +784,7 @@ export function DbCafePosClient({
                               </div>
                             </div>
 
-                            <div className="mt-2 flex items-center justify-between text-[11px] font-tech">
+                            <div className="mt-2 flex items-center justify-between text-xs font-tech tabular-nums">
                               <span
                                 style={{
                                   color: isOut
@@ -839,7 +840,7 @@ export function DbCafePosClient({
                   <button
                     type="button"
                     onClick={() => setCart([])}
-                    className="font-tech text-xs font-bold uppercase underline"
+                    className="inline-flex min-h-[44px] items-center px-2 font-tech text-xs font-bold uppercase underline"
                     style={{ color: "var(--text-muted)" }}
                   >
                     Clear
@@ -877,22 +878,22 @@ export function DbCafePosClient({
                             {line.item.name}
                             {line.customPrice && (
                               <span
-                                className="ml-1.5 font-tech text-[10px] uppercase"
+                                className="ml-1.5 font-tech text-xs uppercase"
                                 style={{ color: "var(--status-pending)" }}
                               >
                                 (Custom)
                               </span>
                             )}
                           </span>
-                          <span className="font-tech text-sm font-bold shrink-0">
+                          <span className="font-tech text-sm font-bold tabular-nums shrink-0">
                             {formatPriceCents(lineTotal)}
                           </span>
                         </div>
 
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <label className="inline-flex items-center gap-1 text-xs">
+                          <label className="inline-flex items-center gap-1.5 text-xs">
                             <span
-                              className="font-tech text-[11px]"
+                              className="font-tech text-xs"
                               style={{ color: "var(--text-muted)" }}
                             >
                               Unit $
@@ -909,7 +910,7 @@ export function DbCafePosClient({
                                   e.target.value
                                 )
                               }
-                              className="w-20 border px-2 py-1 font-tech text-xs"
+                              className="min-h-[44px] w-20 border px-2 font-tech text-xs tabular-nums"
                               style={{
                                 backgroundColor: "var(--bg-canvas)",
                                 borderColor: "var(--border-rule)",
@@ -924,11 +925,11 @@ export function DbCafePosClient({
                                 updateCartQty(line.item.id, line.quantity - 1)
                               }
                               aria-label={`Decrease ${line.item.name} quantity`}
-                              className="px-2.5 py-1 font-tech text-sm font-bold hover:bg-[var(--bg-canvas)]"
+                              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center font-tech text-sm font-bold hover:bg-[var(--bg-canvas)]"
                             >
                               −
                             </button>
-                            <span className="min-w-[28px] text-center font-tech text-xs font-bold">
+                            <span className="min-w-[32px] text-center font-tech text-xs font-bold tabular-nums">
                               {line.quantity}
                             </span>
                             <button
@@ -937,7 +938,7 @@ export function DbCafePosClient({
                                 updateCartQty(line.item.id, line.quantity + 1)
                               }
                               aria-label={`Increase ${line.item.name} quantity`}
-                              className="px-2.5 py-1 font-tech text-sm font-bold hover:bg-[var(--bg-canvas)]"
+                              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center font-tech text-sm font-bold hover:bg-[var(--bg-canvas)]"
                             >
                               +
                             </button>
@@ -950,8 +951,8 @@ export function DbCafePosClient({
               )}
 
               {/* Pricing & Mode Toggles */}
-              <div className="flex flex-wrap gap-4 text-xs">
-                <label className="inline-flex items-center gap-2 font-ui font-semibold cursor-pointer">
+              <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs">
+                <label className="inline-flex min-h-[44px] items-center gap-2 font-ui font-semibold cursor-pointer">
                   <input
                     type="checkbox"
                     checked={isHknPrice}
@@ -961,7 +962,7 @@ export function DbCafePosClient({
                   <span>IEEE-HKN Member Price</span>
                 </label>
 
-                <label className="inline-flex items-center gap-2 font-ui font-semibold cursor-pointer">
+                <label className="inline-flex min-h-[44px] items-center gap-2 font-ui font-semibold cursor-pointer">
                   <input
                     type="checkbox"
                     checked={isReturn}
@@ -975,7 +976,7 @@ export function DbCafePosClient({
               {/* Payment Method */}
               <div className="space-y-2.5">
                 <div
-                  className="font-tech text-[11px] font-bold uppercase tracking-wider"
+                  className="font-tech text-xs font-bold uppercase tracking-wider"
                   style={{ color: "var(--text-muted)" }}
                 >
                   Payment Method
@@ -1051,7 +1052,7 @@ export function DbCafePosClient({
                         value={cashGiven}
                         onChange={(e) => setCashGiven(e.target.value)}
                         placeholder="0.00"
-                        className="w-24 border px-2 py-1 text-right font-tech text-sm"
+                        className="min-h-[44px] w-24 border px-2 text-right font-tech text-sm tabular-nums"
                         style={{
                           borderColor: "var(--border-rule)",
                           backgroundColor: "var(--bg-surface)",
@@ -1064,7 +1065,7 @@ export function DbCafePosClient({
                         onClick={() =>
                           setCashGiven((cartSubtotalCents / 100).toFixed(2))
                         }
-                        className="min-h-[44px] border px-2 font-tech text-xs font-bold uppercase hover:bg-[var(--bg-surface)]"
+                        className="min-h-[44px] min-w-[44px] border px-2.5 font-tech text-xs font-bold uppercase hover:bg-[var(--bg-surface)]"
                         style={{
                           borderColor: "var(--brand-gold)",
                           color: "var(--brand-gold-ink)",
@@ -1077,7 +1078,7 @@ export function DbCafePosClient({
                           key={amt}
                           type="button"
                           onClick={() => setCashGiven(String(amt))}
-                          className="min-h-[44px] border px-2 font-tech text-xs font-bold hover:bg-[var(--bg-surface)]"
+                          className="min-h-[44px] min-w-[44px] border px-2.5 font-tech text-xs font-bold tabular-nums hover:bg-[var(--bg-surface)]"
                           style={{ borderColor: "var(--border-rule)" }}
                         >
                           ${amt}
@@ -1085,7 +1086,7 @@ export function DbCafePosClient({
                       ))}
                     </div>
                     {changeCents !== null && (
-                      <div className="flex items-center justify-between font-tech text-xs font-bold">
+                      <div className="flex items-center justify-between font-tech text-xs font-bold tabular-nums">
                         <span>{changeCents >= 0 ? "Change Due" : "Short"}</span>
                         <span
                           style={{
@@ -1111,7 +1112,7 @@ export function DbCafePosClient({
                     }}
                   >
                     <div
-                      className="font-tech text-[11px] uppercase"
+                      className="font-tech text-xs uppercase"
                       style={{ color: "var(--text-muted)" }}
                     >
                       Venmo Handle
@@ -1143,12 +1144,9 @@ export function DbCafePosClient({
                 type="button"
                 disabled={isPending || cart.length === 0}
                 onClick={submitOrder}
-                className="min-h-[48px] w-full font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-45"
+                className="min-h-[48px] w-full font-ui text-xs font-bold uppercase tracking-wider text-white transition-opacity hover:opacity-90 disabled:opacity-45"
                 style={{
                   backgroundColor: isReturn ? "#BA0C2F" : "#002855",
-                  borderBottom: isReturn
-                    ? "3px solid #7A071E"
-                    : "3px solid #FFC72C",
                 }}
               >
                 {isPending
@@ -1184,8 +1182,7 @@ export function DbCafePosClient({
             <button
               type="button"
               onClick={openNewItemModal}
-              className="inline-flex min-h-[44px] items-center gap-2 bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white"
-              style={{ borderBottom: "3px solid #FFC72C" }}
+              className="inline-flex min-h-[44px] items-center gap-2 bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A]"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               <span>New Item</span>
@@ -1222,7 +1219,7 @@ export function DbCafePosClient({
                   <button
                     type="button"
                     onClick={() => setStockMode("add")}
-                    className="px-3 py-1.5 font-tech text-xs font-bold uppercase"
+                    className="min-h-[44px] px-3.5 font-tech text-xs font-bold uppercase"
                     style={{
                       backgroundColor:
                         stockMode === "add" ? "#002855" : "var(--bg-canvas)",
@@ -1235,7 +1232,7 @@ export function DbCafePosClient({
                   <button
                     type="button"
                     onClick={() => setStockMode("set")}
-                    className="px-3 py-1.5 font-tech text-xs font-bold uppercase"
+                    className="min-h-[44px] px-3.5 font-tech text-xs font-bold uppercase"
                     style={{
                       backgroundColor:
                         stockMode === "set" ? "#002855" : "var(--bg-canvas)",
@@ -1270,7 +1267,7 @@ export function DbCafePosClient({
                           {entry.item.name}
                         </div>
                         <div
-                          className="font-tech text-xs"
+                          className="font-tech text-xs tabular-nums"
                           style={{ color: "var(--brand-ieee-blue)" }}
                         >
                           {entry.item.stock_quantity} → {nextStock}
@@ -1292,7 +1289,7 @@ export function DbCafePosClient({
                                   )
                                 )
                               }
-                              className="border px-2.5 py-1 font-tech text-xs font-bold hover:bg-[var(--bg-surface)]"
+                              className="min-h-[44px] min-w-[44px] border px-2.5 font-tech text-xs font-bold tabular-nums hover:bg-[var(--bg-surface)]"
                               style={{ borderColor: "var(--border-rule)" }}
                             >
                               +{preset}
@@ -1316,7 +1313,7 @@ export function DbCafePosClient({
                               )
                             );
                           }}
-                          className="w-20 border px-2 py-1 text-center font-tech text-sm"
+                          className="min-h-[44px] w-20 border px-2 text-center font-tech text-sm tabular-nums"
                           style={{
                             borderColor: "var(--border-rule)",
                             backgroundColor: "var(--bg-surface)",
@@ -1330,7 +1327,7 @@ export function DbCafePosClient({
                               prev.filter((s) => s.item.id !== entry.item.id)
                             )
                           }
-                          className="font-tech text-xs uppercase underline"
+                          className="inline-flex min-h-[44px] items-center px-2 font-tech text-xs uppercase underline"
                           style={{ color: "var(--brand-scarlet)" }}
                         >
                           Remove
@@ -1365,8 +1362,7 @@ export function DbCafePosClient({
                   type="button"
                   disabled={isPending}
                   onClick={submitStockAdjustments}
-                  className="min-h-[44px] bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
-                  style={{ borderBottom: "3px solid #FFC72C" }}
+                  className="min-h-[44px] bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
                 >
                   {isPending ? "Saving..." : "Save Stock"}
                 </button>
@@ -1374,11 +1370,17 @@ export function DbCafePosClient({
             </div>
           )}
 
-          {/* Inventory Table */}
-          <div className="overflow-x-auto border" style={{ borderColor: "var(--border-rule)" }}>
+          {/* Inventory Table (Desktop) */}
+          <div
+            role="region"
+            aria-label="dB Cafe inventory table"
+            tabIndex={0}
+            className="hidden md:block overflow-x-auto border"
+            style={{ borderColor: "var(--border-rule)" }}
+          >
             <table className="w-full text-left text-sm">
               <thead
-                className="border-b font-tech text-[11px] uppercase tracking-wider"
+                className="border-b font-tech text-xs uppercase tracking-wider"
                 style={{
                   borderColor: "var(--border-rule)",
                   backgroundColor: "var(--bg-surface)",
@@ -1419,7 +1421,7 @@ export function DbCafePosClient({
                         )}
                       </td>
                       <td className="px-4 py-3 text-xs">{item.category}</td>
-                      <td className="px-4 py-3 font-tech text-xs">
+                      <td className="px-4 py-3 font-tech text-xs tabular-nums">
                         <span className="font-bold">
                           {formatPriceCents(item.price_cents)}
                         </span>
@@ -1433,12 +1435,12 @@ export function DbCafePosClient({
                         )}
                       </td>
                       <td
-                        className="px-4 py-3 font-tech text-xs"
+                        className="px-4 py-3 font-tech text-xs tabular-nums"
                         style={{ color: "var(--text-muted)" }}
                       >
                         {formatPriceCents(item.unit_cost_cents)}
                       </td>
-                      <td className="px-4 py-3 font-tech text-xs font-bold">
+                      <td className="px-4 py-3 font-tech text-xs font-bold tabular-nums">
                         <span
                           className="inline-flex items-center gap-1.5 border px-2 py-0.5"
                           style={{
@@ -1456,15 +1458,15 @@ export function DbCafePosClient({
                         >
                           <span>{item.stock_quantity}</span>
                           {isLow && (
-                            <span className="text-[10px] uppercase">Low</span>
+                            <span className="text-xs uppercase">Low</span>
                           )}
                         </span>
                       </td>
-                      <td className="px-4 py-3 font-tech text-xs">
+                      <td className="px-4 py-3 font-tech text-xs tabular-nums">
                         {item.total_sold}
                       </td>
                       <td
-                        className="px-4 py-3 font-tech text-xs max-w-[160px] truncate"
+                        className="px-4 py-3 font-tech text-xs tabular-nums max-w-[160px] truncate"
                         style={{ color: "var(--text-muted)" }}
                       >
                         {item.barcodes.length > 0
@@ -1476,7 +1478,7 @@ export function DbCafePosClient({
                           <button
                             type="button"
                             onClick={() => stageStockItem(item, 12)}
-                            className="border px-2.5 py-1 font-tech text-xs font-bold uppercase hover:bg-[var(--bg-surface)]"
+                            className="min-h-[44px] min-w-[44px] border px-2.5 font-tech text-xs font-bold uppercase tabular-nums hover:bg-[var(--bg-surface)]"
                             style={{
                               borderColor: "var(--brand-ieee-blue)",
                               color: "var(--brand-ieee-blue)",
@@ -1487,7 +1489,7 @@ export function DbCafePosClient({
                           <button
                             type="button"
                             onClick={() => stageStockItem(item, 24)}
-                            className="border px-2.5 py-1 font-tech text-xs font-bold uppercase hover:bg-[var(--bg-surface)]"
+                            className="min-h-[44px] min-w-[44px] border px-2.5 font-tech text-xs font-bold uppercase tabular-nums hover:bg-[var(--bg-surface)]"
                             style={{
                               borderColor: "var(--brand-gold)",
                               color: "var(--brand-gold-ink)",
@@ -1498,10 +1500,10 @@ export function DbCafePosClient({
                           <button
                             type="button"
                             onClick={() => openEditItemModal(item)}
-                            className="inline-flex items-center gap-1 border px-2.5 py-1 font-tech text-xs uppercase hover:bg-[var(--bg-surface)]"
+                            className="inline-flex min-h-[44px] items-center gap-1 border px-2.5 font-tech text-xs uppercase hover:bg-[var(--bg-surface)]"
                             style={{ borderColor: "var(--border-rule)" }}
                           >
-                            <Edit3 className="h-3 w-3" aria-hidden="true" />
+                            <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>Edit</span>
                           </button>
                         </div>
@@ -1511,6 +1513,125 @@ export function DbCafePosClient({
                 })}
               </tbody>
             </table>
+          </div>
+
+          {/* Inventory Stacked Rows (Mobile) */}
+          <div
+            className="md:hidden divide-y border"
+            style={{ borderColor: "var(--border-rule)" }}
+          >
+            {filteredStockItems.map((item) => {
+              const isOut = item.stock_quantity <= 0;
+              const isLow = item.stock_quantity > 0 && item.stock_quantity <= 5;
+              return (
+                <div
+                  key={item.id}
+                  className="p-4 space-y-3"
+                  style={{ opacity: item.is_active ? 1 : 0.55 }}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="font-ui text-sm font-bold leading-snug">
+                        {item.name}
+                      </div>
+                      <div
+                        className="font-tech text-xs uppercase"
+                        style={{ color: "var(--text-muted)" }}
+                      >
+                        {item.category}
+                        {!item.is_active ? " · Inactive" : ""}
+                      </div>
+                    </div>
+                    <span
+                      className="inline-flex shrink-0 items-center gap-1.5 border px-2 py-0.5 font-tech text-xs font-bold tabular-nums"
+                      style={{
+                        borderColor: isOut
+                          ? "var(--brand-scarlet)"
+                          : isLow
+                            ? "var(--brand-gold)"
+                            : "var(--border-rule)",
+                        color: isOut
+                          ? "var(--brand-scarlet)"
+                          : isLow
+                            ? "var(--brand-gold-ink)"
+                            : "var(--text-primary)",
+                      }}
+                    >
+                      <span>{item.stock_quantity}</span>
+                      {isLow && <span className="uppercase">Low</span>}
+                    </span>
+                  </div>
+
+                  <dl className="grid grid-cols-3 gap-2 font-tech text-xs tabular-nums">
+                    <div>
+                      <dt style={{ color: "var(--text-muted)" }}>Price</dt>
+                      <dd className="font-bold">
+                        {formatPriceCents(item.price_cents)}
+                        {item.hkn_price_cents !== null && (
+                          <div
+                            className="font-normal"
+                            style={{ color: "var(--brand-ieee-blue)" }}
+                          >
+                            {formatPriceCents(item.hkn_price_cents)} IEEE-HKN
+                          </div>
+                        )}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt style={{ color: "var(--text-muted)" }}>Cost</dt>
+                      <dd>{formatPriceCents(item.unit_cost_cents)}</dd>
+                    </div>
+                    <div>
+                      <dt style={{ color: "var(--text-muted)" }}>Sold</dt>
+                      <dd>{item.total_sold}</dd>
+                    </div>
+                  </dl>
+
+                  {item.barcodes.length > 0 && (
+                    <div
+                      className="truncate font-tech text-xs tabular-nums"
+                      style={{ color: "var(--text-muted)" }}
+                    >
+                      Barcodes: {item.barcodes.join(", ")}
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => stageStockItem(item, 12)}
+                      className="min-h-[44px] min-w-[44px] flex-1 border px-3 font-tech text-xs font-bold uppercase tabular-nums hover:bg-[var(--bg-surface)]"
+                      style={{
+                        borderColor: "var(--brand-ieee-blue)",
+                        color: "var(--brand-ieee-blue)",
+                      }}
+                    >
+                      +12
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => stageStockItem(item, 24)}
+                      className="min-h-[44px] min-w-[44px] flex-1 border px-3 font-tech text-xs font-bold uppercase tabular-nums hover:bg-[var(--bg-surface)]"
+                      style={{
+                        borderColor: "var(--brand-gold)",
+                        color: "var(--brand-gold-ink)",
+                      }}
+                    >
+                      +24
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openEditItemModal(item)}
+                      className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1 border px-3 font-tech text-xs uppercase hover:bg-[var(--bg-surface)]"
+                      style={{ borderColor: "var(--border-rule)" }}
+                    >
+                      <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Edit</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
@@ -1554,27 +1675,34 @@ export function DbCafePosClient({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <select
-                value={txTypeFilter}
-                onChange={(e) =>
-                  setTxTypeFilter(
-                    e.target.value as "all" | DbCafeTransactionType
-                  )
-                }
-                aria-label="Filter activity type"
-                className="min-h-[44px] border px-3 font-tech text-xs uppercase"
-                style={{
-                  backgroundColor: "var(--bg-canvas)",
-                  borderColor: "var(--border-rule)",
-                }}
-              >
-                <option value="all">All Types</option>
-                <option value="sale">Sale</option>
-                <option value="return">Return</option>
-                <option value="restock">Restock</option>
-                <option value="adjustment">Adjustment</option>
-                <option value="void">Void</option>
-              </select>
+              <div className="relative">
+                <select
+                  value={txTypeFilter}
+                  onChange={(e) =>
+                    setTxTypeFilter(
+                      e.target.value as "all" | DbCafeTransactionType
+                    )
+                  }
+                  aria-label="Filter activity type"
+                  className="min-h-[44px] appearance-none border pl-3 pr-10 font-tech text-xs uppercase"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-rule)",
+                  }}
+                >
+                  <option value="all">All Types</option>
+                  <option value="sale">Sale</option>
+                  <option value="return">Return</option>
+                  <option value="restock">Restock</option>
+                  <option value="adjustment">Adjustment</option>
+                  <option value="void">Void</option>
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                  style={{ color: "var(--text-muted)" }}
+                  aria-hidden="true"
+                />
+              </div>
 
               <button
                 type="button"
@@ -1630,7 +1758,7 @@ export function DbCafePosClient({
                 }}
               >
                 <div
-                  className="font-tech text-[11px] font-bold uppercase tracking-wider"
+                  className="font-tech text-xs font-bold uppercase tracking-wider"
                   style={{ color: "var(--text-muted)" }}
                 >
                   {card.label}
@@ -1642,11 +1770,17 @@ export function DbCafePosClient({
             ))}
           </div>
 
-          {/* Activity Ledger Table */}
-          <div className="overflow-x-auto border" style={{ borderColor: "var(--border-rule)" }}>
+          {/* Activity Ledger Table (Desktop) */}
+          <div
+            role="region"
+            aria-label="dB Cafe activity ledger"
+            tabIndex={0}
+            className="hidden md:block overflow-x-auto border"
+            style={{ borderColor: "var(--border-rule)" }}
+          >
             <table className="w-full text-left text-xs">
               <thead
-                className="border-b font-tech text-[11px] uppercase tracking-wider"
+                className="border-b font-tech text-xs uppercase tracking-wider"
                 style={{
                   borderColor: "var(--border-rule)",
                   backgroundColor: "var(--bg-surface)",
@@ -1701,7 +1835,7 @@ export function DbCafePosClient({
                         key={tx.id}
                         style={{ opacity: tx.voided_at ? 0.55 : 1 }}
                       >
-                        <td className="px-3 py-2.5 whitespace-nowrap font-tech">
+                        <td className="px-3 py-2.5 whitespace-nowrap font-tech tabular-nums">
                           {formatTxTime(tx.created_at)}
                         </td>
                         <td className="px-3 py-2.5 font-tech uppercase font-bold">
@@ -1748,14 +1882,14 @@ export function DbCafePosClient({
                                 type="button"
                                 disabled={isPending}
                                 onClick={() => handleVoidTx(tx)}
-                                className="inline-flex items-center gap-1 border px-2 py-1 font-tech text-[11px] font-bold uppercase hover:bg-[var(--bg-surface)]"
+                                className="inline-flex min-h-[44px] items-center gap-1.5 border px-3 font-tech text-xs font-bold uppercase hover:bg-[var(--bg-surface)]"
                                 style={{
                                   borderColor: "var(--brand-scarlet)",
                                   color: "var(--brand-scarlet)",
                                 }}
                               >
                                 <RotateCcw
-                                  className="h-3 w-3"
+                                  className="h-3.5 w-3.5"
                                   aria-hidden="true"
                                 />
                                 <span>Undo</span>
@@ -1771,6 +1905,113 @@ export function DbCafePosClient({
                 )}
               </tbody>
             </table>
+          </div>
+
+          {/* Activity Ledger Stacked Rows (Mobile) */}
+          <div
+            className="md:hidden divide-y border"
+            style={{ borderColor: "var(--border-rule)" }}
+          >
+            {visibleTransactions.length === 0 ? (
+              <div
+                className="px-4 py-6 text-center text-xs"
+                style={{ color: "var(--text-muted)" }}
+              >
+                No transactions recorded for this timeframe.
+              </div>
+            ) : (
+              visibleTransactions.map((tx) => {
+                const paymentDisplay =
+                  tx.payment_method === "none"
+                    ? "—"
+                    : `${tx.payment_method === "venmo" ? "Venmo" : "Cash"}${
+                        tx.price_tier === "hkn"
+                          ? " (IEEE-HKN)"
+                          : tx.price_tier === "custom"
+                            ? " (Custom)"
+                            : ""
+                      }`;
+                const canVoid =
+                  canManage &&
+                  (tx.transaction_type === "sale" ||
+                    tx.transaction_type === "return") &&
+                  !tx.voided_at;
+
+                return (
+                  <div
+                    key={tx.id}
+                    className="p-4 space-y-2 text-xs"
+                    style={{ opacity: tx.voided_at ? 0.55 : 1 }}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="font-ui text-sm font-bold leading-snug">
+                          {tx.item_name}
+                        </div>
+                        <div
+                          className="font-tech uppercase tabular-nums"
+                          style={{ color: "var(--text-muted)" }}
+                        >
+                          {tx.transaction_type} · {formatTxTime(tx.created_at)}
+                        </div>
+                      </div>
+                      <div className="text-right font-tech tabular-nums shrink-0">
+                        <div className="font-bold">
+                          {tx.total_cents !== 0
+                            ? formatPriceCents(tx.total_cents)
+                            : "—"}
+                        </div>
+                        <div style={{ color: "var(--text-muted)" }}>
+                          Qty {tx.quantity > 0 ? `+${tx.quantity}` : tx.quantity}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div
+                      className="flex flex-wrap items-center justify-between gap-2"
+                      style={{ color: "var(--text-secondary)" }}
+                    >
+                      <span>
+                        <strong style={{ color: "var(--text-primary)" }}>
+                          {tx.recorded_by_name}
+                        </strong>
+                        {paymentDisplay !== "—" ? ` · ${paymentDisplay}` : ""}
+                      </span>
+                      {tx.voided_at && (
+                        <span
+                          className="font-tech font-bold uppercase"
+                          style={{ color: "var(--text-muted)" }}
+                        >
+                          Voided
+                        </span>
+                      )}
+                    </div>
+
+                    {tx.note && (
+                      <div style={{ color: "var(--text-secondary)" }}>
+                        Note: {tx.note}
+                      </div>
+                    )}
+
+                    {canVoid && (
+                      <button
+                        type="button"
+                        disabled={isPending}
+                        onClick={() => handleVoidTx(tx)}
+                        className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 border px-3 font-tech text-xs font-bold uppercase hover:bg-[var(--bg-surface)]"
+                        style={{
+                          borderColor: "var(--brand-scarlet)",
+                          color: "var(--brand-scarlet)",
+                        }}
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Undo Transaction</span>
+                      </button>
+                    )}
+                  </div>
+                );
+              })
+            )}
           </div>
         </div>
       )}
@@ -1841,22 +2082,29 @@ export function DbCafePosClient({
                   >
                     Category
                   </label>
-                  <select
-                    id="pos-item-category"
-                    value={itemCategory}
-                    onChange={(e) => setItemCategory(e.target.value)}
-                    className="min-h-[44px] w-full border px-3 text-sm"
-                    style={{
-                      borderColor: "var(--border-rule)",
-                      backgroundColor: "var(--bg-surface)",
-                    }}
-                  >
-                    {DB_CAFE_CATEGORIES.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="relative">
+                    <select
+                      id="pos-item-category"
+                      value={itemCategory}
+                      onChange={(e) => setItemCategory(e.target.value)}
+                      className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                      style={{
+                        borderColor: "var(--border-rule)",
+                        backgroundColor: "var(--bg-surface)",
+                      }}
+                    >
+                      {DB_CAFE_CATEGORIES.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown
+                      className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                      style={{ color: "var(--text-muted)" }}
+                      aria-hidden="true"
+                    />
+                  </div>
                 </div>
 
                 <div className="space-y-1">
@@ -2019,8 +2267,7 @@ export function DbCafePosClient({
                 <button
                   type="submit"
                   disabled={isPending}
-                  className="min-h-[44px] bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
-                  style={{ borderBottom: "3px solid #FFC72C" }}
+                  className="min-h-[44px] bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
                 >
                   {isPending ? "Saving..." : "Save Item"}
                 </button>

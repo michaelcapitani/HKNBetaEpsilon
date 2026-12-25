@@ -107,7 +107,7 @@ async function SemesterProgressSnapshot({
         </div>
         <Link
           href="/progress"
-          className="font-ui text-xs font-bold uppercase tracking-wider hover:underline"
+          className="inline-flex min-h-[44px] items-center font-ui text-xs font-bold uppercase tracking-wider hover:underline"
           style={{ color: "var(--brand-ieee-blue)" }}
         >
           Open Full Tracker &amp; PDFs →
@@ -118,7 +118,7 @@ async function SemesterProgressSnapshot({
         {semesterProgress.categories.map((c) => (
           <span
             key={c.category.id}
-            className="inline-flex items-center gap-1.5 border px-2.5 py-1 font-tech text-xs"
+            className="inline-flex items-center gap-1.5 border px-2.5 py-1 font-tech text-xs tabular-nums"
             style={{
               borderColor: c.isComplete
                 ? "var(--status-approved)"
@@ -246,7 +246,7 @@ export default async function ProfilePage() {
             style={{ borderColor: "var(--border-rule)" }}
           >
             <div
-              className="font-tech text-xs font-bold uppercase tracking-wider"
+              className="font-tech text-xs font-bold uppercase tracking-wider tabular-nums"
               style={{ color: "var(--brand-gold-ink)" }}
             >
               Awards ({recognition.awards.length})
@@ -270,7 +270,7 @@ export default async function ProfilePage() {
                     <span className="font-ui font-semibold">{award.title}</span>
                     {award.term && (
                       <span
-                        className="font-tech text-[10px] uppercase"
+                        className="font-tech text-xs uppercase tabular-nums"
                         style={{ color: "var(--brand-ieee-blue)" }}
                       >
                         {award.term}
@@ -287,7 +287,7 @@ export default async function ProfilePage() {
             style={{ borderColor: "var(--border-rule)" }}
           >
             <div
-              className="font-tech text-xs font-bold uppercase tracking-wider"
+              className="font-tech text-xs font-bold uppercase tracking-wider tabular-nums"
               style={{ color: "var(--brand-ieee-blue)" }}
             >
               Leadership History ({recognition.officerHistory.length})
@@ -311,7 +311,7 @@ export default async function ProfilePage() {
                     <span className="font-ui font-semibold">{pos.role_title}</span>
                     {pos.term && (
                       <span
-                        className="font-tech text-[10px] uppercase"
+                        className="font-tech text-xs uppercase tabular-nums"
                         style={{ color: "var(--brand-ieee-blue)" }}
                       >
                         {pos.term}
@@ -336,7 +336,7 @@ export default async function ProfilePage() {
               {activeFlags.map((flag) => (
                 <span
                   key={flag}
-                  className="border px-2 py-0.5 font-tech text-[11px]"
+                  className="border px-2 py-0.5 font-tech text-xs"
                   style={{ borderColor: "var(--border-rule)" }}
                 >
                   {flag}
@@ -386,7 +386,7 @@ export default async function ProfilePage() {
             <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
               Member Account &amp; Directory Profile
             </div>
-            <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
+            <h1 className="font-editorial text-3xl sm:text-4xl font-normal text-balance">
               {profile.full_name || profile.uniqname || profile.email}
             </h1>
             <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -449,11 +449,7 @@ export default async function ProfilePage() {
               </div>
               <Link
                 href="/onboarding"
-                className="inline-flex min-h-[44px] items-center px-4 font-ui text-xs font-bold uppercase tracking-wider text-white"
-                style={{
-                  backgroundColor: "#002855",
-                  borderBottom: "3px solid #FFC72C",
-                }}
+                className="inline-flex min-h-[44px] items-center bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A]"
               >
                 Start Onboarding →
               </Link>

@@ -60,7 +60,7 @@ function PollResultsBlock({
           backgroundColor: "var(--bg-surface)",
         }}
       >
-        <div className="font-tech text-[11px] font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
+        <div className="font-tech text-xs font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
           Outcome
         </div>
         <div className="font-editorial text-lg">
@@ -71,7 +71,7 @@ function PollResultsBlock({
               : "No non-abstain votes"}
         </div>
         {winner && (
-          <div className="font-tech text-xs" style={{ color: "var(--text-secondary)" }}>
+          <div className="font-tech text-xs tabular-nums" style={{ color: "var(--text-secondary)" }}>
             {winner.percentOfNonAbstain}% of votes
           </div>
         )}
@@ -92,7 +92,7 @@ function PollResultsBlock({
           {poll.status === "open" ? "Live Results" : "Final Results"}
         </span>
         {showCounts && (
-          <span className="font-tech text-xs" style={{ color: "var(--text-muted)" }}>
+          <span className="font-tech text-xs tabular-nums" style={{ color: "var(--text-muted)" }}>
             {tally.totalBallots} ballot{tally.totalBallots === 1 ? "" : "s"}
             {tally.abstainVotes > 0 ? ` · ${tally.abstainVotes} abstain` : ""}
           </span>
@@ -109,20 +109,28 @@ function PollResultsBlock({
                   {opt.label}
                   {isLeader && poll.status === "closed" ? " · Leading" : ""}
                 </span>
-                <span className="font-tech shrink-0">
+                <span className="font-tech shrink-0 tabular-nums">
                   {opt.percentOfNonAbstain}%
                   {showCounts ? ` (${opt.votes})` : ""}
                 </span>
               </div>
               <div
+                role="progressbar"
+                aria-valuenow={Math.round(Math.min(100, opt.percentOfNonAbstain))}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label={`${opt.label}: ${opt.percentOfNonAbstain}%`}
                 className="h-2 w-full overflow-hidden"
                 style={{ backgroundColor: "var(--border-rule)" }}
               >
                 <div
-                  className="h-full transition-all"
+                  className={`h-full transition-all ${
+                    isLeader
+                      ? "bg-[#002855] dark:bg-[#44C8F5]"
+                      : "bg-[#00629B] dark:bg-[#FFC72C]"
+                  }`}
                   style={{
                     width: `${Math.min(100, opt.percentOfNonAbstain)}%`,
-                    backgroundColor: isLeader ? "#002855" : "#00629B",
                   }}
                 />
               </div>
@@ -195,7 +203,7 @@ export function PollsBoardClient({ items, emptyMessage }: PollsBoardClientProps)
           <button
             type="button"
             onClick={() => setBanner(null)}
-            className="font-tech text-xs font-bold uppercase underline"
+            className="inline-flex min-h-[44px] items-center px-2 font-tech text-xs font-bold uppercase underline"
             style={{ color: "var(--text-muted)" }}
           >
             Dismiss
@@ -223,13 +231,13 @@ export function PollsBoardClient({ items, emptyMessage }: PollsBoardClientProps)
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className="font-tech text-[11px] font-bold uppercase tracking-wider"
+                      className="font-tech text-xs font-bold uppercase tracking-wider"
                       style={{ color: "var(--brand-ieee-blue)" }}
                     >
                       {POLL_TYPE_LABELS[poll.poll_type]}
                     </span>
                     <span
-                      className="font-tech text-[11px]"
+                      className="font-tech text-xs"
                       style={{ color: "var(--text-muted)" }}
                     >
                       · Eligible: {POLL_ELIGIBILITY_LABELS[poll.eligibility]}
@@ -272,7 +280,7 @@ export function PollsBoardClient({ items, emptyMessage }: PollsBoardClientProps)
                           name="choice"
                           value={opt.id}
                           required
-                          className="h-4 w-4"
+                          className="h-4 w-4 accent-[#002855] dark:accent-[#FFC72C]"
                         />
                         <span className="font-medium">{opt.label}</span>
                       </label>
@@ -290,7 +298,7 @@ export function PollsBoardClient({ items, emptyMessage }: PollsBoardClientProps)
                           name="choice"
                           value="__abstain__"
                           required
-                          className="h-4 w-4"
+                          className="h-4 w-4 accent-[#002855] dark:accent-[#FFC72C]"
                         />
                         <span>Abstain</span>
                       </label>
@@ -300,8 +308,7 @@ export function PollsBoardClient({ items, emptyMessage }: PollsBoardClientProps)
                   <button
                     type="submit"
                     disabled={isPending}
-                    className="inline-flex min-h-[44px] items-center gap-2 bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
-                    style={{ borderBottom: "3px solid #FFC72C" }}
+                    className="inline-flex min-h-[44px] items-center gap-2 bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
                   >
                     <Vote className="h-4 w-4" aria-hidden="true" />
                     <span>Cast Anonymous Vote</span>
@@ -327,11 +334,17 @@ export function PollsBoardClient({ items, emptyMessage }: PollsBoardClientProps)
               )}
 
               {isOpen && hasVoted && (
-                <p className="font-tech text-xs" style={{ color: "var(--status-approved)" }}>
-                  Your anonymous ballot has been recorded.
-                  {!poll.show_results_while_open
-                    ? " Final results will appear once the poll closes."
-                    : ""}
+                <p
+                  className="inline-flex items-center gap-1.5 font-tech text-xs"
+                  style={{ color: "var(--status-approved)" }}
+                >
+                  <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>
+                    Your anonymous ballot has been recorded.
+                    {!poll.show_results_while_open
+                      ? " Final results will appear once the poll closes."
+                      : ""}
+                  </span>
                 </p>
               )}
 

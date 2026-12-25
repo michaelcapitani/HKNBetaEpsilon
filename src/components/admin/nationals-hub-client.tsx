@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   ArrowDownToLine,
   CheckCircle2,
+  ChevronDown,
   ClipboardCheck,
   Copy,
   ExternalLink,
@@ -62,7 +63,7 @@ function buildEventReportText(
     `Category: ${EVENT_TYPE_LABELS[evt.event_type] ?? evt.event_type}`,
     `Date: ${formatShortDate(evt.start_time)}`,
     `Location: ${evt.location || "EECS Building, Ann Arbor, MI"}`,
-    `HKN Members Attended: ${evt.hkn_member_count}`,
+    `IEEE-HKN Members Attended: ${evt.hkn_member_count}`,
     `Electees Attended: ${evt.electee_count}`,
     `Non-Members / Guests Attended: ${evt.guest_count}`,
     `Total Attendees: ${evt.total_attendees}`,
@@ -164,7 +165,7 @@ export function NationalsHubClient({ data }: { data: NationalsHubData }) {
         "Category",
         "Date",
         "Location",
-        "HKN Members",
+        "IEEE-HKN Members",
         "Electees",
         "Guests",
         "Total Attendees",
@@ -322,24 +323,32 @@ export function NationalsHubClient({ data }: { data: NationalsHubData }) {
           </div>
 
           {data.semesters.length > 0 && (
-            <select
-              aria-label="Select semester"
-              value={data.selectedSemesterId}
-              onChange={(e) =>
-                router.push(`/admin/nationals?semester=${e.target.value}`)
-              }
-              className="min-h-[44px] border px-3 font-tech text-xs font-bold uppercase"
-              style={{
-                backgroundColor: "var(--bg-canvas)",
-                borderColor: "var(--border-rule)",
-              }}
-            >
-              {data.semesters.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name} {s.is_active ? "(Active)" : ""}
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                aria-label="Select semester"
+                value={data.selectedSemesterId}
+                onChange={(e) =>
+                  router.push(`/admin/nationals?semester=${e.target.value}`)
+                }
+                className="min-h-[44px] appearance-none border pl-3 pr-10 font-tech text-xs font-bold uppercase"
+                style={{
+                  backgroundColor: "var(--bg-canvas)",
+                  borderColor: "var(--border-rule)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                {data.semesters.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name} {s.is_active ? "(Active)" : ""}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                style={{ color: "var(--text-muted)" }}
+                aria-hidden="true"
+              />
+            </div>
           )}
         </div>
 
@@ -379,7 +388,7 @@ export function NationalsHubClient({ data }: { data: NationalsHubData }) {
                   </p>
                 </div>
 
-                <div className="flex items-center justify-between gap-2 pt-2 border-t text-[11px] font-tech" style={{ borderColor: "var(--border-rule)" }}>
+                <div className="flex items-center justify-between gap-2 pt-2 border-t text-xs font-tech tabular-nums" style={{ borderColor: "var(--border-rule)" }}>
                   <span
                     style={{
                       color: done
@@ -395,7 +404,7 @@ export function NationalsHubClient({ data }: { data: NationalsHubData }) {
                     href={m.portalUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 uppercase font-bold hover:underline"
+                    className="inline-flex min-h-[44px] items-center gap-1 uppercase font-bold hover:underline"
                     style={{ color: "var(--brand-ieee-blue)" }}
                   >
                     <span>{m.portalLabel}</span>
@@ -438,7 +447,7 @@ export function NationalsHubClient({ data }: { data: NationalsHubData }) {
           <button
             type="button"
             onClick={() => setBanner(null)}
-            className="font-tech text-xs font-bold uppercase underline"
+            className="min-h-[44px] px-3 font-tech text-xs font-bold uppercase underline"
             style={{ color: "var(--text-muted)" }}
           >
             Dismiss
@@ -527,74 +536,186 @@ export function NationalsHubClient({ data }: { data: NationalsHubData }) {
               No events recorded for {data.selectedSemesterName} yet.
             </p>
           ) : (
-            <div className="overflow-x-auto border" style={{ borderColor: "var(--border-rule)" }}>
-              <table className="w-full text-left text-xs">
-                <thead
-                  className="border-b font-tech text-[11px] uppercase tracking-wider"
-                  style={{
-                    borderColor: "var(--border-rule)",
-                    backgroundColor: "var(--bg-surface)",
-                    color: "var(--text-muted)",
-                  }}
-                >
-                  <tr>
-                    <th className="px-4 py-3">Event</th>
-                    <th className="px-4 py-3">Date</th>
-                    <th className="px-4 py-3">Attendance</th>
-                    <th className="px-4 py-3">Hours</th>
-                    <th className="px-4 py-3">Nationals Status</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody
-                  className="divide-y"
-                  style={{ borderColor: "var(--border-rule)" }}
-                >
-                  {data.events.map((evt) => {
-                    const isOverdue =
-                      !evt.nationals_reported_at &&
-                      evt.days_since_event !== null &&
-                      evt.days_since_event >= 14;
-                    return (
-                      <tr key={evt.id}>
-                        <td className="px-4 py-3">
-                          <div className="font-ui text-sm font-bold">
-                            {evt.title}
-                          </div>
-                          <div
-                            className="font-tech text-[11px] uppercase"
-                            style={{ color: "var(--brand-ieee-blue)" }}
-                          >
-                            {EVENT_TYPE_LABELS[evt.event_type] ?? evt.event_type}
-                            {evt.location ? ` · ${evt.location}` : ""}
-                          </div>
-                        </td>
-                        <td className="px-4 py-3 whitespace-nowrap font-tech">
-                          {formatShortDate(evt.start_time)}
-                        </td>
-                        <td className="px-4 py-3 font-tech">
-                          <div>{evt.total_attendees} total</div>
-                          <div
-                            className="text-[11px]"
-                            style={{ color: "var(--text-muted)" }}
-                          >
-                            {evt.hkn_member_count} HKN · {evt.electee_count}{" "}
-                            Electees · {evt.guest_count} Guests
-                          </div>
-                        </td>
-                        <td className="px-4 py-3 font-tech font-bold">
-                          {evt.total_volunteer_hours}h
-                        </td>
-                        <td className="px-4 py-3 whitespace-nowrap font-tech">
+            <>
+              <div
+                role="region"
+                tabIndex={0}
+                aria-label="Chapter activity reports"
+                className="hidden overflow-x-auto border md:block"
+                style={{ borderColor: "var(--border-rule)" }}
+              >
+                <table className="w-full text-left text-xs">
+                  <thead
+                    className="border-b font-tech text-xs uppercase tracking-wider"
+                    style={{
+                      borderColor: "var(--border-rule)",
+                      backgroundColor: "var(--bg-surface)",
+                      color: "var(--text-muted)",
+                    }}
+                  >
+                    <tr>
+                      <th className="px-4 py-3">Event</th>
+                      <th className="px-4 py-3">Date</th>
+                      <th className="px-4 py-3">Attendance</th>
+                      <th className="px-4 py-3">Hours</th>
+                      <th className="px-4 py-3">Nationals Status</th>
+                      <th className="px-4 py-3 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border-rule)]">
+                    {data.events.map((evt) => {
+                      const isOverdue =
+                        !evt.nationals_reported_at &&
+                        evt.days_since_event !== null &&
+                        evt.days_since_event >= 14;
+                      return (
+                        <tr key={evt.id}>
+                          <td className="px-4 py-3">
+                            <div className="font-ui text-sm font-bold">
+                              {evt.title}
+                            </div>
+                            <div
+                              className="font-tech text-xs uppercase"
+                              style={{ color: "var(--brand-ieee-blue)" }}
+                            >
+                              {EVENT_TYPE_LABELS[evt.event_type] ?? evt.event_type}
+                              {evt.location ? ` · ${evt.location}` : ""}
+                            </div>
+                          </td>
+                          <td className="px-4 py-3 whitespace-nowrap font-tech tabular-nums">
+                            {formatShortDate(evt.start_time)}
+                          </td>
+                          <td className="px-4 py-3 font-tech tabular-nums">
+                            <div>{evt.total_attendees} total</div>
+                            <div
+                              className="text-xs"
+                              style={{ color: "var(--text-muted)" }}
+                            >
+                              {evt.hkn_member_count} IEEE-HKN · {evt.electee_count}{" "}
+                              Electees · {evt.guest_count} Guests
+                            </div>
+                          </td>
+                          <td className="px-4 py-3 font-tech font-bold tabular-nums">
+                            {evt.total_volunteer_hours}h
+                          </td>
+                          <td className="px-4 py-3 whitespace-nowrap font-tech tabular-nums">
+                            {evt.nationals_reported_at ? (
+                              <span
+                                className="inline-flex items-center gap-1"
+                                style={{ color: "var(--status-approved)" }}
+                              >
+                                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                Reported {formatShortDate(evt.nationals_reported_at)}
+                              </span>
+                            ) : isOverdue ? (
+                              <span
+                                className="inline-flex items-center gap-1 font-bold"
+                                style={{ color: "var(--brand-scarlet)" }}
+                              >
+                                <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                                Overdue ({evt.days_since_event}d ago)
+                              </span>
+                            ) : (
+                              <span style={{ color: "var(--text-muted)" }}>
+                                Not Reported
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 text-right whitespace-nowrap">
+                            <div className="inline-flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  copyText(
+                                    evt.id,
+                                    buildEventReportText(
+                                      evt,
+                                      data.selectedSemesterName
+                                    )
+                                  )
+                                }
+                                className="inline-flex min-h-[44px] items-center gap-1 border px-3 font-tech text-xs font-bold uppercase hover:bg-[var(--bg-surface)]"
+                                style={{ borderColor: "var(--border-rule)" }}
+                              >
+                                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                                <span>
+                                  {copiedId === evt.id ? "Copied!" : "Copy Report"}
+                                </span>
+                              </button>
+
+                              <button
+                                type="button"
+                                disabled={isPending}
+                                onClick={() => handleToggleReported(evt)}
+                                className="min-h-[44px] border px-3 font-tech text-xs font-bold uppercase"
+                                style={{
+                                  borderColor: evt.nationals_reported_at
+                                    ? "var(--border-rule)"
+                                    : "var(--status-approved)",
+                                  color: evt.nationals_reported_at
+                                    ? "var(--text-muted)"
+                                    : "var(--status-approved)",
+                                }}
+                              >
+                                {evt.nationals_reported_at
+                                  ? "Unmark"
+                                  : "Mark Reported"}
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              <div
+                className="divide-y divide-[var(--border-rule)] border md:hidden"
+                style={{ borderColor: "var(--border-rule)" }}
+              >
+                {data.events.map((evt) => {
+                  const isOverdue =
+                    !evt.nationals_reported_at &&
+                    evt.days_since_event !== null &&
+                    evt.days_since_event >= 14;
+                  return (
+                    <article key={evt.id} className="space-y-3 p-4">
+                      <div className="space-y-1">
+                        <div className="font-ui text-sm font-bold">
+                          {evt.title}
+                        </div>
+                        <div
+                          className="font-tech text-xs uppercase"
+                          style={{ color: "var(--brand-ieee-blue)" }}
+                        >
+                          {EVENT_TYPE_LABELS[evt.event_type] ?? evt.event_type}
+                          {evt.location ? ` · ${evt.location}` : ""}
+                        </div>
+                        <div
+                          className="font-tech text-xs tabular-nums"
+                          style={{ color: "var(--text-secondary)" }}
+                        >
+                          {formatShortDate(evt.start_time)} ·{" "}
+                          {evt.total_volunteer_hours}h · {evt.total_attendees}{" "}
+                          total ({evt.hkn_member_count} IEEE-HKN,{" "}
+                          {evt.electee_count} Electees, {evt.guest_count} Guests)
+                        </div>
+                        <div className="font-tech text-xs tabular-nums">
                           {evt.nationals_reported_at ? (
-                            <span style={{ color: "var(--status-approved)" }}>
+                            <span
+                              className="inline-flex items-center gap-1"
+                              style={{ color: "var(--status-approved)" }}
+                            >
+                              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                               Reported {formatShortDate(evt.nationals_reported_at)}
                             </span>
                           ) : isOverdue ? (
                             <span
-                              className="font-bold"
+                              className="inline-flex items-center gap-1 font-bold"
                               style={{ color: "var(--brand-scarlet)" }}
                             >
+                              <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
                               Overdue ({evt.days_since_event}d ago)
                             </span>
                           ) : (
@@ -602,55 +723,49 @@ export function NationalsHubClient({ data }: { data: NationalsHubData }) {
                               Not Reported
                             </span>
                           )}
-                        </td>
-                        <td className="px-4 py-3 text-right whitespace-nowrap">
-                          <div className="inline-flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                copyText(
-                                  evt.id,
-                                  buildEventReportText(
-                                    evt,
-                                    data.selectedSemesterName
-                                  )
-                                )
-                              }
-                              className="inline-flex items-center gap-1 border px-2.5 py-1.5 font-tech text-[11px] font-bold uppercase hover:bg-[var(--bg-surface)]"
-                              style={{ borderColor: "var(--border-rule)" }}
-                            >
-                              <Copy className="h-3 w-3" aria-hidden="true" />
-                              <span>
-                                {copiedId === evt.id ? "Copied!" : "Copy Report"}
-                              </span>
-                            </button>
-
-                            <button
-                              type="button"
-                              disabled={isPending}
-                              onClick={() => handleToggleReported(evt)}
-                              className="border px-2.5 py-1.5 font-tech text-[11px] font-bold uppercase"
-                              style={{
-                                borderColor: evt.nationals_reported_at
-                                  ? "var(--border-rule)"
-                                  : "var(--status-approved)",
-                                color: evt.nationals_reported_at
-                                  ? "var(--text-muted)"
-                                  : "var(--status-approved)",
-                              }}
-                            >
-                              {evt.nationals_reported_at
-                                ? "Unmark"
-                                : "Mark Reported ✓"}
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            copyText(
+                              evt.id,
+                              buildEventReportText(evt, data.selectedSemesterName)
+                            )
+                          }
+                          className="inline-flex min-h-[44px] items-center gap-1 border px-3 font-tech text-xs font-bold uppercase hover:bg-[var(--bg-surface)]"
+                          style={{ borderColor: "var(--border-rule)" }}
+                        >
+                          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>
+                            {copiedId === evt.id ? "Copied!" : "Copy Report"}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isPending}
+                          onClick={() => handleToggleReported(evt)}
+                          className="min-h-[44px] border px-3 font-tech text-xs font-bold uppercase"
+                          style={{
+                            borderColor: evt.nationals_reported_at
+                              ? "var(--border-rule)"
+                              : "var(--status-approved)",
+                            color: evt.nationals_reported_at
+                              ? "var(--text-muted)"
+                              : "var(--status-approved)",
+                          }}
+                        >
+                          {evt.nationals_reported_at
+                            ? "Unmark"
+                            : "Mark Reported"}
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </>
           )}
         </div>
       )}
@@ -674,16 +789,17 @@ export function NationalsHubClient({ data }: { data: NationalsHubData }) {
                 style={{
                   borderColor: "var(--border-rule)",
                   backgroundColor: "var(--bg-surface)",
-                  borderTop: "3px solid #002855",
                 }}
               >
                 <div
-                  className="font-tech text-[11px] font-bold uppercase"
+                  className="font-tech text-xs font-bold uppercase"
                   style={{ color: "var(--text-muted)" }}
                 >
                   {kpi.label}
                 </div>
-                <div className="font-tech text-2xl font-bold">{kpi.value}</div>
+                <div className="font-tech text-2xl font-bold tabular-nums">
+                  {kpi.value}
+                </div>
               </div>
             ))}
           </div>
@@ -692,8 +808,7 @@ export function NationalsHubClient({ data }: { data: NationalsHubData }) {
             <button
               type="button"
               onClick={() => copyText("annual-md", buildAnnualMarkdown())}
-              className="inline-flex min-h-[44px] items-center gap-2 bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white"
-              style={{ borderBottom: "3px solid #FFC72C" }}
+              className="inline-flex min-h-[44px] items-center gap-2 bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A]"
             >
               <Copy className="h-4 w-4" aria-hidden="true" />
               <span>
@@ -713,10 +828,16 @@ export function NationalsHubClient({ data }: { data: NationalsHubData }) {
             </button>
           </div>
 
-          <div className="overflow-x-auto border" style={{ borderColor: "var(--border-rule)" }}>
+          <div
+            role="region"
+            tabIndex={0}
+            aria-label="Annual report rollup by activity category"
+            className="hidden overflow-x-auto border md:block"
+            style={{ borderColor: "var(--border-rule)" }}
+          >
             <table className="w-full text-left text-xs">
               <thead
-                className="border-b font-tech text-[11px] uppercase tracking-wider"
+                className="border-b font-tech text-xs uppercase tracking-wider"
                 style={{
                   borderColor: "var(--border-rule)",
                   backgroundColor: "var(--bg-surface)",
@@ -731,27 +852,48 @@ export function NationalsHubClient({ data }: { data: NationalsHubData }) {
                   <th className="px-4 py-3">Reported</th>
                 </tr>
               </thead>
-              <tbody
-                className="divide-y"
-                style={{ borderColor: "var(--border-rule)" }}
-              >
+              <tbody className="divide-y divide-[var(--border-rule)]">
                 {rollupByType.map(([type, stats]) => (
                   <tr key={type}>
                     <td className="px-4 py-3 font-ui text-sm font-bold">
                       {EVENT_TYPE_LABELS[type] ?? type}
                     </td>
-                    <td className="px-4 py-3 font-tech">{stats.count}</td>
-                    <td className="px-4 py-3 font-tech">{stats.attendees}</td>
-                    <td className="px-4 py-3 font-tech font-bold">
+                    <td className="px-4 py-3 font-tech tabular-nums">{stats.count}</td>
+                    <td className="px-4 py-3 font-tech tabular-nums">{stats.attendees}</td>
+                    <td className="px-4 py-3 font-tech font-bold tabular-nums">
                       {stats.hours}h
                     </td>
-                    <td className="px-4 py-3 font-tech">
+                    <td className="px-4 py-3 font-tech tabular-nums">
                       {stats.reported} / {stats.count}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
+          </div>
+
+          <div
+            className="divide-y divide-[var(--border-rule)] border md:hidden"
+            style={{ borderColor: "var(--border-rule)" }}
+          >
+            {rollupByType.map(([type, stats]) => (
+              <div key={type} className="space-y-1.5 p-4">
+                <div className="font-ui text-sm font-bold">
+                  {EVENT_TYPE_LABELS[type] ?? type}
+                </div>
+                <div
+                  className="grid grid-cols-2 gap-2 font-tech text-xs tabular-nums"
+                  style={{ color: "var(--text-secondary)" }}
+                >
+                  <div>Events: {stats.count}</div>
+                  <div>Attendees: {stats.attendees}</div>
+                  <div className="font-bold">Hours: {stats.hours}h</div>
+                  <div>
+                    Reported: {stats.reported} / {stats.count}
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}
@@ -767,18 +909,23 @@ export function NationalsHubClient({ data }: { data: NationalsHubData }) {
             <button
               type="button"
               onClick={exportInductionCsv}
-              className="inline-flex min-h-[44px] items-center gap-2 bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white"
-              style={{ borderBottom: "3px solid #FFC72C" }}
+              className="inline-flex min-h-[44px] items-center gap-2 bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A]"
             >
               <ArrowDownToLine className="h-4 w-4" aria-hidden="true" />
               <span>Export Induction CSV</span>
             </button>
           </div>
 
-          <div className="overflow-x-auto border" style={{ borderColor: "var(--border-rule)" }}>
+          <div
+            role="region"
+            tabIndex={0}
+            aria-label="Induction portal roster"
+            className="hidden overflow-x-auto border md:block"
+            style={{ borderColor: "var(--border-rule)" }}
+          >
             <table className="w-full text-left text-xs">
               <thead
-                className="border-b font-tech text-[11px] uppercase tracking-wider"
+                className="border-b font-tech text-xs uppercase tracking-wider"
                 style={{
                   borderColor: "var(--border-rule)",
                   backgroundColor: "var(--bg-surface)",
@@ -793,10 +940,7 @@ export function NationalsHubClient({ data }: { data: NationalsHubData }) {
                   <th className="px-4 py-3">IEEE Member #</th>
                 </tr>
               </thead>
-              <tbody
-                className="divide-y"
-                style={{ borderColor: "var(--border-rule)" }}
-              >
+              <tbody className="divide-y divide-[var(--border-rule)]">
                 {data.electees.length === 0 ? (
                   <tr>
                     <td
@@ -817,10 +961,10 @@ export function NationalsHubClient({ data }: { data: NationalsHubData }) {
                       <td className="px-4 py-3">
                         {el.electee_level || "—"} · {el.major || "—"}
                       </td>
-                      <td className="px-4 py-3 font-tech">
+                      <td className="px-4 py-3 font-tech tabular-nums">
                         {el.grad_term || "—"}
                       </td>
-                      <td className="px-4 py-3 font-tech">
+                      <td className="px-4 py-3 font-tech tabular-nums">
                         {el.ieee_member_number ? (
                           <span className="font-bold">
                             {el.ieee_member_number}
@@ -836,6 +980,43 @@ export function NationalsHubClient({ data }: { data: NationalsHubData }) {
                 )}
               </tbody>
             </table>
+          </div>
+
+          <div
+            className="divide-y divide-[var(--border-rule)] border md:hidden"
+            style={{ borderColor: "var(--border-rule)" }}
+          >
+            {data.electees.length === 0 ? (
+              <div
+                className="px-4 py-6 text-center text-xs"
+                style={{ color: "var(--text-muted)" }}
+              >
+                No current electees found.
+              </div>
+            ) : (
+              data.electees.map((el) => (
+                <div key={el.id} className="space-y-1 p-4">
+                  <div className="font-ui text-sm font-bold">{el.full_name}</div>
+                  <div
+                    className="break-all font-tech text-xs"
+                    style={{ color: "var(--text-secondary)" }}
+                  >
+                    {el.email}
+                  </div>
+                  <div className="text-xs" style={{ color: "var(--text-secondary)" }}>
+                    {el.electee_level || "—"} · {el.major || "—"}
+                  </div>
+                  <div className="font-tech text-xs tabular-nums">
+                    Grad: {el.grad_term || "—"} · IEEE #{" "}
+                    {el.ieee_member_number ? (
+                      <span className="font-bold">{el.ieee_member_number}</span>
+                    ) : (
+                      <span style={{ color: "var(--text-muted)" }}>Not set</span>
+                    )}
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </div>
       )}
@@ -862,8 +1043,7 @@ export function NationalsHubClient({ data }: { data: NationalsHubData }) {
                 href={NATIONALS_LINKS.vtools}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex min-h-[44px] items-center gap-2 bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white"
-                style={{ borderBottom: "3px solid #FFC72C" }}
+                className="inline-flex min-h-[44px] items-center gap-2 bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A]"
               >
                 <span>Open IEEE vTools</span>
                 <ExternalLink className="h-4 w-4" aria-hidden="true" />
@@ -871,10 +1051,16 @@ export function NationalsHubClient({ data }: { data: NationalsHubData }) {
             </div>
           </div>
 
-          <div className="overflow-x-auto border" style={{ borderColor: "var(--border-rule)" }}>
+          <div
+            role="region"
+            tabIndex={0}
+            aria-label="IEEE vTools officer roster"
+            className="hidden overflow-x-auto border md:block"
+            style={{ borderColor: "var(--border-rule)" }}
+          >
             <table className="w-full text-left text-xs">
               <thead
-                className="border-b font-tech text-[11px] uppercase tracking-wider"
+                className="border-b font-tech text-xs uppercase tracking-wider"
                 style={{
                   borderColor: "var(--border-rule)",
                   backgroundColor: "var(--bg-surface)",
@@ -888,10 +1074,7 @@ export function NationalsHubClient({ data }: { data: NationalsHubData }) {
                   <th className="px-4 py-3">Email</th>
                 </tr>
               </thead>
-              <tbody
-                className="divide-y"
-                style={{ borderColor: "var(--border-rule)" }}
-              >
+              <tbody className="divide-y divide-[var(--border-rule)]">
                 {data.officers.map((off) => (
                   <tr key={off.id}>
                     <td className="px-4 py-3 font-ui text-sm font-bold">
@@ -906,6 +1089,30 @@ export function NationalsHubClient({ data }: { data: NationalsHubData }) {
                 ))}
               </tbody>
             </table>
+          </div>
+
+          <div
+            className="divide-y divide-[var(--border-rule)] border md:hidden"
+            style={{ borderColor: "var(--border-rule)" }}
+          >
+            {data.officers.map((off) => (
+              <div key={off.id} className="space-y-1 p-4">
+                <div className="font-ui text-sm font-bold">{off.full_name}</div>
+                <div className="text-xs font-semibold">{off.role_title}</div>
+                <div
+                  className="font-tech text-xs uppercase"
+                  style={{ color: "var(--text-muted)" }}
+                >
+                  {off.role_group}
+                </div>
+                <div
+                  className="break-all font-tech text-xs"
+                  style={{ color: "var(--text-secondary)" }}
+                >
+                  {off.email || "—"}
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}

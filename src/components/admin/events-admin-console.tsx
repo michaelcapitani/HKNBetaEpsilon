@@ -7,6 +7,7 @@ import {
   Calendar,
   Check,
   CheckCircle2,
+  ChevronDown,
   ChevronUp,
   Pencil,
   Plus,
@@ -81,9 +82,9 @@ function defaultShift(): ShiftInput {
   };
 }
 
-const TUTORING_DEFAULT_TITLE = "HKN Advising & Peer Tutoring";
+const TUTORING_DEFAULT_TITLE = "IEEE-HKN Advising & Peer Tutoring";
 const TUTORING_DEFAULT_DESCRIPTION =
-  "Drop-in HKN Advising & Peer Tutoring in the EECS Atrium. Stop by for help with EECS coursework (EECS 183, 200-, 300-level and beyond) or for advice on classes, research, internships, grad school, and careers from experienced HKN members. No sign-up needed.";
+  "Drop-in IEEE-HKN Advising & Peer Tutoring in the EECS Atrium. Stop by for help with EECS coursework (EECS 183, 200-, 300-level and beyond) or for advice on classes, research, internships, grad school, and careers from experienced IEEE-HKN members. No sign-up needed.";
 
 /** 1.0 credit per hour of shift duration, rounded to 2 decimals. */
 function shiftCreditHours(start: string, end: string): number | null {
@@ -520,7 +521,7 @@ export function EventsAdminConsole({
           <button
             type="button"
             onClick={() => setBanner(null)}
-            className="font-tech text-xs font-bold uppercase underline"
+            className="inline-flex min-h-[44px] items-center px-2 font-tech text-xs font-bold uppercase underline shrink-0"
             style={{ color: "var(--text-muted)" }}
           >
             Dismiss
@@ -567,8 +568,7 @@ export function EventsAdminConsole({
               type="button"
               onClick={() => setFormOpen((prev) => !prev)}
               aria-expanded={formOpen}
-              className="inline-flex min-h-[44px] items-center gap-2 bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white"
-              style={{ borderBottom: "3px solid #FFC72C" }}
+              className="inline-flex min-h-[44px] items-center gap-2 bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A]"
             >
               {formOpen ? (
                 <>
@@ -595,7 +595,7 @@ export function EventsAdminConsole({
             {!editingEventId && (
               <div className="flex flex-wrap items-center gap-2">
                 <span
-                  className="inline-flex items-center gap-1.5 font-tech text-[11px] font-bold uppercase tracking-wider"
+                  className="inline-flex items-center gap-1.5 font-tech text-xs font-bold uppercase tracking-wider"
                   style={{ color: "var(--text-muted)" }}
                 >
                   <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
@@ -611,7 +611,7 @@ export function EventsAdminConsole({
                     key={tpl.key}
                     type="button"
                     onClick={() => applyTemplate(tpl.key)}
-                    className="min-h-[34px] border px-3 font-tech text-xs font-semibold hover:bg-[var(--bg-canvas)]"
+                    className="inline-flex min-h-[44px] items-center border px-3 font-tech text-xs font-semibold hover:bg-[var(--bg-canvas)]"
                     style={{
                       borderColor: "var(--border-rule)",
                       backgroundColor: "var(--bg-canvas)",
@@ -680,30 +680,38 @@ export function EventsAdminConsole({
                 >
                   Event Type
                 </label>
-                <select
-                  id="evt-type"
-                  value={eventType}
-                  onChange={(e) => {
-                    const nextType = e.target.value as EventType;
-                    setEventType(nextType);
-                    if (nextType === "tutoring" && !editingEventId) {
-                      applyTutoringAutofill(false);
-                    } else if (nextType === "db_cafe" && !location.trim()) {
-                      setLocation("EECS 1222 · The dB Cafe");
-                    }
-                  }}
-                  className="min-h-[44px] w-full border px-3 text-sm"
-                  style={{
-                    backgroundColor: "var(--bg-canvas)",
-                    borderColor: "var(--border-rule)",
-                  }}
-                >
-                  {(Object.keys(EVENT_TYPE_LABELS) as EventType[]).map((k) => (
-                    <option key={k} value={k}>
-                      {EVENT_TYPE_LABELS[k]}
-                    </option>
-                  ))}
-                </select>
+                <div className="relative">
+                  <select
+                    id="evt-type"
+                    value={eventType}
+                    onChange={(e) => {
+                      const nextType = e.target.value as EventType;
+                      setEventType(nextType);
+                      if (nextType === "tutoring" && !editingEventId) {
+                        applyTutoringAutofill(false);
+                      } else if (nextType === "db_cafe" && !location.trim()) {
+                        setLocation("EECS 1222 · The dB Cafe");
+                      }
+                    }}
+                    className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                    style={{
+                      backgroundColor: "var(--bg-canvas)",
+                      borderColor: "var(--border-rule)",
+                      color: "var(--text-primary)",
+                    }}
+                  >
+                    {(Object.keys(EVENT_TYPE_LABELS) as EventType[]).map((k) => (
+                      <option key={k} value={k}>
+                        {EVENT_TYPE_LABELS[k]}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                    style={{ color: "var(--text-muted)" }}
+                    aria-hidden="true"
+                  />
+                </div>
               </div>
 
               <div className="space-y-1">
@@ -713,26 +721,34 @@ export function EventsAdminConsole({
                 >
                   Visibility
                 </label>
-                <select
-                  id="evt-visibility"
-                  value={visibility}
-                  onChange={(e) =>
-                    setVisibility(e.target.value as EventVisibility)
-                  }
-                  className="min-h-[44px] w-full border px-3 text-sm"
-                  style={{
-                    backgroundColor: "var(--bg-canvas)",
-                    borderColor: "var(--border-rule)",
-                  }}
-                >
-                  {(Object.keys(VISIBILITY_LABELS) as EventVisibility[]).map(
-                    (k) => (
-                      <option key={k} value={k}>
-                        {VISIBILITY_LABELS[k]}
-                      </option>
-                    )
-                  )}
-                </select>
+                <div className="relative">
+                  <select
+                    id="evt-visibility"
+                    value={visibility}
+                    onChange={(e) =>
+                      setVisibility(e.target.value as EventVisibility)
+                    }
+                    className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                    style={{
+                      backgroundColor: "var(--bg-canvas)",
+                      borderColor: "var(--border-rule)",
+                      color: "var(--text-primary)",
+                    }}
+                  >
+                    {(Object.keys(VISIBILITY_LABELS) as EventVisibility[]).map(
+                      (k) => (
+                        <option key={k} value={k}>
+                          {VISIBILITY_LABELS[k]}
+                        </option>
+                      )
+                    )}
+                  </select>
+                  <ChevronDown
+                    className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                    style={{ color: "var(--text-muted)" }}
+                    aria-hidden="true"
+                  />
+                </div>
               </div>
 
               <div className="space-y-1">
@@ -742,24 +758,32 @@ export function EventsAdminConsole({
                 >
                   Semester
                 </label>
-                <select
-                  id="evt-semester"
-                  value={semesterId}
-                  onChange={(e) => setSemesterId(e.target.value)}
-                  className="min-h-[44px] w-full border px-3 text-sm"
-                  style={{
-                    backgroundColor: "var(--bg-canvas)",
-                    borderColor: "var(--border-rule)",
-                  }}
-                >
-                  <option value="">No specific semester</option>
-                  {semesters.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                      {s.is_active ? " (Active)" : ""}
-                    </option>
-                  ))}
-                </select>
+                <div className="relative">
+                  <select
+                    id="evt-semester"
+                    value={semesterId}
+                    onChange={(e) => setSemesterId(e.target.value)}
+                    className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                    style={{
+                      backgroundColor: "var(--bg-canvas)",
+                      borderColor: "var(--border-rule)",
+                      color: "var(--text-primary)",
+                    }}
+                  >
+                    <option value="">No specific semester</option>
+                    {semesters.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                        {s.is_active ? " (Active)" : ""}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                    style={{ color: "var(--text-muted)" }}
+                    aria-hidden="true"
+                  />
+                </div>
               </div>
 
               <div className="space-y-1">
@@ -776,10 +800,11 @@ export function EventsAdminConsole({
                   min="0"
                   value={defaultCredits}
                   onChange={(e) => setDefaultCredits(e.target.value)}
-                  className="min-h-[44px] w-full border px-3 font-tech text-sm"
+                  className="min-h-[44px] w-full min-w-0 border px-3 font-tech text-sm tabular-nums"
                   style={{
                     backgroundColor: "var(--bg-canvas)",
                     borderColor: "var(--border-rule)",
+                    color: "var(--text-primary)",
                   }}
                 />
               </div>
@@ -810,10 +835,10 @@ export function EventsAdminConsole({
                         key={group.slug}
                         type="button"
                         onClick={() => toggleRequirementSlug(group)}
-                        className="inline-flex min-h-[40px] items-center gap-2 border px-3 py-1.5 text-left transition-colors"
+                        className="inline-flex min-h-[44px] items-center gap-2 border px-3 py-1.5 text-left transition-colors"
                         style={{
                           borderColor: active
-                            ? "var(--brand-gold)"
+                            ? "#002855"
                             : "var(--border-rule)",
                           backgroundColor: active
                             ? "#002855"
@@ -832,7 +857,7 @@ export function EventsAdminConsole({
                             {group.label}
                           </span>
                           <span
-                            className="block font-tech text-[10px]"
+                            className="block font-tech text-xs"
                             style={{
                               color: active
                                 ? "rgba(255,255,255,0.75)"
@@ -872,10 +897,11 @@ export function EventsAdminConsole({
                   placeholder="0.00"
                   value={expectedRevenue}
                   onChange={(e) => setExpectedRevenue(e.target.value)}
-                  className="min-h-[44px] w-full border px-3 font-tech text-sm"
+                  className="min-h-[44px] w-full min-w-0 border px-3 font-tech text-sm tabular-nums"
                   style={{
                     backgroundColor: "var(--bg-canvas)",
                     borderColor: "var(--border-rule)",
+                    color: "var(--text-primary)",
                   }}
                 />
               </div>
@@ -894,10 +920,11 @@ export function EventsAdminConsole({
                   placeholder="0.00"
                   value={expectedCost}
                   onChange={(e) => setExpectedCost(e.target.value)}
-                  className="min-h-[44px] w-full border px-3 font-tech text-sm"
+                  className="min-h-[44px] w-full min-w-0 border px-3 font-tech text-sm tabular-nums"
                   style={{
                     backgroundColor: "var(--bg-canvas)",
                     borderColor: "var(--border-rule)",
+                    color: "var(--text-primary)",
                   }}
                 />
               </div>
@@ -940,14 +967,14 @@ export function EventsAdminConsole({
             {/* Shifts Builder + Recurring Shift Generator */}
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="font-tech text-xs font-bold uppercase tracking-wider">
+                <div className="font-tech text-xs font-bold uppercase tracking-wider tabular-nums">
                   Schedule &amp; Shifts ({shifts.length})
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setShowRecurring((prev) => !prev)}
-                    className="inline-flex min-h-[38px] items-center gap-1.5 border px-3 font-ui text-xs font-semibold hover:bg-[var(--bg-canvas)]"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 border px-3 font-ui text-xs font-semibold hover:bg-[var(--bg-canvas)]"
                     style={{
                       borderColor: "var(--brand-ieee-blue)",
                       color: "var(--brand-ieee-blue)",
@@ -960,7 +987,7 @@ export function EventsAdminConsole({
                   <button
                     type="button"
                     onClick={addShiftRow}
-                    className="inline-flex min-h-[38px] items-center gap-1 border px-3 font-ui text-xs font-semibold hover:bg-[var(--bg-canvas)]"
+                    className="inline-flex min-h-[44px] items-center gap-1 border px-3 font-ui text-xs font-semibold hover:bg-[var(--bg-canvas)]"
                     style={{
                       borderColor: "var(--border-rule)",
                       backgroundColor: "var(--bg-canvas)",
@@ -980,18 +1007,21 @@ export function EventsAdminConsole({
                     backgroundColor: "var(--bg-canvas)",
                   }}
                 >
-                  <div className="font-tech text-[11px] font-bold uppercase tracking-wider">
+                  <div className="font-tech text-xs font-bold uppercase tracking-wider">
                     Generate Weekly Recurring Shifts
                   </div>
-                  <div className="grid gap-3 sm:grid-cols-5">
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
                     <label className="space-y-1 text-xs">
                       <span className="font-semibold">Starting Date</span>
                       <input
                         type="date"
                         value={recStartDate}
                         onChange={(e) => setRecStartDate(e.target.value)}
-                        className="min-h-[40px] w-full border px-2 font-tech text-xs"
-                        style={{ borderColor: "var(--border-rule)" }}
+                        className="min-h-[44px] w-full min-w-0 border px-2 font-tech text-xs tabular-nums"
+                        style={{
+                          borderColor: "var(--border-rule)",
+                          color: "var(--text-primary)",
+                        }}
                       />
                     </label>
                     <label className="space-y-1 text-xs">
@@ -1000,8 +1030,11 @@ export function EventsAdminConsole({
                         type="time"
                         value={recStartTime}
                         onChange={(e) => setRecStartTime(e.target.value)}
-                        className="min-h-[40px] w-full border px-2 font-tech text-xs"
-                        style={{ borderColor: "var(--border-rule)" }}
+                        className="min-h-[44px] w-full min-w-0 border px-2 font-tech text-xs tabular-nums"
+                        style={{
+                          borderColor: "var(--border-rule)",
+                          color: "var(--text-primary)",
+                        }}
                       />
                     </label>
                     <label className="space-y-1 text-xs">
@@ -1010,8 +1043,11 @@ export function EventsAdminConsole({
                         type="time"
                         value={recEndTime}
                         onChange={(e) => setRecEndTime(e.target.value)}
-                        className="min-h-[40px] w-full border px-2 font-tech text-xs"
-                        style={{ borderColor: "var(--border-rule)" }}
+                        className="min-h-[44px] w-full min-w-0 border px-2 font-tech text-xs tabular-nums"
+                        style={{
+                          borderColor: "var(--border-rule)",
+                          color: "var(--text-primary)",
+                        }}
                       />
                     </label>
                     <label className="space-y-1 text-xs">
@@ -1022,8 +1058,11 @@ export function EventsAdminConsole({
                         max="12"
                         value={recWeeks}
                         onChange={(e) => setRecWeeks(e.target.value)}
-                        className="min-h-[40px] w-full border px-2 font-tech text-xs"
-                        style={{ borderColor: "var(--border-rule)" }}
+                        className="min-h-[44px] w-full min-w-0 border px-2 font-tech text-xs tabular-nums"
+                        style={{
+                          borderColor: "var(--border-rule)",
+                          color: "var(--text-primary)",
+                        }}
                       />
                     </label>
                     <label className="space-y-1 text-xs">
@@ -1033,8 +1072,11 @@ export function EventsAdminConsole({
                         min="1"
                         value={recCapacity}
                         onChange={(e) => setRecCapacity(e.target.value)}
-                        className="min-h-[40px] w-full border px-2 font-tech text-xs"
-                        style={{ borderColor: "var(--border-rule)" }}
+                        className="min-h-[44px] w-full min-w-0 border px-2 font-tech text-xs tabular-nums"
+                        style={{
+                          borderColor: "var(--border-rule)",
+                          color: "var(--text-primary)",
+                        }}
                       />
                     </label>
                   </div>
@@ -1054,10 +1096,10 @@ export function EventsAdminConsole({
                                   : [...prev, d.day]
                               )
                             }
-                            className="min-h-[34px] border px-2.5 font-tech text-xs font-bold"
+                            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border px-2.5 font-tech text-xs font-bold"
                             style={{
                               borderColor: active
-                                ? "var(--brand-gold)"
+                                ? "#002855"
                                 : "var(--border-rule)",
                               backgroundColor: active
                                 ? "#002855"
@@ -1073,7 +1115,7 @@ export function EventsAdminConsole({
                     <button
                       type="button"
                       onClick={generateRecurringShifts}
-                      className="inline-flex min-h-[38px] items-center bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white"
+                      className="inline-flex min-h-[44px] items-center bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A]"
                     >
                       Generate Shifts
                     </button>
@@ -1092,7 +1134,7 @@ export function EventsAdminConsole({
                     }}
                   >
                     <div className="space-y-1 sm:col-span-3">
-                      <label className="block font-tech text-[11px] uppercase">
+                      <label className="block font-tech text-xs uppercase">
                         Label
                       </label>
                       <input
@@ -1102,16 +1144,17 @@ export function EventsAdminConsole({
                         onChange={(e) =>
                           updateShift(idx, "label", e.target.value)
                         }
-                        className="min-h-[40px] w-full border px-2.5 text-xs"
+                        className="min-h-[44px] w-full min-w-0 border px-2.5 text-xs"
                         style={{
                           backgroundColor: "var(--bg-canvas)",
                           borderColor: "var(--border-rule)",
+                          color: "var(--text-primary)",
                         }}
                       />
                     </div>
 
                     <div className="space-y-1 sm:col-span-3">
-                      <label className="block font-tech text-[11px] uppercase">
+                      <label className="block font-tech text-xs uppercase">
                         Start
                       </label>
                       <input
@@ -1121,16 +1164,17 @@ export function EventsAdminConsole({
                         onChange={(e) =>
                           updateShift(idx, "start_time", e.target.value)
                         }
-                        className="min-h-[40px] w-full border px-2 text-xs"
+                        className="min-h-[44px] w-full min-w-0 border px-2 font-tech text-xs tabular-nums"
                         style={{
                           backgroundColor: "var(--bg-canvas)",
                           borderColor: "var(--border-rule)",
+                          color: "var(--text-primary)",
                         }}
                       />
                     </div>
 
                     <div className="space-y-1 sm:col-span-3">
-                      <label className="block font-tech text-[11px] uppercase">
+                      <label className="block font-tech text-xs uppercase">
                         End
                       </label>
                       <input
@@ -1140,16 +1184,17 @@ export function EventsAdminConsole({
                         onChange={(e) =>
                           updateShift(idx, "end_time", e.target.value)
                         }
-                        className="min-h-[40px] w-full border px-2 text-xs"
+                        className="min-h-[44px] w-full min-w-0 border px-2 font-tech text-xs tabular-nums"
                         style={{
                           backgroundColor: "var(--bg-canvas)",
                           borderColor: "var(--border-rule)",
+                          color: "var(--text-primary)",
                         }}
                       />
                     </div>
 
                     <div className="space-y-1 sm:col-span-1">
-                      <label className="block font-tech text-[11px] uppercase">
+                      <label className="block font-tech text-xs uppercase">
                         Cap
                       </label>
                       <input
@@ -1160,16 +1205,17 @@ export function EventsAdminConsole({
                         onChange={(e) =>
                           updateShift(idx, "capacity", e.target.value)
                         }
-                        className="min-h-[40px] w-full border px-2 font-tech text-xs"
+                        className="min-h-[44px] w-full min-w-0 border px-2 font-tech text-xs tabular-nums"
                         style={{
                           backgroundColor: "var(--bg-canvas)",
                           borderColor: "var(--border-rule)",
+                          color: "var(--text-primary)",
                         }}
                       />
                     </div>
 
                     <div className="space-y-1 sm:col-span-1">
-                      <label className="block font-tech text-[11px] uppercase">
+                      <label className="block font-tech text-xs uppercase">
                         Cred
                       </label>
                       <input
@@ -1181,10 +1227,11 @@ export function EventsAdminConsole({
                         onChange={(e) =>
                           updateShift(idx, "credit_override", e.target.value)
                         }
-                        className="min-h-[40px] w-full border px-2 font-tech text-xs"
+                        className="min-h-[44px] w-full min-w-0 border px-2 font-tech text-xs tabular-nums"
                         style={{
                           backgroundColor: "var(--bg-canvas)",
                           borderColor: "var(--border-rule)",
+                          color: "var(--text-primary)",
                         }}
                       />
                     </div>
@@ -1195,7 +1242,7 @@ export function EventsAdminConsole({
                           type="button"
                           onClick={() => removeShiftRow(idx)}
                           aria-label={`Remove shift ${idx + 1}`}
-                          className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center border hover:opacity-80"
+                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border hover:opacity-80"
                           style={{
                             borderColor: "var(--border-rule)",
                             color: "var(--brand-scarlet)",
@@ -1214,11 +1261,7 @@ export function EventsAdminConsole({
               <button
                 type="submit"
                 disabled={isPending}
-                className="inline-flex min-h-[44px] items-center px-6 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
-                style={{
-                  backgroundColor: "#002855",
-                  borderBottom: "3px solid #FFC72C",
-                }}
+                className="inline-flex min-h-[44px] items-center bg-[#002855] px-6 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
               >
                 {isPending
                   ? editingEventId
@@ -1240,7 +1283,6 @@ export function EventsAdminConsole({
         style={{
           borderColor: "var(--border-rule)",
           backgroundColor: "var(--bg-surface)",
-          borderTop: "3px solid var(--brand-ieee-blue)",
         }}
       >
         <div
@@ -1257,7 +1299,7 @@ export function EventsAdminConsole({
             >
               Registered
             </div>
-            <div className="font-editorial text-2xl">
+            <div className="font-editorial text-2xl tabular-nums">
               {attendanceSummary.registered}
             </div>
           </div>
@@ -1268,7 +1310,7 @@ export function EventsAdminConsole({
             >
               Checked-In
             </div>
-            <div className="font-editorial text-2xl">
+            <div className="font-editorial text-2xl tabular-nums">
               {attendanceSummary.checkedIn}
             </div>
           </div>
@@ -1279,7 +1321,7 @@ export function EventsAdminConsole({
             >
               Turnout %
             </div>
-            <div className="font-editorial text-2xl">
+            <div className="font-editorial text-2xl tabular-nums">
               {attendanceSummary.avgTurnout !== null
                 ? `${attendanceSummary.avgTurnout}%`
                 : "—"}
@@ -1292,7 +1334,7 @@ export function EventsAdminConsole({
             >
               Waitlisted
             </div>
-            <div className="font-editorial text-2xl">
+            <div className="font-editorial text-2xl tabular-nums">
               {attendanceSummary.waitlisted}
             </div>
           </div>
@@ -1303,7 +1345,7 @@ export function EventsAdminConsole({
             >
               Credits Awarded
             </div>
-            <div className="font-editorial text-2xl">
+            <div className="font-editorial text-2xl tabular-nums">
               {attendanceSummary.credits.toFixed(2).replace(/\.00$/, "")}
             </div>
           </div>
@@ -1325,11 +1367,11 @@ export function EventsAdminConsole({
                 key={t.key}
                 type="button"
                 onClick={() => setListTab(t.key)}
-                className="min-h-[40px] border px-3.5 font-ui text-xs font-bold uppercase tracking-wider"
+                className="inline-flex min-h-[44px] items-center border px-3.5 font-ui text-xs font-bold uppercase tracking-wider tabular-nums"
                 style={{
                   borderColor:
                     listTab === t.key
-                      ? "var(--brand-gold)"
+                      ? "#002855"
                       : "var(--border-rule)",
                   backgroundColor:
                     listTab === t.key ? "#002855" : "var(--bg-canvas)",
@@ -1352,10 +1394,11 @@ export function EventsAdminConsole({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search events or locations..."
-              className="min-h-[40px] w-full border pl-9 pr-3 text-sm"
+              className="min-h-[44px] w-full min-w-0 border pl-9 pr-3 text-sm"
               style={{
                 backgroundColor: "var(--bg-canvas)",
                 borderColor: "var(--border-rule)",
+                color: "var(--text-primary)",
               }}
             />
           </div>
@@ -1404,7 +1447,7 @@ export function EventsAdminConsole({
                   className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2 font-tech text-xs uppercase tracking-wider">
+                    <div className="flex flex-wrap items-center gap-2 font-tech text-xs uppercase tracking-wider tabular-nums">
                       <span
                         className="border px-1.5 py-0.5 font-bold"
                         style={{
@@ -1422,7 +1465,7 @@ export function EventsAdminConsole({
                         {evt.shifts.length === 1 ? "" : "s"}
                       </span>
                       <span
-                        className="border px-1.5 py-0.5 font-semibold"
+                        className="border px-1.5 py-0.5 font-semibold tabular-nums"
                         style={{
                           borderColor:
                             stats.turnoutPercent !== null &&
@@ -1442,7 +1485,7 @@ export function EventsAdminConsole({
                       </span>
                       {stats.waitlistedCount > 0 && (
                         <span
-                          className="border px-1.5 py-0.5 font-semibold"
+                          className="border px-1.5 py-0.5 font-semibold tabular-nums"
                           style={{
                             borderColor: "var(--brand-gold)",
                             color: "var(--brand-gold-ink)",
@@ -1452,7 +1495,10 @@ export function EventsAdminConsole({
                         </span>
                       )}
                       {stats.totalCreditsAwarded > 0 && (
-                        <span style={{ color: "var(--text-muted)" }}>
+                        <span
+                          className="tabular-nums"
+                          style={{ color: "var(--text-muted)" }}
+                        >
                           · {stats.totalCreditsAwarded.toFixed(2).replace(/\.00$/, "")} cr
                         </span>
                       )}
@@ -1472,10 +1518,10 @@ export function EventsAdminConsole({
                     <div className="font-editorial text-xl">{evt.title}</div>
                     {evt.shifts[0] && (
                       <div
-                        className="inline-flex items-center gap-1.5 font-tech text-xs"
+                        className="inline-flex items-center gap-1.5 font-tech text-xs tabular-nums"
                         style={{ color: "var(--text-secondary)" }}
                       >
-                        <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+                        <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         <span>
                           {formatShiftTimeRange(
                             evt.shifts[0].start_time,
@@ -1486,12 +1532,12 @@ export function EventsAdminConsole({
                     )}
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <button
                       type="button"
                       onClick={() => startEdit(evt)}
                       disabled={isPending}
-                      className="inline-flex min-h-[40px] items-center gap-1.5 border px-3 font-ui text-xs font-bold uppercase tracking-wider hover:bg-[var(--bg-surface)]"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 border px-3 font-ui text-xs font-bold uppercase tracking-wider hover:bg-[var(--bg-surface)]"
                       style={{ borderColor: "var(--border-rule)" }}
                     >
                       <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1499,7 +1545,7 @@ export function EventsAdminConsole({
                     </button>
                     <Link
                       href={`/events/${evt.id}`}
-                      className="inline-flex min-h-[40px] items-center border px-3.5 font-ui text-xs font-bold uppercase tracking-wider hover:bg-[var(--bg-surface)]"
+                      className="inline-flex min-h-[44px] items-center border px-3.5 font-ui text-xs font-bold uppercase tracking-wider hover:bg-[var(--bg-surface)]"
                       style={{
                         borderColor: "var(--brand-ieee-blue)",
                         color: "var(--brand-ieee-blue)",
@@ -1511,7 +1557,7 @@ export function EventsAdminConsole({
                       type="button"
                       onClick={() => handleDelete(evt.id, evt.title)}
                       disabled={isPending}
-                      className="inline-flex min-h-[40px] items-center border px-3 font-ui text-xs font-semibold hover:opacity-80"
+                      className="inline-flex min-h-[44px] items-center border px-3 font-ui text-xs font-semibold hover:opacity-80"
                       style={{
                         borderColor: "var(--border-rule)",
                         color: "var(--brand-scarlet)",

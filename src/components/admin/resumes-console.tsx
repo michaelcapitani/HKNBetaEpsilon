@@ -5,6 +5,7 @@ import {
   Archive,
   Check,
   CheckCircle2,
+  ChevronDown,
   Clock,
   Copy,
   Download,
@@ -279,21 +280,29 @@ export function ResumesConsole({
               >
                 Expires In
               </label>
-              <select
-                id="rec-days"
-                name="expires_days"
-                defaultValue="30"
-                className="min-h-[44px] w-full border px-3 text-sm"
-                style={{
-                  backgroundColor: "var(--bg-canvas)",
-                  borderColor: "var(--border-rule)",
-                }}
-              >
-                <option value="7">7 Days</option>
-                <option value="14">14 Days</option>
-                <option value="30">30 Days</option>
-                <option value="90">90 Days</option>
-              </select>
+              <div className="relative">
+                <select
+                  id="rec-days"
+                  name="expires_days"
+                  defaultValue="30"
+                  className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-rule)",
+                    color: "var(--text-primary)",
+                  }}
+                >
+                  <option value="7">7 Days</option>
+                  <option value="14">14 Days</option>
+                  <option value="30">30 Days</option>
+                  <option value="90">90 Days</option>
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                  style={{ color: "var(--text-muted)" }}
+                  aria-hidden="true"
+                />
+              </div>
             </div>
           </div>
 
@@ -321,11 +330,7 @@ export function ResumesConsole({
           <button
             type="submit"
             disabled={isPending}
-            className="inline-flex min-h-[44px] items-center px-5 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
-            style={{
-              backgroundColor: "#002855",
-              borderBottom: "3px solid #FFC72C",
-            }}
+            className="inline-flex min-h-[44px] items-center bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
           >
             Create Share Link
           </button>
@@ -333,7 +338,7 @@ export function ResumesConsole({
 
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-editorial text-2xl">
+            <h2 className="font-editorial text-2xl tabular-nums">
               Issued Recruiter Links ({shareLinks.length})
             </h2>
           </div>
@@ -579,46 +584,62 @@ export function ResumesConsole({
         style={{ borderColor: "var(--border-rule)" }}
       >
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <h2 className="font-editorial text-2xl">
+          <h2 className="font-editorial text-2xl tabular-nums">
             Opted-In Résumés ({filteredResumes.length})
           </h2>
 
           <div className="flex flex-wrap items-center gap-2">
-            <select
-              aria-label="Filter by major"
-              value={majorFilter}
-              onChange={(e) => setMajorFilter(e.target.value)}
-              className="min-h-[44px] border px-3 text-xs"
-              style={{
-                backgroundColor: "var(--bg-canvas)",
-                borderColor: "var(--border-rule)",
-              }}
-            >
-              <option value="all">All Majors</option>
-              {majors.map((m) => (
-                <option key={m} value={m}>
-                  {m}
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                aria-label="Filter by major"
+                value={majorFilter}
+                onChange={(e) => setMajorFilter(e.target.value)}
+                className="min-h-[44px] appearance-none border pl-3 pr-10 text-xs"
+                style={{
+                  backgroundColor: "var(--bg-canvas)",
+                  borderColor: "var(--border-rule)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                <option value="all">All Majors</option>
+                {majors.map((m) => (
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                style={{ color: "var(--text-muted)" }}
+                aria-hidden="true"
+              />
+            </div>
 
-            <select
-              aria-label="Filter by seeking type"
-              value={seekingFilter}
-              onChange={(e) => setSeekingFilter(e.target.value)}
-              className="min-h-[44px] border px-3 text-xs"
-              style={{
-                backgroundColor: "var(--bg-canvas)",
-                borderColor: "var(--border-rule)",
-              }}
-            >
-              <option value="all">All Seeking Types</option>
-              {(Object.keys(SEEKING_LABELS) as SeekingType[]).map((key) => (
-                <option key={key} value={key}>
-                  {SEEKING_LABELS[key]}
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                aria-label="Filter by seeking type"
+                value={seekingFilter}
+                onChange={(e) => setSeekingFilter(e.target.value)}
+                className="min-h-[44px] appearance-none border pl-3 pr-10 text-xs"
+                style={{
+                  backgroundColor: "var(--bg-canvas)",
+                  borderColor: "var(--border-rule)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                <option value="all">All Seeking Types</option>
+                {(Object.keys(SEEKING_LABELS) as SeekingType[]).map((key) => (
+                  <option key={key} value={key}>
+                    {SEEKING_LABELS[key]}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                style={{ color: "var(--text-muted)" }}
+                aria-hidden="true"
+              />
+            </div>
 
             {filteredResumes.length > 0 && (
               <>
@@ -636,11 +657,7 @@ export function ResumesConsole({
                 </button>
                 <a
                   href={zipHref}
-                  className="inline-flex min-h-[44px] items-center gap-2 px-4 font-ui text-xs font-bold uppercase tracking-wider text-white"
-                  style={{
-                    backgroundColor: "#002855",
-                    borderBottom: "3px solid #FFC72C",
-                  }}
+                  className="inline-flex min-h-[44px] items-center gap-2 bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] tabular-nums"
                 >
                   <Download className="h-4 w-4" aria-hidden="true" />
                   <span>Download ZIP ({filteredResumes.length})</span>

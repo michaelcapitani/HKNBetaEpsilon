@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { AlertTriangle, CheckCircle2, Mail, Send, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronDown, Mail, Send, XCircle } from "lucide-react";
 import { StatusLabel } from "@/components/ui/status-label";
 import type { MailerConfigSummary } from "@/lib/email/mailer";
 import {
@@ -115,7 +115,7 @@ export function AnnouncementsConsole({
             {typeof remainingDailyQuota === "number" && (
               <>
                 {" "}
-                <strong className="font-tech">
+                <strong className="font-tech tabular-nums">
                   {remainingDailyQuota.toLocaleString()} recipients remaining
                   today
                 </strong>
@@ -219,38 +219,46 @@ export function AnnouncementsConsole({
               >
                 Target Audience
               </label>
-              <select
-                id="ann-audience"
-                value={audience}
-                onChange={(e) => setAudience(e.target.value as AudienceKey)}
-                className="min-h-[44px] w-full border px-3 text-sm"
-                style={{
-                  backgroundColor: "var(--bg-canvas)",
-                  borderColor: "var(--border-rule)",
-                }}
-              >
-                <option value="all_hkn">
-                  All HKN Members ({counts.all_hkn})
-                </option>
-                <option value="electees">
-                  All Electees ({counts.electees})
-                </option>
-                <option value="electees_incomplete">
-                  Electees Missing Requirements ({counts.electees_incomplete})
-                </option>
-                <option value="actives">
-                  All Active Members ({counts.actives})
-                </option>
-                <option value="officers">
-                  Officers &amp; Advisors ({counts.officers})
-                </option>
-                <option value="alumni_optin">
-                  Opted-In Alumni ({counts.alumni_optin})
-                </option>
-                <option value="event_registrants">
-                  Event Registrants (Pick Event)
-                </option>
-              </select>
+              <div className="relative">
+                <select
+                  id="ann-audience"
+                  value={audience}
+                  onChange={(e) => setAudience(e.target.value as AudienceKey)}
+                  className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-rule)",
+                    color: "var(--text-primary)",
+                  }}
+                >
+                  <option value="all_hkn">
+                    All IEEE-HKN Members ({counts.all_hkn})
+                  </option>
+                  <option value="electees">
+                    All Electees ({counts.electees})
+                  </option>
+                  <option value="electees_incomplete">
+                    Electees Missing Requirements ({counts.electees_incomplete})
+                  </option>
+                  <option value="actives">
+                    All Active Members ({counts.actives})
+                  </option>
+                  <option value="officers">
+                    Officers &amp; Advisors ({counts.officers})
+                  </option>
+                  <option value="alumni_optin">
+                    Opted-In Alumni ({counts.alumni_optin})
+                  </option>
+                  <option value="event_registrants">
+                    Event Registrants (Pick Event)
+                  </option>
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                  style={{ color: "var(--text-muted)" }}
+                  aria-hidden="true"
+                />
+              </div>
             </div>
 
             {audience === "event_registrants" && (
@@ -262,22 +270,30 @@ export function AnnouncementsConsole({
                 >
                   Select Event
                 </label>
-                <select
-                  id="ann-event"
-                  value={eventId}
-                  onChange={(e) => setEventId(e.target.value)}
-                  className="min-h-[44px] w-full border px-3 text-sm"
-                  style={{
-                    backgroundColor: "var(--bg-canvas)",
-                    borderColor: "var(--border-rule)",
-                  }}
-                >
-                  {events.map((evt) => (
-                    <option key={evt.id} value={evt.id}>
-                      {evt.title} ({evt.registeredCount} registered)
-                    </option>
-                  ))}
-                </select>
+                <div className="relative">
+                  <select
+                    id="ann-event"
+                    value={eventId}
+                    onChange={(e) => setEventId(e.target.value)}
+                    className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                    style={{
+                      backgroundColor: "var(--bg-canvas)",
+                      borderColor: "var(--border-rule)",
+                      color: "var(--text-primary)",
+                    }}
+                  >
+                    {events.map((evt) => (
+                      <option key={evt.id} value={evt.id}>
+                        {evt.title} ({evt.registeredCount} registered)
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                    style={{ color: "var(--text-muted)" }}
+                    aria-hidden="true"
+                  />
+                </div>
               </div>
             )}
           </div>
@@ -393,11 +409,7 @@ export function AnnouncementsConsole({
               type="button"
               disabled={isPending || !mailerConfigured || estimatedRecipients === 0}
               onClick={() => submitEmail(false)}
-              className="inline-flex min-h-[44px] items-center gap-2 px-6 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
-              style={{
-                backgroundColor: "#002855",
-                borderBottom: "3px solid #FFC72C",
-              }}
+              className="inline-flex min-h-[44px] items-center gap-2 bg-[#002855] px-6 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] tabular-nums disabled:opacity-50"
             >
               <Send className="h-4 w-4" aria-hidden="true" />
               <span>

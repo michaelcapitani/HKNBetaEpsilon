@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { CheckCircle2, Lock, UserPlus, Vote, XCircle } from "lucide-react";
+import { CheckCircle2, ChevronDown, Lock, UserPlus, Vote, XCircle } from "lucide-react";
 import type {
   ElectionNominationRow,
   ElectionPositionRow,
@@ -134,7 +134,7 @@ export function ElectionsBoardClient({
           <button
             type="button"
             onClick={() => setBanner(null)}
-            className="font-tech text-xs font-bold uppercase underline"
+            className="inline-flex min-h-[44px] items-center px-2 font-tech text-xs font-bold uppercase underline"
             style={{ color: "var(--text-muted)" }}
           >
             Dismiss
@@ -183,17 +183,17 @@ export function ElectionsBoardClient({
                     aria-label={`Candidate statement for ${pos?.title ?? "position"}`}
                     placeholder="Optional short candidate statement / platform..."
                     className="min-h-[44px] w-full border px-3 text-sm"
-                    style={{ borderColor: "var(--border-rule)" }}
+                    style={{
+                      borderColor: "var(--border-rule)",
+                      backgroundColor: "var(--bg-canvas)",
+                      color: "var(--text-primary)",
+                    }}
                   />
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="submit"
                       disabled={isPending}
-                      className="inline-flex min-h-[44px] items-center px-5 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
-                      style={{
-                        backgroundColor: "#002855",
-                        borderBottom: "3px solid #FFC72C",
-                      }}
+                      className="inline-flex min-h-[44px] items-center bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
                     >
                       Accept Nomination
                     </button>
@@ -302,7 +302,7 @@ export function ElectionsBoardClient({
                                 name="choice"
                                 value={cand.nominee_profile_id}
                                 required
-                                className="h-4 w-4"
+                                className="h-4 w-4 accent-[#002855] dark:accent-[#FFC72C]"
                               />
                               <span className="font-semibold text-sm">
                                 {cand.nominee?.full_name ||
@@ -328,7 +328,7 @@ export function ElectionsBoardClient({
                             name="choice"
                             value="__abstain__"
                             required
-                            className="h-4 w-4"
+                            className="h-4 w-4 accent-[#002855] dark:accent-[#FFC72C]"
                           />
                           <span
                             className="font-tech text-xs font-bold uppercase"
@@ -342,11 +342,7 @@ export function ElectionsBoardClient({
                       <button
                         type="submit"
                         disabled={isPending}
-                        className="inline-flex min-h-[44px] w-full items-center justify-center px-5 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
-                        style={{
-                          backgroundColor: "#002855",
-                          borderBottom: "3px solid #FFC72C",
-                        }}
+                        className="inline-flex min-h-[44px] w-full items-center justify-center bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
                       >
                         Cast Secret Ballot
                       </button>
@@ -382,50 +378,62 @@ export function ElectionsBoardClient({
               }}
             >
               <input type="hidden" name="election_id" value={election.id} />
-              <select
-                name="position_id"
-                required
-                aria-label="Position to nominate for"
-                className="min-h-[44px] border px-3 text-xs"
-                style={{
-                  backgroundColor: "var(--bg-canvas)",
-                  borderColor: "var(--border-rule)",
-                }}
-              >
-                <option value="">Select Position...</option>
-                {positions.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.title}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  name="position_id"
+                  required
+                  aria-label="Position to nominate for"
+                  className="min-h-[44px] appearance-none border pl-3 pr-10 text-xs"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-rule)",
+                    color: "var(--text-primary)",
+                  }}
+                >
+                  <option value="">Select Position...</option>
+                  {positions.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.title}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                  style={{ color: "var(--text-muted)" }}
+                  aria-hidden="true"
+                />
+              </div>
 
-              <select
-                name="nominee_profile_id"
-                required
-                aria-label="Member to nominate"
-                className="min-h-[44px] border px-3 text-xs"
-                style={{
-                  backgroundColor: "var(--bg-canvas)",
-                  borderColor: "var(--border-rule)",
-                }}
-              >
-                <option value="">Select Member...</option>
-                {nomineeOptions.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.full_name}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  name="nominee_profile_id"
+                  required
+                  aria-label="Member to nominate"
+                  className="min-h-[44px] appearance-none border pl-3 pr-10 text-xs"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-rule)",
+                    color: "var(--text-primary)",
+                  }}
+                >
+                  <option value="">Select Member...</option>
+                  {nomineeOptions.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.full_name}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                  style={{ color: "var(--text-muted)" }}
+                  aria-hidden="true"
+                />
+              </div>
 
               <button
                 type="submit"
                 disabled={isPending}
-                className="inline-flex min-h-[44px] items-center gap-1.5 px-4 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
-                style={{
-                  backgroundColor: "#002855",
-                  borderBottom: "3px solid #FFC72C",
-                }}
+                className="inline-flex min-h-[44px] items-center gap-1.5 bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
               >
                 <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Nominate</span>
@@ -448,7 +456,7 @@ export function ElectionsBoardClient({
                   <div>
                     <div className="flex items-center gap-2">
                       <span
-                        className="font-tech text-xs"
+                        className="font-tech text-xs tabular-nums"
                         style={{ color: "var(--text-muted)" }}
                       >
                         {String(idx + 1).padStart(2, "0")}
@@ -526,7 +534,7 @@ export function ElectionsBoardClient({
                         </div>
                         {nom.statement && (
                           <p
-                            className="max-w-xs text-[11px]"
+                            className="max-w-xs text-xs leading-relaxed"
                             style={{ color: "var(--text-secondary)" }}
                           >
                             &ldquo;{nom.statement}&rdquo;
@@ -543,7 +551,7 @@ export function ElectionsBoardClient({
 
                 {pos.voting_status === "closed" && tally && tally.totalBallots > 0 && (
                   <div
-                    className="border-l-2 pl-3 font-tech text-xs space-y-1"
+                    className="border-l-2 pl-3 font-tech text-xs tabular-nums space-y-1"
                     style={{
                       borderColor: "var(--brand-gold)",
                       color: "var(--text-secondary)",

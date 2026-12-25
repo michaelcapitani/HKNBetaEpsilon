@@ -2,7 +2,14 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowDownRight, CheckCircle2, Trash2, Vote, XCircle } from "lucide-react";
+import {
+  ArrowDownRight,
+  CheckCircle2,
+  ChevronDown,
+  Trash2,
+  Vote,
+  XCircle,
+} from "lucide-react";
 import {
   STANDARD_OFFICER_SLATE,
   type ElectionNominationRow,
@@ -142,7 +149,7 @@ export function ElectionsAdminConsole({
           <button
             type="button"
             onClick={() => setBanner(null)}
-            className="font-tech text-xs font-bold uppercase underline"
+            className="inline-flex min-h-[44px] items-center px-2 font-tech text-xs font-bold uppercase underline shrink-0"
             style={{ color: "var(--text-muted)" }}
           >
             Dismiss
@@ -159,7 +166,7 @@ export function ElectionsAdminConsole({
           backgroundColor: "var(--bg-surface)",
         }}
       >
-        <div className="font-tech text-xs font-bold uppercase tracking-wider">
+        <div className="font-tech text-xs font-bold uppercase tracking-wider tabular-nums">
           New Election Instance ({elections.length} total)
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -169,10 +176,11 @@ export function ElectionsAdminConsole({
             required
             aria-label="Election title"
             placeholder="e.g., Winter 2027 Officer Elections"
-            className="min-h-[44px] border px-3 text-sm"
+            className="min-h-[44px] w-full min-w-0 border px-3 text-sm"
             style={{
               backgroundColor: "var(--bg-canvas)",
               borderColor: "var(--border-rule)",
+              color: "var(--text-primary)",
             }}
           />
           <input
@@ -180,10 +188,11 @@ export function ElectionsAdminConsole({
             type="text"
             aria-label="Election description"
             placeholder="Short schedule or eligibility note (optional)"
-            className="min-h-[44px] border px-3 text-sm"
+            className="min-h-[44px] w-full min-w-0 border px-3 text-sm"
             style={{
               backgroundColor: "var(--bg-canvas)",
               borderColor: "var(--border-rule)",
+              color: "var(--text-primary)",
             }}
           />
         </div>
@@ -193,21 +202,20 @@ export function ElectionsAdminConsole({
               type="checkbox"
               name="seed_standard"
               defaultChecked
-              className="h-4 w-4"
+              className="h-4 w-4 shrink-0"
             />
             <span>
-              Seed Standard {STANDARD_OFFICER_SLATE.length}-Position Beta Epsilon
-              Leadership Slate
+              Seed Standard{" "}
+              <span className="tabular-nums">
+                {STANDARD_OFFICER_SLATE.length}
+              </span>
+              -Position Beta Epsilon Leadership Slate
             </span>
           </label>
           <button
             type="submit"
             disabled={isPending}
-            className="inline-flex min-h-[44px] items-center px-5 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
-            style={{
-              backgroundColor: "#002855",
-              borderBottom: "3px solid #FFC72C",
-            }}
+            className="inline-flex min-h-[44px] items-center bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
           >
             Create Election
           </button>
@@ -229,10 +237,10 @@ export function ElectionsAdminConsole({
               <Link
                 key={el.id}
                 href={`/admin/elections?election=${el.id}`}
-                className="inline-flex min-h-[38px] items-center gap-1.5 border px-3 font-tech text-xs font-semibold"
+                className="inline-flex min-h-[44px] items-center gap-1.5 border px-3 font-tech text-xs font-semibold transition-colors"
                 style={{
                   borderColor: isSelected
-                    ? "var(--brand-gold)"
+                    ? "#002855"
                     : "var(--border-rule)",
                   backgroundColor: isSelected ? "#002855" : "var(--bg-canvas)",
                   color: isSelected ? "#FFFFFF" : "var(--text-primary)",
@@ -321,10 +329,10 @@ export function ElectionsAdminConsole({
               return (
                 <div key={pos.id} className="p-5 space-y-4">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="space-y-1">
+                    <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span
-                          className="font-tech text-xs"
+                          className="font-tech text-xs tabular-nums"
                           style={{ color: "var(--text-muted)" }}
                         >
                           {String(idx + 1).padStart(2, "0")}
@@ -348,7 +356,7 @@ export function ElectionsAdminConsole({
                         )}
                       </div>
                       <div
-                        className="font-tech text-xs"
+                        className="font-tech text-xs tabular-nums"
                         style={{ color: "var(--text-muted)" }}
                       >
                         {ballotCands.length} on ballot · {posNoms.length} total
@@ -377,11 +385,7 @@ export function ElectionsAdminConsole({
                           type="button"
                           disabled={isPending}
                           onClick={() => handlePositionVoting(pos.id, "open")}
-                          className="inline-flex min-h-[44px] items-center gap-1.5 px-4 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
-                          style={{
-                            backgroundColor: "#002855",
-                            borderBottom: "3px solid #FFC72C",
-                          }}
+                          className="inline-flex min-h-[44px] items-center gap-1.5 bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
                         >
                           <Vote className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>Open Ballot</span>
@@ -420,7 +424,7 @@ export function ElectionsAdminConsole({
                         backgroundColor: "var(--bg-surface)",
                       }}
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-2 font-tech uppercase">
+                      <div className="flex flex-wrap items-center justify-between gap-2 font-tech uppercase tabular-nums">
                         <span>
                           Ballots Cast: <strong>{tally.totalBallots}</strong> (
                           {tally.abstainVotes} abstain)
@@ -442,7 +446,7 @@ export function ElectionsAdminConsole({
                             key={cand.candidate_profile_id}
                             className="flex flex-wrap items-center justify-between gap-2"
                           >
-                            <span>
+                            <span className="tabular-nums">
                               <strong>
                                 {nameMap[cand.candidate_profile_id] ??
                                   "Candidate"}
@@ -461,7 +465,7 @@ export function ElectionsAdminConsole({
                                       cand.candidate_profile_id
                                     )
                                   }
-                                  className="inline-flex min-h-[44px] items-center border px-3 font-tech text-[11px] font-bold uppercase"
+                                  className="inline-flex min-h-[44px] items-center border px-3 font-tech text-xs font-bold uppercase"
                                   style={{ borderColor: "var(--border-rule)" }}
                                 >
                                   Record Winner
@@ -478,7 +482,7 @@ export function ElectionsAdminConsole({
                   {ballotCands.length > 0 && upcomingPositions.length > 0 && (
                     <div className="space-y-2">
                       <div
-                        className="flex items-center gap-1.5 font-tech text-[11px] font-bold uppercase tracking-wider"
+                        className="flex items-center gap-1.5 font-tech text-xs font-bold uppercase tracking-wider"
                         style={{ color: "var(--text-muted)" }}
                       >
                         <ArrowDownRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -530,33 +534,40 @@ function DropDownPicker({
 
   return (
     <div
-      className="flex flex-wrap items-center gap-2 border px-3 py-1.5 text-xs"
+      className="flex max-w-full flex-wrap items-center gap-2 border px-3 py-1.5 text-xs"
       style={{ borderColor: "var(--border-rule)" }}
     >
       <span className="font-semibold">{candidateName}</span>
       <span style={{ color: "var(--text-muted)" }}>→</span>
-      <select
-        value={targetId}
-        onChange={(e) => setTargetId(e.target.value)}
-        aria-label={`Drop down ${candidateName} to position`}
-        className="min-h-[44px] border px-2 text-xs"
-        style={{
-          backgroundColor: "var(--bg-canvas)",
-          borderColor: "var(--border-rule)",
-        }}
-      >
-        {upcomingPositions.map((p) => (
-          <option key={p.id} value={p.id}>
-            {p.title}
-          </option>
-        ))}
-      </select>
+      <div className="relative min-w-0 max-w-full">
+        <select
+          value={targetId}
+          onChange={(e) => setTargetId(e.target.value)}
+          aria-label={`Drop down ${candidateName} to position`}
+          className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-xs"
+          style={{
+            backgroundColor: "var(--bg-canvas)",
+            borderColor: "var(--border-rule)",
+            color: "var(--text-primary)",
+          }}
+        >
+          {upcomingPositions.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.title}
+            </option>
+          ))}
+        </select>
+        <ChevronDown
+          className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+          style={{ color: "var(--text-muted)" }}
+          aria-hidden="true"
+        />
+      </div>
       <button
         type="button"
         disabled={disabled}
         onClick={() => onDrop(targetId)}
-        className="min-h-[44px] px-3 font-ui text-[11px] font-bold uppercase text-white disabled:opacity-50"
-        style={{ backgroundColor: "#002855" }}
+        className="inline-flex min-h-[44px] items-center bg-[#002855] px-3 font-ui text-xs font-bold uppercase text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
       >
         Drop Down
       </button>

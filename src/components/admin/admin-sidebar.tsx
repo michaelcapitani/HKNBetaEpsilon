@@ -9,6 +9,7 @@ import {
   Briefcase,
   Calendar,
   Camera,
+  ChevronDown,
   Coffee,
   DollarSign,
   Eye,
@@ -269,21 +270,21 @@ export function AdminSidebar({
           style={{ borderColor: "var(--border-rule)" }}
         >
           <div
-            className="font-tech text-[11px] font-bold uppercase tracking-wider"
+            className="font-tech text-xs font-bold uppercase tracking-wider"
             style={{ color: "var(--brand-ieee-blue)" }}
           >
             Officer Console
           </div>
           <div className="truncate font-ui text-sm font-bold">{roleLabel}</div>
           <div
-            className="truncate font-tech text-[11px]"
+            className="truncate font-tech text-xs"
             style={{ color: "var(--text-muted)" }}
           >
             {email}
           </div>
           {activeSemesterName && (
             <div
-              className="pt-1 font-tech text-[11px] font-semibold"
+              className="pt-1 font-tech text-xs font-semibold tabular-nums"
               style={{ color: "var(--brand-gold-ink)" }}
             >
               Active Term: {activeSemesterName}
@@ -295,7 +296,7 @@ export function AdminSidebar({
           {visibleGroups.map((group) => (
             <div key={group.label} className="space-y-1">
               <div
-                className="px-2.5 font-tech text-[10px] font-bold uppercase tracking-widest"
+                className="px-2.5 font-tech text-xs font-bold uppercase tracking-widest"
                 style={{ color: "var(--text-muted)" }}
               >
                 {group.label}
@@ -315,7 +316,7 @@ export function AdminSidebar({
                       <Link
                         href={item.href}
                         aria-current={active ? "page" : undefined}
-                        className="flex min-h-[40px] lg:min-h-[34px] flex-1 items-center justify-between gap-2 px-2.5 font-ui text-sm font-medium transition-colors hover:bg-[var(--bg-canvas)]"
+                        className="flex min-h-[44px] flex-1 items-center justify-between gap-2 px-2.5 font-ui text-sm font-medium transition-colors hover:bg-[var(--bg-canvas)]"
                         style={{
                           backgroundColor: active
                             ? "var(--bg-canvas)"
@@ -334,7 +335,7 @@ export function AdminSidebar({
                           <span className="truncate">{item.label}</span>
                         </span>
                         {typeof item.badge === "number" && item.badge > 0 && (
-                          <span className="shrink-0 bg-[#FFC72C] px-1.5 py-0.5 font-tech text-[10px] font-bold text-[#002855]">
+                          <span className="shrink-0 bg-[#FFC72C] px-1.5 py-0.5 font-tech text-xs font-bold tabular-nums text-[#002855]">
                             {item.badge}
                           </span>
                         )}
@@ -342,7 +343,7 @@ export function AdminSidebar({
                       {item.externalQuickLink && (
                         <Link
                           href={item.externalQuickLink.href}
-                          className="inline-flex min-h-[36px] items-center border px-2 font-tech text-[10px] font-bold uppercase hover:opacity-80"
+                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border px-2.5 font-tech text-xs font-bold uppercase hover:opacity-80"
                           style={{
                             borderColor: "var(--brand-gold)",
                             color: "var(--brand-gold-ink)",
@@ -367,33 +368,40 @@ export function AdminSidebar({
           >
             <label
               htmlFor="admin-sidebar-view-as"
-              className="flex items-center gap-1.5 px-2.5 font-tech text-[10px] font-bold uppercase tracking-widest"
+              className="flex items-center gap-1.5 px-2.5 font-tech text-xs font-bold uppercase tracking-widest"
               style={{ color: "var(--text-muted)" }}
             >
               <Eye className="h-3.5 w-3.5" aria-hidden={true} />
               <span>View Site As</span>
             </label>
-            <select
-              id="admin-sidebar-view-as"
-              value={viewAs ?? ""}
-              disabled={viewAsPending}
-              onChange={(e) => void handleViewAsChange(e.target.value)}
-              className="min-h-[44px] w-full border px-2.5 font-ui text-xs font-semibold disabled:opacity-60"
-              style={{
-                borderColor: "var(--border-rule)",
-                backgroundColor: "var(--bg-canvas)",
-                color: "var(--text-primary)",
-              }}
-            >
-              <option value="">
-                {permissions.isAdmin ? "My Admin View" : "My Officer View"}
-              </option>
-              {allowedViewAsOptions.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
+            <div className="relative">
+              <select
+                id="admin-sidebar-view-as"
+                value={viewAs ?? ""}
+                disabled={viewAsPending}
+                onChange={(e) => void handleViewAsChange(e.target.value)}
+                className="min-h-[44px] w-full appearance-none border pl-3 pr-10 font-ui text-xs font-semibold disabled:opacity-60"
+                style={{
+                  borderColor: "var(--border-rule)",
+                  backgroundColor: "var(--bg-canvas)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                <option value="">
+                  {permissions.isAdmin ? "My Admin View" : "My Officer View"}
                 </option>
-              ))}
-            </select>
+                {allowedViewAsOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                style={{ color: "var(--text-muted)" }}
+                aria-hidden={true}
+              />
+            </div>
           </div>
         )}
       </div>

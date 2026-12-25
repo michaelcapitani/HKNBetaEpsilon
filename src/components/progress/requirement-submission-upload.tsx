@@ -95,7 +95,7 @@ export function RequirementSubmissionUpload({
                 {submission.file_name}
               </div>
               <div
-                className="font-tech text-[11px]"
+                className="font-tech text-xs tabular-nums"
                 style={{ color: "var(--text-muted)" }}
               >
                 {formatBytes(submission.file_size_bytes)} ·{" "}
@@ -110,7 +110,7 @@ export function RequirementSubmissionUpload({
                 PDF Submission Required
               </div>
               <div
-                className="font-tech text-[11px]"
+                className="font-tech text-xs"
                 style={{ color: "var(--text-muted)" }}
               >
                 Upload your completed {categoryName} as a PDF (max 10 MB).
@@ -147,13 +147,9 @@ export function RequirementSubmissionUpload({
           />
           <label
             htmlFor={`pdf-upload-${categoryId}`}
-            className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 px-3 font-ui text-xs font-bold uppercase tracking-wider text-white ${
-              isPending ? "opacity-50 pointer-events-none" : "hover:opacity-90"
+            className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 bg-[#002855] px-3 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors ${
+              isPending ? "pointer-events-none opacity-50" : "hover:bg-[#001B3A]"
             }`}
-            style={{
-              backgroundColor: "#002855",
-              borderBottom: "2px solid #FFC72C",
-            }}
           >
             <Upload className="h-3.5 w-3.5" aria-hidden={true} />
             <span>
@@ -187,7 +183,7 @@ export function RequirementSubmissionUpload({
       {status && (
         <div
           role="status"
-          className="font-tech text-[11px]"
+          className="font-tech text-xs"
           style={{
             color: status.ok ? "var(--status-approved)" : "var(--brand-scarlet)",
           }}

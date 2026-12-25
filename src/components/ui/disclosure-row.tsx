@@ -38,7 +38,7 @@ export function DisclosureRow({
           <span style={{ color: "var(--text-primary)" }}>{label}</span>
           {badge && (
             <span
-              className="border px-2 py-0.5 font-tech text-[11px] font-semibold uppercase tracking-wider"
+              className="border px-2 py-0.5 font-tech text-xs font-semibold uppercase tracking-wider"
               style={{
                 borderColor: "var(--border-rule)",
                 backgroundColor: "var(--bg-canvas)",

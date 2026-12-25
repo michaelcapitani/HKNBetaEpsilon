@@ -2,7 +2,14 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Download, Plus, Printer, Trash2 } from "lucide-react";
+import {
+  AlertTriangle,
+  ChevronDown,
+  Download,
+  Plus,
+  Printer,
+  Trash2,
+} from "lucide-react";
 import { buildCsv } from "@/lib/csv";
 import {
   DB_CAFE_CATEGORIES,
@@ -287,10 +294,6 @@ export function DbCafeManager({
               ? "var(--brand-gold)"
               : "var(--border-rule)",
           backgroundColor: "var(--bg-surface)",
-          borderTop:
-            lowStockItems.length > 0
-              ? "3px solid var(--brand-scarlet)"
-              : "3px solid var(--brand-ieee-blue)",
         }}
       >
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -340,29 +343,36 @@ export function DbCafeManager({
               </button>
               {canEdit && (
                 <div className="flex flex-wrap items-center gap-2">
-                  <select
-                    aria-label="Restock expense ledger status"
-                    value={restockStatus}
-                    onChange={(e) =>
-                      setRestockStatus(
-                        e.target.value as "projected" | "confirmed"
-                      )
-                    }
-                    className="min-h-[44px] border px-2.5 font-tech text-xs uppercase"
-                    style={{
-                      borderColor: "var(--border-input)",
-                      backgroundColor: "var(--bg-canvas)",
-                    }}
-                  >
-                    <option value="projected">Projected</option>
-                    <option value="confirmed">Confirmed</option>
-                  </select>
+                  <div className="relative">
+                    <select
+                      aria-label="Restock expense ledger status"
+                      value={restockStatus}
+                      onChange={(e) =>
+                        setRestockStatus(
+                          e.target.value as "projected" | "confirmed"
+                        )
+                      }
+                      className="min-h-[44px] appearance-none border pl-3 pr-10 font-tech text-xs uppercase"
+                      style={{
+                        borderColor: "var(--border-input)",
+                        backgroundColor: "var(--bg-canvas)",
+                        color: "var(--text-primary)",
+                      }}
+                    >
+                      <option value="projected">Projected</option>
+                      <option value="confirmed">Confirmed</option>
+                    </select>
+                    <ChevronDown
+                      className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                      style={{ color: "var(--text-muted)" }}
+                      aria-hidden="true"
+                    />
+                  </div>
                   <button
                     type="button"
                     disabled={isPending}
                     onClick={handleLogRestockExpense}
-                    className="inline-flex min-h-[44px] items-center bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
-                    style={{ borderBottom: "3px solid #FFC72C" }}
+                    className="inline-flex min-h-[44px] items-center bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
                   >
                     Log Restock Expense to Treasury (/admin/finance)
                   </button>
@@ -373,67 +383,116 @@ export function DbCafeManager({
         </div>
 
         {lowStockItems.length > 0 && (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[600px] border-collapse text-left text-xs">
-              <thead>
-                <tr
-                  className="border-b font-tech text-xs uppercase tracking-wider"
-                  style={{
-                    borderColor: "var(--border-rule)",
-                    color: "var(--text-muted)",
-                  }}
-                >
-                  <th className="py-2 pr-3">Item</th>
-                  <th className="py-2 pr-3">Category</th>
-                  <th className="py-2 pr-3 text-right">Stock</th>
-                  <th className="py-2 pr-3 text-right">Par</th>
-                  <th className="py-2 pr-3 text-right">Order Qty</th>
-                  <th className="py-2 pr-3 text-right">Unit Cost</th>
-                  <th className="py-2 text-right">Est. Cost</th>
-                </tr>
-              </thead>
-              <tbody
-                className="divide-y"
-                style={{ borderColor: "var(--border-rule)" }}
-              >
-                {lowStockItems.map((item) => (
-                  <tr key={item.id}>
-                    <td className="py-2.5 pr-3 font-ui text-sm font-semibold">
+          <>
+            <div
+              role="region"
+              tabIndex={0}
+              aria-label="Low-stock restock shopping list"
+              className="hidden overflow-x-auto border md:block"
+              style={{ borderColor: "var(--border-rule)" }}
+            >
+              <table className="w-full min-w-[600px] border-collapse text-left text-xs">
+                <thead>
+                  <tr
+                    className="border-b font-tech text-xs uppercase tracking-wider"
+                    style={{
+                      borderColor: "var(--border-rule)",
+                      color: "var(--text-muted)",
+                    }}
+                  >
+                    <th className="py-2 pl-3 pr-3">Item</th>
+                    <th className="py-2 pr-3">Category</th>
+                    <th className="py-2 pr-3 text-right">Stock</th>
+                    <th className="py-2 pr-3 text-right">Par</th>
+                    <th className="py-2 pr-3 text-right">Order Qty</th>
+                    <th className="py-2 pr-3 text-right">Unit Cost</th>
+                    <th className="py-2 pr-3 text-right">Est. Cost</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-rule)]">
+                  {lowStockItems.map((item) => (
+                    <tr key={item.id}>
+                      <td className="py-2.5 pl-3 pr-3 font-ui text-sm font-semibold">
+                        {item.name}
+                      </td>
+                      <td
+                        className="py-2.5 pr-3"
+                        style={{ color: "var(--text-secondary)" }}
+                      >
+                        {item.category}
+                      </td>
+                      <td
+                        className="py-2.5 pr-3 text-right font-tech font-bold tabular-nums"
+                        style={{ color: "var(--brand-scarlet)" }}
+                      >
+                        {item.stock_quantity}
+                      </td>
+                      <td className="py-2.5 pr-3 text-right font-tech tabular-nums">
+                        {item.par}
+                      </td>
+                      <td className="py-2.5 pr-3 text-right font-tech font-bold tabular-nums">
+                        {item.suggestedQty}
+                      </td>
+                      <td className="py-2.5 pr-3 text-right font-tech tabular-nums">
+                        {item.unitCostCents > 0
+                          ? formatPriceCents(item.unitCostCents)
+                          : "—"}
+                      </td>
+                      <td className="py-2.5 pr-3 text-right font-tech font-bold tabular-nums">
+                        {item.estimatedCostCents > 0
+                          ? formatPriceCents(item.estimatedCostCents)
+                          : "—"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div
+              className="divide-y divide-[var(--border-rule)] border md:hidden"
+              style={{ borderColor: "var(--border-rule)" }}
+            >
+              {lowStockItems.map((item) => (
+                <div key={item.id} className="space-y-1.5 p-3.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="font-ui text-sm font-semibold">
                       {item.name}
-                    </td>
-                    <td
-                      className="py-2.5 pr-3"
-                      style={{ color: "var(--text-secondary)" }}
-                    >
-                      {item.category}
-                    </td>
-                    <td
-                      className="py-2.5 pr-3 text-right font-tech font-bold"
+                    </div>
+                    <div
+                      className="font-tech text-xs font-bold tabular-nums"
                       style={{ color: "var(--brand-scarlet)" }}
                     >
-                      {item.stock_quantity}
-                    </td>
-                    <td className="py-2.5 pr-3 text-right font-tech">
-                      {item.par}
-                    </td>
-                    <td className="py-2.5 pr-3 text-right font-tech font-bold">
-                      {item.suggestedQty}
-                    </td>
-                    <td className="py-2.5 pr-3 text-right font-tech">
+                      {item.stock_quantity} / {item.par} par
+                    </div>
+                  </div>
+                  <div
+                    className="text-xs"
+                    style={{ color: "var(--text-secondary)" }}
+                  >
+                    {item.category}
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 font-tech text-xs tabular-nums">
+                    <div>
+                      <span style={{ color: "var(--text-muted)" }}>Order:</span>{" "}
+                      <strong>{item.suggestedQty}</strong>
+                    </div>
+                    <div>
+                      <span style={{ color: "var(--text-muted)" }}>Unit:</span>{" "}
                       {item.unitCostCents > 0
                         ? formatPriceCents(item.unitCostCents)
                         : "—"}
-                    </td>
-                    <td className="py-2.5 text-right font-tech font-bold">
+                    </div>
+                    <div className="text-right font-bold">
                       {item.estimatedCostCents > 0
                         ? formatPriceCents(item.estimatedCostCents)
                         : "—"}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
         )}
       </section>
 
@@ -445,7 +504,6 @@ export function DbCafeManager({
           style={{
             borderColor: "var(--border-rule)",
             backgroundColor: "var(--bg-surface)",
-            borderTop: "3px solid #FFC72C",
           }}
         >
           <div className="flex items-center justify-between">
@@ -456,7 +514,7 @@ export function DbCafeManager({
               <button
                 type="button"
                 onClick={() => setHourForm(EMPTY_HOUR)}
-                className="font-tech text-xs uppercase underline"
+                className="min-h-[44px] px-2 font-tech text-xs uppercase underline"
                 style={{ color: "var(--brand-ieee-blue)" }}
               >
                 New Row
@@ -546,8 +604,7 @@ export function DbCafeManager({
           <button
             type="submit"
             disabled={!canEdit || isPending}
-            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
-            style={{ borderBottom: "3px solid #FFC72C" }}
+            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             <span>{hourForm.id ? "Update Hours" : "Add Hours"}</span>
@@ -600,7 +657,7 @@ export function DbCafeManager({
                         is_active: row.is_active,
                       })
                     }
-                    className="min-h-[40px] border px-3 font-tech text-xs font-semibold uppercase"
+                    className="min-h-[44px] border px-3 font-tech text-xs font-semibold uppercase"
                     style={{ borderColor: "var(--border-rule)" }}
                   >
                     Edit
@@ -610,7 +667,7 @@ export function DbCafeManager({
                       type="button"
                       onClick={() => removeHour(row.id)}
                       aria-label={`Delete ${row.day_label}`}
-                      className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center border"
+                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border"
                       style={{
                         borderColor: "var(--border-rule)",
                         color: "var(--brand-scarlet)",
@@ -634,7 +691,6 @@ export function DbCafeManager({
           style={{
             borderColor: "var(--border-rule)",
             backgroundColor: "var(--bg-surface)",
-            borderTop: "3px solid #002855",
           }}
         >
           <div className="flex items-center justify-between">
@@ -645,7 +701,7 @@ export function DbCafeManager({
               <button
                 type="button"
                 onClick={() => setItemForm(EMPTY_ITEM)}
-                className="font-tech text-xs uppercase underline"
+                className="min-h-[44px] px-2 font-tech text-xs uppercase underline"
                 style={{ color: "var(--brand-ieee-blue)" }}
               >
                 New Item
@@ -677,24 +733,32 @@ export function DbCafeManager({
               <span className="font-tech text-xs font-bold uppercase">
                 Category
               </span>
-              <select
-                disabled={!canEdit}
-                value={itemForm.category}
-                onChange={(e) =>
-                  setItemForm({ ...itemForm, category: e.target.value })
-                }
-                className="min-h-[44px] w-full border px-3 text-sm"
-                style={{
-                  borderColor: "var(--border-input)",
-                  backgroundColor: "var(--bg-canvas)",
-                }}
-              >
-                {DB_CAFE_CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  disabled={!canEdit}
+                  value={itemForm.category}
+                  onChange={(e) =>
+                    setItemForm({ ...itemForm, category: e.target.value })
+                  }
+                  className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                  style={{
+                    borderColor: "var(--border-input)",
+                    backgroundColor: "var(--bg-canvas)",
+                    color: "var(--text-primary)",
+                  }}
+                >
+                  {DB_CAFE_CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                  style={{ color: "var(--text-muted)" }}
+                  aria-hidden="true"
+                />
+              </div>
             </label>
 
             <label className="block space-y-1">
@@ -710,10 +774,11 @@ export function DbCafeManager({
                   setItemForm({ ...itemForm, price_dollars: e.target.value })
                 }
                 placeholder="1.50"
-                className="min-h-[44px] w-full border px-3 font-tech text-sm"
+                className="min-h-[44px] w-full border px-3 font-tech text-sm tabular-nums"
                 style={{
                   borderColor: "var(--border-input)",
                   backgroundColor: "var(--bg-canvas)",
+                  color: "var(--text-primary)",
                 }}
               />
             </label>
@@ -755,8 +820,7 @@ export function DbCafeManager({
           <button
             type="submit"
             disabled={!canEdit || isPending}
-            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
-            style={{ borderBottom: "3px solid #FFC72C" }}
+            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             <span>{itemForm.id ? "Update Menu Item" : "Add Menu Item"}</span>
@@ -790,11 +854,11 @@ export function DbCafeManager({
                     <span className="font-ui text-sm font-bold">
                       {item.name}
                     </span>
-                    <span className="font-tech text-xs font-bold">
+                    <span className="font-tech text-xs font-bold tabular-nums">
                       {formatPriceCents(item.price_cents)}
                     </span>
                     <span
-                      className="border px-1.5 py-0.5 font-tech text-xs"
+                      className="border px-1.5 py-0.5 font-tech text-xs tabular-nums"
                       style={{
                         borderColor:
                           item.is_active &&
@@ -812,7 +876,7 @@ export function DbCafeManager({
                     </span>
                     {item.unit_cost_cents > 0 && (
                       <span
-                        className="font-tech text-xs"
+                        className="font-tech text-xs tabular-nums"
                         style={{ color: "var(--text-muted)" }}
                       >
                         Cost: {formatPriceCents(item.unit_cost_cents)}
@@ -868,7 +932,7 @@ export function DbCafeManager({
                         type="button"
                         disabled={isPending}
                         onClick={() => saveRestockSettings(item.id)}
-                        className="min-h-[44px] bg-[#002855] px-3 font-tech text-xs font-bold uppercase text-white disabled:opacity-50"
+                        className="min-h-[44px] bg-[#002855] px-3 font-tech text-xs font-bold uppercase text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
                       >
                         Save
                       </button>
@@ -919,7 +983,7 @@ export function DbCafeManager({
                         sort_order: item.sort_order,
                       })
                     }
-                    className="min-h-[40px] border px-3 font-tech text-xs font-semibold uppercase"
+                    className="min-h-[44px] border px-3 font-tech text-xs font-semibold uppercase"
                     style={{ borderColor: "var(--border-rule)" }}
                   >
                     Edit
@@ -929,7 +993,7 @@ export function DbCafeManager({
                       type="button"
                       onClick={() => removeItem(item.id)}
                       aria-label={`Delete ${item.name}`}
-                      className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center border"
+                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border"
                       style={{
                         borderColor: "var(--border-rule)",
                         color: "var(--brand-scarlet)",

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Eye, X } from "lucide-react";
+import { ChevronDown, Eye, X } from "lucide-react";
 import { useAuthProfile } from "@/components/providers/auth-profile-provider";
 import {
   getAllowedViewAsOptions,
@@ -56,7 +56,7 @@ export function ViewAsBanner() {
             · UI &amp; permission preview (database RLS unchanged)
           </span>
           {error && (
-            <span role="alert" className="text-[#8C1D40]">
+            <span role="alert" className="text-[#BA0C2F]">
               {error}
             </span>
           )}
@@ -66,21 +66,27 @@ export function ViewAsBanner() {
           <label htmlFor="view-as-banner-select" className="sr-only">
             Switch preview role
           </label>
-          <select
-            id="view-as-banner-select"
-            value={viewAs}
-            disabled={pending}
-            onChange={(e) =>
-              void handleRoleChange(e.target.value as ViewAsRole)
-            }
-            className="min-h-[44px] border border-[#002855] bg-white px-2.5 font-ui text-xs font-semibold text-[#002855] disabled:opacity-60"
-          >
-            {allowedOptions.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
+          <div className="relative">
+            <select
+              id="view-as-banner-select"
+              value={viewAs}
+              disabled={pending}
+              onChange={(e) =>
+                void handleRoleChange(e.target.value as ViewAsRole)
+              }
+              className="min-h-[44px] appearance-none border border-[#002855] bg-white pl-3 pr-10 font-ui text-xs font-semibold text-[#002855] disabled:opacity-60"
+            >
+              {allowedOptions.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#002855]"
+              aria-hidden="true"
+            />
+          </div>
 
           <button
             type="button"

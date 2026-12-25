@@ -81,13 +81,11 @@ function DisclosureToggle({
   expanded,
   onToggle,
   controls,
-  small,
 }: {
   label: string;
   expanded: boolean;
   onToggle: () => void;
   controls: string;
-  small?: boolean;
 }) {
   return (
     <button
@@ -95,9 +93,7 @@ function DisclosureToggle({
       onClick={onToggle}
       aria-expanded={expanded}
       aria-controls={controls}
-      className={`flex min-h-[44px] w-full items-center justify-between gap-2 border-t px-1 text-left font-tech font-bold uppercase tracking-wider ${
-        small ? "text-[11px]" : "text-xs"
-      }`}
+      className="flex min-h-[44px] w-full items-center justify-between gap-2 border-t px-1 text-left font-tech text-xs font-bold uppercase tracking-wider"
       style={{
         borderColor: "var(--border-rule)",
         color: "var(--brand-ieee-blue)",
@@ -123,7 +119,7 @@ function Chip({
 }) {
   return (
     <span
-      className="border px-2 py-0.5 font-tech text-[11px] font-semibold"
+      className="border px-2 py-0.5 font-tech text-xs font-semibold"
       style={{
         borderColor: highlight ? "var(--brand-gold)" : "var(--border-rule)",
         backgroundColor: "var(--bg-canvas)",
@@ -235,7 +231,7 @@ function MemberCard({
           {tutor.contact_topics.length > 0 && (
             <div className="space-y-1.5">
               <div
-                className="font-tech text-[11px] font-bold uppercase tracking-wider"
+                className="font-tech text-xs font-bold uppercase tracking-wider"
                 style={{ color: "var(--text-muted)" }}
               >
                 Ask Me About
@@ -271,8 +267,7 @@ function MemberCard({
           <button
             type="button"
             onClick={() => onSignUpWith(tutor.full_name)}
-            className="inline-flex min-h-[44px] w-full items-center justify-center bg-[#002855] px-3 font-ui text-xs font-bold uppercase tracking-wider text-white"
-            style={{ borderBottom: "3px solid #FFC72C" }}
+            className="inline-flex min-h-[44px] w-full items-center justify-center bg-[#002855] px-3 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A]"
             data-shift={shiftId}
           >
             Sign up to talk with {firstName(tutor.full_name)}
@@ -281,7 +276,6 @@ function MemberCard({
           {hasBio && (
             <div>
               <DisclosureToggle
-                small
                 label="Bio & Interests"
                 expanded={bioOpen}
                 onToggle={() => setBioOpen((v) => !v)}
@@ -312,7 +306,6 @@ function MemberCard({
           {hasCourses && (
             <div>
               <DisclosureToggle
-                small
                 label="Courses Taken"
                 expanded={coursesOpen}
                 onToggle={() => setCoursesOpen((v) => !v)}
@@ -365,7 +358,7 @@ function CourseGroup({
   return (
     <div className="space-y-1">
       <div
-        className="font-tech text-[10px] font-bold uppercase tracking-wider"
+        className="font-tech text-xs font-bold uppercase tracking-wider"
         style={{ color: "var(--text-muted)" }}
       >
         {title}
@@ -420,7 +413,7 @@ function SignupForm({
     );
   }
 
-  const label = "block font-tech text-[11px] font-bold uppercase tracking-wider";
+  const label = "block font-tech text-xs font-bold uppercase tracking-wider";
 
   return (
     <form
@@ -501,21 +494,28 @@ function SignupForm({
           <label htmlFor={`${uid}-advisor`} className={label}>
             Preferred Advisor / Tutor (optional)
           </label>
-          <select
-            id={`${uid}-advisor`}
-            name="preferred_advisor_name"
-            defaultValue={preferredAdvisor}
-            key={preferredAdvisor}
-            className={INPUT_CLASS}
-            style={INPUT_STYLE}
-          >
-            <option value="">No preference</option>
-            {shift.tutors.map((t) => (
-              <option key={t.profile_id} value={t.full_name}>
-                {t.full_name}
-              </option>
-            ))}
-          </select>
+          <div className="relative">
+            <select
+              id={`${uid}-advisor`}
+              name="preferred_advisor_name"
+              defaultValue={preferredAdvisor}
+              key={preferredAdvisor}
+              className={`${INPUT_CLASS} appearance-none pr-10`}
+              style={INPUT_STYLE}
+            >
+              <option value="">No preference</option>
+              {shift.tutors.map((t) => (
+                <option key={t.profile_id} value={t.full_name}>
+                  {t.full_name}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+              style={{ color: "var(--text-muted)" }}
+              aria-hidden="true"
+            />
+          </div>
         </div>
       </div>
       <div className="space-y-1">
@@ -540,8 +540,7 @@ function SignupForm({
         <button
           type="submit"
           disabled={pending}
-          className="min-h-[44px] bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-60"
-          style={{ borderBottom: "3px solid #FFC72C" }}
+          className="min-h-[44px] bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] disabled:opacity-60"
         >
           {pending ? "Submitting…" : "Submit Sign-Up"}
         </button>
@@ -706,7 +705,7 @@ function DemandHeatmapCard({ entries }: { entries: TutoringDemandEntry[] }) {
             Course &amp; Topic Demand Heatmap
           </span>
           <span
-            className="border px-2 py-0.5 font-tech text-xs font-semibold"
+            className="border px-2 py-0.5 font-tech text-xs font-semibold tabular-nums"
             style={{
               borderColor: "var(--border-rule)",
               backgroundColor: "var(--bg-canvas)",
@@ -909,7 +908,7 @@ function ShiftCheckInQueue({
                       )}
                     </div>
                     <div
-                      className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs"
+                      className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs tabular-nums"
                       style={{ color: "var(--text-secondary)" }}
                     >
                       {s.preferred_advisor_name && (
@@ -934,8 +933,7 @@ function ShiftCheckInQueue({
                         type="button"
                         disabled={isBusy}
                         onClick={() => onStatusChange(s.id, "waiting")}
-                        className="min-h-[44px] bg-[#002855] px-3.5 font-tech text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
-                        style={{ borderBottom: "2px solid #FFC72C" }}
+                        className="min-h-[44px] bg-[#002855] px-3.5 font-tech text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
                       >
                         {isBusy ? "Saving..." : "Check In"}
                       </button>
@@ -1120,7 +1118,7 @@ function ShiftCard({
               : ""}
           </div>
           <div className="flex flex-wrap items-center gap-4 text-sm">
-            <span className="inline-flex items-center gap-1.5 font-medium">
+            <span className="inline-flex items-center gap-1.5 font-medium tabular-nums">
               <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
               {formatShiftTimeRange(shift.start_time, shift.end_time)}
             </span>
@@ -1135,7 +1133,7 @@ function ShiftCard({
             )}
             {queueParts.length > 0 && (
               <span
-                className="inline-flex items-center gap-1.5 border px-2 py-0.5 font-tech text-xs font-semibold"
+                className="inline-flex items-center gap-1.5 border px-2 py-0.5 font-tech text-xs font-semibold tabular-nums"
                 style={{
                   borderColor:
                     liveCounts.waiting > 0 || liveCounts.in_session > 0
@@ -1191,7 +1189,7 @@ function ShiftCard({
       {shift.covered_courses.length > 0 && (
         <div className="space-y-1.5">
           <div
-            className="font-tech text-[11px] font-bold uppercase tracking-wider"
+            className="font-tech text-xs font-bold uppercase tracking-wider"
             style={{ color: "var(--text-muted)" }}
           >
             Courses Covered This Shift
@@ -1211,7 +1209,7 @@ function ShiftCard({
         style={{ borderColor: "var(--border-rule)" }}
       >
         <div
-          className="flex items-center gap-1.5 font-tech text-[11px] font-bold uppercase tracking-wider"
+          className="flex items-center gap-1.5 font-tech text-xs font-bold uppercase tracking-wider"
           style={{ color: "var(--text-muted)" }}
         >
           <Users className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1272,8 +1270,7 @@ function ShiftCard({
                 setSignupOpen(true);
               }}
               aria-expanded={false}
-              className="min-h-[44px] bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white"
-              style={{ borderBottom: "3px solid #FFC72C" }}
+              className="min-h-[44px] bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A]"
             >
               Sign Up to Attend
             </button>
@@ -1425,8 +1422,7 @@ export function TutoringScheduleClient({
         </p>
         <Link
           href="/events"
-          className="inline-flex min-h-[44px] items-center bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white"
-          style={{ borderBottom: "3px solid #FFC72C" }}
+          className="inline-flex min-h-[44px] items-center bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A]"
         >
           View Chapter Events →
         </Link>
@@ -1436,7 +1432,7 @@ export function TutoringScheduleClient({
 
   const selectClass = INPUT_CLASS;
   const lbl =
-    "block font-tech text-[11px] font-bold uppercase tracking-wider";
+    "block font-tech text-xs font-bold uppercase tracking-wider";
   const courseMissing = course !== "all" && !options.courses.includes(course);
 
   return (
@@ -1484,64 +1480,85 @@ export function TutoringScheduleClient({
             <label htmlFor="tf-course" className={lbl}>
               Course Taken
             </label>
-            <select
-              id="tf-course"
-              value={course}
-              onChange={(e) => setCourse(e.target.value)}
-              className={selectClass}
-              style={INPUT_STYLE}
-            >
-              <option value="all">All courses</option>
-              {courseMissing && <option value={course}>{course}</option>}
-              {options.courses.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                id="tf-course"
+                value={course}
+                onChange={(e) => setCourse(e.target.value)}
+                className={`${selectClass} appearance-none pr-10`}
+                style={INPUT_STYLE}
+              >
+                <option value="all">All courses</option>
+                {courseMissing && <option value={course}>{course}</option>}
+                {options.courses.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                style={{ color: "var(--text-muted)" }}
+                aria-hidden="true"
+              />
+            </div>
           </div>
           <div className="space-y-1">
             <label htmlFor="tf-major" className={lbl}>
               Major
             </label>
-            <select
-              id="tf-major"
-              value={major}
-              onChange={(e) => setMajor(e.target.value)}
-              className={selectClass}
-              style={INPUT_STYLE}
-            >
-              <option value="all">All majors</option>
-              {options.majors.map((m) => (
-                <option key={m} value={m}>
-                  {m}
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                id="tf-major"
+                value={major}
+                onChange={(e) => setMajor(e.target.value)}
+                className={`${selectClass} appearance-none pr-10`}
+                style={INPUT_STYLE}
+              >
+                <option value="all">All majors</option>
+                {options.majors.map((m) => (
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                style={{ color: "var(--text-muted)" }}
+                aria-hidden="true"
+              />
+            </div>
           </div>
           <div className="space-y-1">
             <label htmlFor="tf-topic" className={lbl}>
               Advising Topic
             </label>
-            <select
-              id="tf-topic"
-              value={topic}
-              onChange={(e) => setTopic(e.target.value)}
-              className={selectClass}
-              style={INPUT_STYLE}
-            >
-              <option value="all">All topics</option>
-              {options.topics.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                id="tf-topic"
+                value={topic}
+                onChange={(e) => setTopic(e.target.value)}
+                className={`${selectClass} appearance-none pr-10`}
+                style={INPUT_STYLE}
+              >
+                <option value="all">All topics</option>
+                {options.topics.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                style={{ color: "var(--text-muted)" }}
+                aria-hidden="true"
+              />
+            </div>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <p
-            className="text-xs"
+            className="text-xs tabular-nums"
             role="status"
             aria-live="polite"
             style={{ color: "var(--text-secondary)" }}
@@ -1591,7 +1608,7 @@ export function TutoringScheduleClient({
                 style={{ borderColor: "var(--border-rule)" }}
               >
                 <h3
-                  className="font-tech text-xs font-bold uppercase tracking-widest"
+                  className="font-tech text-xs font-bold uppercase tracking-widest tabular-nums"
                   style={{
                     color:
                       group.key === "today"

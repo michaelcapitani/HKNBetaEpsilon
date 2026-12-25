@@ -3,6 +3,7 @@
 import * as React from "react";
 import {
   Check,
+  ChevronDown,
   Copy,
   Mail,
   RefreshCw,
@@ -200,27 +201,34 @@ export function ElecteeInvitationsPanel({
           >
             Semester
           </label>
-          <select
-            id="invite-semester-select"
-            value={selectedSemId}
-            onChange={(e) => setSelectedSemId(e.target.value)}
-            className="min-h-[44px] border px-3 text-sm"
-            style={{
-              backgroundColor: "var(--bg-canvas)",
-              borderColor: "var(--border-rule)",
-              color: "var(--text-primary)",
-            }}
-          >
-            {semesters.length === 0 && (
-              <option value="">All Invitations (No semesters)</option>
-            )}
-            {semesters.map((sem) => (
-              <option key={sem.id} value={sem.id}>
-                {sem.name}
-                {sem.is_active ? " (Active)" : ""}
-              </option>
-            ))}
-          </select>
+          <div className="relative">
+            <select
+              id="invite-semester-select"
+              value={selectedSemId}
+              onChange={(e) => setSelectedSemId(e.target.value)}
+              className="min-h-[44px] appearance-none border pl-3 pr-10 text-sm"
+              style={{
+                backgroundColor: "var(--bg-canvas)",
+                borderColor: "var(--border-rule)",
+                color: "var(--text-primary)",
+              }}
+            >
+              {semesters.length === 0 && (
+                <option value="">All Invitations (No semesters)</option>
+              )}
+              {semesters.map((sem) => (
+                <option key={sem.id} value={sem.id}>
+                  {sem.name}
+                  {sem.is_active ? " (Active)" : ""}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+              style={{ color: "var(--text-muted)" }}
+              aria-hidden="true"
+            />
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -247,11 +255,7 @@ export function ElecteeInvitationsPanel({
               counts.pendingReminder === 0
             }
             onClick={handleRemindPending}
-            className="inline-flex min-h-[44px] items-center gap-2 px-4 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
-            style={{
-              backgroundColor: "#002855",
-              borderBottom: "3px solid #FFC72C",
-            }}
+            className="inline-flex min-h-[44px] items-center gap-2 bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white tabular-nums transition-colors hover:bg-[#001B3A] disabled:opacity-50"
           >
             <Mail className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Remind Pending ({counts.pendingReminder})</span>
@@ -282,7 +286,7 @@ export function ElecteeInvitationsPanel({
             >
               {kpi.label}
             </div>
-            <div className="font-editorial text-3xl leading-none">
+            <div className="font-editorial text-3xl leading-none tabular-nums">
               {kpi.value}
             </div>
           </div>
@@ -338,25 +342,32 @@ export function ElecteeInvitationsPanel({
               >
                 Track
               </label>
-              <select
-                id="invite-track"
-                value={degreeTrack}
-                onChange={(e) =>
-                  setDegreeTrack(
-                    e.target.value === "grad" ? "grad" : "undergrad"
-                  )
-                }
-                disabled={!canInvite || !tableReady}
-                className="min-h-[44px] border px-3 text-xs"
-                style={{
-                  backgroundColor: "var(--bg-canvas)",
-                  borderColor: "var(--border-rule)",
-                  color: "var(--text-primary)",
-                }}
-              >
-                <option value="undergrad">Undergraduate</option>
-                <option value="grad">Graduate</option>
-              </select>
+              <div className="relative">
+                <select
+                  id="invite-track"
+                  value={degreeTrack}
+                  onChange={(e) =>
+                    setDegreeTrack(
+                      e.target.value === "grad" ? "grad" : "undergrad"
+                    )
+                  }
+                  disabled={!canInvite || !tableReady}
+                  className="min-h-[44px] appearance-none border pl-3 pr-10 text-xs"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-rule)",
+                    color: "var(--text-primary)",
+                  }}
+                >
+                  <option value="undergrad">Undergraduate</option>
+                  <option value="grad">Graduate</option>
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                  style={{ color: "var(--text-muted)" }}
+                  aria-hidden="true"
+                />
+              </div>
             </div>
 
             <label className="inline-flex min-h-[44px] items-center gap-2 text-xs cursor-pointer">
@@ -374,11 +385,7 @@ export function ElecteeInvitationsPanel({
           <button
             type="submit"
             disabled={!canInvite || !tableReady || isPending || !rawInput.trim()}
-            className="inline-flex min-h-[44px] items-center gap-2 px-5 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
-            style={{
-              backgroundColor: "#002855",
-              borderBottom: "3px solid #FFC72C",
-            }}
+            className="inline-flex min-h-[44px] items-center gap-2 bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
           >
             <Send className="h-3.5 w-3.5" aria-hidden="true" />
             <span>
@@ -411,94 +418,171 @@ export function ElecteeInvitationsPanel({
               : "Invitation list unavailable until the database migration is applied."}
           </div>
         ) : (
-          <div
-            className="overflow-x-auto border"
-            style={{ borderColor: "var(--border-rule)" }}
-          >
-            <table className="w-full text-left text-xs">
-              <thead
-                className="border-b font-tech uppercase tracking-wider"
-                style={{
-                  borderColor: "var(--border-rule)",
-                  color: "var(--text-muted)",
-                  backgroundColor: "var(--bg-surface)",
-                }}
-              >
-                <tr>
-                  <th className="px-3 py-2.5">Name / Email</th>
-                  <th className="px-3 py-2.5">Track</th>
-                  <th className="px-3 py-2.5">Status</th>
-                  <th className="px-3 py-2.5">Invited</th>
-                  <th className="px-3 py-2.5">Opened</th>
-                  <th className="px-3 py-2.5">Reminded</th>
-                  <th className="px-3 py-2.5 text-right">Invite Link</th>
-                </tr>
-              </thead>
-              <tbody
-                className="divide-y"
-                style={{ borderColor: "var(--border-rule)" }}
-              >
-                {filteredInvitations.map((inv) => {
-                  const meta = STATUS_META[inv.status] ?? STATUS_META.invited;
-                  const isCopied = copiedId === inv.id;
-                  return (
-                    <tr key={inv.id}>
-                      <td className="px-3 py-2.5">
-                        <div className="font-semibold">
+          <>
+            <div
+              role="region"
+              aria-label="Electee invitation roster"
+              tabIndex={0}
+              className="hidden md:block overflow-x-auto border"
+              style={{ borderColor: "var(--border-rule)" }}
+            >
+              <table className="w-full text-left text-xs">
+                <thead
+                  className="border-b font-tech uppercase tracking-wider"
+                  style={{
+                    borderColor: "var(--border-rule)",
+                    color: "var(--text-muted)",
+                    backgroundColor: "var(--bg-surface)",
+                  }}
+                >
+                  <tr>
+                    <th className="px-3 py-2.5">Name / Email</th>
+                    <th className="px-3 py-2.5">Track</th>
+                    <th className="px-3 py-2.5">Status</th>
+                    <th className="px-3 py-2.5">Invited</th>
+                    <th className="px-3 py-2.5">Opened</th>
+                    <th className="px-3 py-2.5">Reminded</th>
+                    <th className="px-3 py-2.5 text-right">Invite Link</th>
+                  </tr>
+                </thead>
+                <tbody
+                  className="divide-y"
+                  style={{ borderColor: "var(--border-rule)" }}
+                >
+                  {filteredInvitations.map((inv) => {
+                    const meta = STATUS_META[inv.status] ?? STATUS_META.invited;
+                    const isCopied = copiedId === inv.id;
+                    return (
+                      <tr key={inv.id}>
+                        <td className="px-3 py-2.5">
+                          <div className="font-semibold">
+                            {inv.full_name || "—"}
+                          </div>
+                          <div
+                            className="font-tech text-xs"
+                            style={{ color: "var(--text-muted)" }}
+                          >
+                            {inv.email}
+                          </div>
+                        </td>
+                        <td className="px-3 py-2.5 font-tech uppercase">
+                          {inv.degree_track === "grad" ? "Grad" : "UG"}
+                        </td>
+                        <td className="px-3 py-2.5">
+                          <StatusLabel tone={meta.tone} label={meta.label} />
+                        </td>
+                        <td className="px-3 py-2.5 font-tech tabular-nums">
+                          {formatShortDate(inv.invited_at)}
+                        </td>
+                        <td className="px-3 py-2.5 font-tech tabular-nums">
+                          {formatShortDate(inv.opened_at)}
+                        </td>
+                        <td className="px-3 py-2.5 font-tech tabular-nums">
+                          {formatShortDate(inv.last_reminded_at)}
+                        </td>
+                        <td className="px-3 py-2.5 text-right">
+                          <button
+                            type="button"
+                            onClick={() => handleCopyLink(inv)}
+                            className="inline-flex min-h-[44px] items-center gap-1.5 border px-3 font-ui text-xs font-bold uppercase hover:bg-[var(--bg-surface)]"
+                            style={{ borderColor: "var(--border-rule)" }}
+                          >
+                            {isCopied ? (
+                              <>
+                                <Check
+                                  className="h-3.5 w-3.5"
+                                  style={{ color: "var(--status-approved)" }}
+                                  aria-hidden="true"
+                                />
+                                <span>Copied</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                                <span>Copy</span>
+                              </>
+                            )}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            <div
+              className="md:hidden divide-y border"
+              style={{ borderColor: "var(--border-rule)" }}
+            >
+              {filteredInvitations.map((inv) => {
+                const meta = STATUS_META[inv.status] ?? STATUS_META.invited;
+                const isCopied = copiedId === inv.id;
+                return (
+                  <div key={inv.id} className="p-4 space-y-3 text-xs">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-semibold text-sm truncate">
                           {inv.full_name || "—"}
                         </div>
                         <div
-                          className="font-tech text-xs"
+                          className="font-tech truncate"
                           style={{ color: "var(--text-muted)" }}
                         >
                           {inv.email}
                         </div>
-                      </td>
-                      <td className="px-3 py-2.5 font-tech uppercase">
-                        {inv.degree_track === "grad" ? "Grad" : "UG"}
-                      </td>
-                      <td className="px-3 py-2.5">
-                        <StatusLabel tone={meta.tone} label={meta.label} />
-                      </td>
-                      <td className="px-3 py-2.5 font-tech">
-                        {formatShortDate(inv.invited_at)}
-                      </td>
-                      <td className="px-3 py-2.5 font-tech">
-                        {formatShortDate(inv.opened_at)}
-                      </td>
-                      <td className="px-3 py-2.5 font-tech">
-                        {formatShortDate(inv.last_reminded_at)}
-                      </td>
-                      <td className="px-3 py-2.5 text-right">
-                        <button
-                          type="button"
-                          onClick={() => handleCopyLink(inv)}
-                          className="inline-flex min-h-[36px] items-center gap-1.5 border px-2.5 font-ui text-xs font-bold uppercase hover:bg-[var(--bg-surface)]"
-                          style={{ borderColor: "var(--border-rule)" }}
-                        >
-                          {isCopied ? (
-                            <>
-                              <Check
-                                className="h-3.5 w-3.5"
-                                style={{ color: "var(--status-approved)" }}
-                                aria-hidden="true"
-                              />
-                              <span>Copied</span>
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                              <span>Copy</span>
-                            </>
-                          )}
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                      </div>
+                      <StatusLabel tone={meta.tone} label={meta.label} />
+                    </div>
+
+                    <dl className="grid grid-cols-2 gap-2 font-tech tabular-nums">
+                      <div>
+                        <dt style={{ color: "var(--text-muted)" }}>Track</dt>
+                        <dd className="uppercase font-semibold">
+                          {inv.degree_track === "grad" ? "Grad" : "UG"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt style={{ color: "var(--text-muted)" }}>Invited</dt>
+                        <dd>{formatShortDate(inv.invited_at)}</dd>
+                      </div>
+                      <div>
+                        <dt style={{ color: "var(--text-muted)" }}>Opened</dt>
+                        <dd>{formatShortDate(inv.opened_at)}</dd>
+                      </div>
+                      <div>
+                        <dt style={{ color: "var(--text-muted)" }}>Reminded</dt>
+                        <dd>{formatShortDate(inv.last_reminded_at)}</dd>
+                      </div>
+                    </dl>
+
+                    <button
+                      type="button"
+                      onClick={() => handleCopyLink(inv)}
+                      className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 border px-3 font-ui text-xs font-bold uppercase hover:bg-[var(--bg-surface)]"
+                      style={{ borderColor: "var(--border-rule)" }}
+                    >
+                      {isCopied ? (
+                        <>
+                          <Check
+                            className="h-3.5 w-3.5"
+                            style={{ color: "var(--status-approved)" }}
+                            aria-hidden="true"
+                          />
+                          <span>Copied Invite Link</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Copy Invite Link</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </>
         )}
       </div>
     </div>

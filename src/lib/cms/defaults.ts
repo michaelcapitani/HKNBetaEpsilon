@@ -174,7 +174,7 @@ export const DEFAULT_SITE_CONTENT: Record<string, SiteContentEntry> = {
   },
   home_card_tutoring: {
     slug: "home_card_tutoring",
-    title: "HKN Advising & Peer Tutoring",
+    title: "IEEE-HKN Advising & Peer Tutoring",
     section_group: "home",
     eyebrow: "Student Services Card 1",
     body_md:
@@ -218,15 +218,15 @@ export const DEFAULT_SITE_CONTENT: Record<string, SiteContentEntry> = {
     section_group: "services",
     eyebrow: "Student Services",
     body_md:
-      "Affordable coffee and snacks, with proceeds supporting HKN Advising & Peer Tutoring at The dB Cafe.",
+      "Affordable coffee and snacks, with proceeds supporting IEEE-HKN Advising & Peer Tutoring at The dB Cafe.",
   },
   services_tutoring: {
     slug: "services_tutoring",
-    title: "HKN Advising & Peer Tutoring",
+    title: "IEEE-HKN Advising & Peer Tutoring",
     section_group: "services",
     eyebrow: "Academic Support",
     body_md:
-      `**HKN Advising & Peer Tutoring** offers free coursework help plus school and career advice from IEEE-HKN members.\n\n- Always free, no appointment needed\n- Advisors and tutors are matched to the courses they have taken\n- Expanded review blocks before midterms and finals`,
+      `**IEEE-HKN Advising & Peer Tutoring** offers free coursework help plus school and career advice from IEEE-HKN members.\n\n- Always free, no appointment needed\n- Advisors and tutors are matched to the courses they have taken\n- Expanded review blocks before midterms and finals`,
   },
   services_db_cafe: {
     slug: "services_db_cafe",
@@ -294,11 +294,11 @@ export const DEFAULT_SITE_CONTENT: Record<string, SiteContentEntry> = {
   },
   awards_prof_of_year: {
     slug: "awards_prof_of_year",
-    title: "HKN Professor of the Year Awards",
+    title: "IEEE-HKN Professor of the Year Awards",
     section_group: "services",
     eyebrow: "Student-Voted Teaching Honor",
     body_md:
-      "Michigan EECS students vote annually for the **HKN Professor of the Year** in **ECE** and **CSE**, honoring standout teaching, mentorship, and student support.",
+      "Michigan EECS students vote annually for the **IEEE-HKN Professor of the Year** in **ECE** and **CSE**, honoring standout teaching, mentorship, and student support.",
   },
 };
 
@@ -431,7 +431,7 @@ export const STANDARD_LEADERSHIP_ROLE_PRESETS: ReadonlyArray<LeadershipRolePrese
       role_group: "executive_board",
       email: "hkn-projects@umich.edu",
       role_description:
-        "Organizes HKN Advising & Peer Tutoring, K-12 STEM outreach workshops, and chapter service projects.",
+        "Organizes IEEE-HKN Advising & Peer Tutoring, K-12 STEM outreach workshops, and chapter service projects.",
       sort_order: 8,
     },
     {

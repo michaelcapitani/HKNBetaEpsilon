@@ -125,7 +125,7 @@ export function FeedbackFormClient({
           </button>
           <Link
             href="/"
-            className="inline-flex min-h-[44px] items-center bg-[#002855] px-5 py-2 font-tech text-xs font-bold uppercase tracking-wider text-white transition-opacity hover:opacity-90"
+            className="inline-flex min-h-[44px] items-center bg-[#002855] px-5 py-2 font-tech text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A]"
           >
             Return to Home
           </Link>
@@ -231,7 +231,7 @@ export function FeedbackFormClient({
             Details <span className="text-[#BA0C2F] dark:text-[#F06A78]">*</span>
           </label>
           <span
-            className="font-tech text-xs"
+            className="font-tech text-xs tabular-nums"
             style={{ color: "var(--text-muted)" }}
           >
             {message.length} / 3000
@@ -260,6 +260,7 @@ export function FeedbackFormClient({
           style={{
             borderColor: "var(--border-rule)",
             backgroundColor: "var(--bg-canvas)",
+            color: "var(--text-primary)",
           }}
         />
         {state?.fieldErrors?.message ? (
@@ -300,6 +301,7 @@ export function FeedbackFormClient({
           style={{
             borderColor: "var(--border-rule)",
             backgroundColor: "var(--bg-canvas)",
+            color: "var(--text-primary)",
           }}
         />
         {state?.fieldErrors?.page_url && (
@@ -330,6 +332,7 @@ export function FeedbackFormClient({
             style={{
               borderColor: "var(--border-rule)",
               backgroundColor: "var(--bg-canvas)",
+              color: "var(--text-primary)",
             }}
           />
         </div>
@@ -355,6 +358,7 @@ export function FeedbackFormClient({
             style={{
               borderColor: "var(--border-rule)",
               backgroundColor: "var(--bg-canvas)",
+              color: "var(--text-primary)",
             }}
           />
           {state?.fieldErrors?.submitter_email && (
@@ -379,7 +383,7 @@ export function FeedbackFormClient({
         <button
           type="submit"
           disabled={isPending}
-          className="inline-flex min-h-[44px] items-center justify-center bg-[#002855] px-6 py-2.5 font-tech text-xs font-bold uppercase tracking-wider text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+          className="inline-flex min-h-[44px] items-center justify-center bg-[#002855] px-6 py-2.5 font-tech text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] disabled:opacity-60"
         >
           {isPending ? "Submitting…" : "Submit Feedback"}
         </button>

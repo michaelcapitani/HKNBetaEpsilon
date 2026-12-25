@@ -158,7 +158,7 @@ export default async function EventDetailPage({
         <div className="mx-auto w-full max-w-[1680px] px-4 py-10 sm:px-6 lg:px-10 space-y-3">
           <Link
             href="/events"
-            className="inline-flex font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C] hover:underline"
+            className="inline-flex min-h-[44px] items-center font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C] hover:underline"
           >
             ← Back to Events
           </Link>
@@ -168,10 +168,12 @@ export default async function EventDetailPage({
               {EVENT_TYPE_LABELS[event.event_type]}
             </span>
             <span>{VISIBILITY_LABELS[event.visibility]}</span>
-            <span>· {Number(event.default_credit_value).toFixed(1)} Credit(s)</span>
+            <span className="tabular-nums">
+              · {Number(event.default_credit_value).toFixed(1)} Credit(s)
+            </span>
           </div>
 
-          <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
+          <h1 className="font-editorial text-3xl sm:text-4xl font-normal text-balance">
             {event.title}
           </h1>
 
@@ -183,7 +185,7 @@ export default async function EventDetailPage({
           )}
 
           {event.description && (
-            <p className="max-w-3xl text-sm leading-relaxed text-slate-200">
+            <p className="max-w-[75ch] text-sm leading-relaxed text-slate-200">
               {event.description}
             </p>
           )}
@@ -223,7 +225,7 @@ export default async function EventDetailPage({
               const rows = studentSignups.filter((r) => r.shift_id === sh.id);
               return (
                 <div key={sh.id} className="space-y-2">
-                  <h3 className="font-tech text-xs font-bold uppercase tracking-wider">
+                  <h3 className="font-tech text-xs font-bold uppercase tracking-wider tabular-nums">
                     {sh.label || "Shift"} ·{" "}
                     {new Date(sh.start_time).toLocaleString("en-US", {
                       timeZone: "America/Detroit",
@@ -240,9 +242,16 @@ export default async function EventDetailPage({
                       No student sign-ups yet.
                     </p>
                   ) : (
-                    <ul className="divide-y" style={{ borderColor: "var(--border-rule)" }}>
+                    <ul
+                      className="divide-y border-t border-b"
+                      style={{ borderColor: "var(--border-rule)" }}
+                    >
                       {rows.map((r) => (
-                        <li key={r.id} className="py-2 text-sm space-y-0.5">
+                        <li
+                          key={r.id}
+                          className="py-3 text-sm space-y-0.5"
+                          style={{ borderColor: "var(--border-rule)" }}
+                        >
                           <div className="font-semibold">
                             {r.student_name}{" "}
                             <a

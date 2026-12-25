@@ -2,7 +2,14 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, FileText, Trash2, Upload, XCircle } from "lucide-react";
+import {
+  CheckCircle2,
+  ChevronDown,
+  FileText,
+  Trash2,
+  Upload,
+  XCircle,
+} from "lucide-react";
 import {
   SEEKING_LABELS,
   type MemberResumeRow,
@@ -114,7 +121,7 @@ export function ResumeUploadCard({ profileId, resume }: ResumeUploadCardProps) {
           <div className="flex items-center gap-2 min-w-0">
             <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span className="truncate font-tech">{resume.file_name}</span>
-            <span style={{ color: "var(--text-muted)" }}>
+            <span className="font-tech tabular-nums" style={{ color: "var(--text-muted)" }}>
               ({Math.max(1, Math.round(resume.file_size_bytes / 1024))} KB)
             </span>
           </div>
@@ -180,22 +187,30 @@ export function ResumeUploadCard({ profileId, resume }: ResumeUploadCardProps) {
             >
               Seeking
             </label>
-            <select
-              id="resume-seeking"
-              name="seeking_type"
-              defaultValue={resume?.seeking_type ?? "internship"}
-              className="min-h-[44px] w-full border px-3 text-xs"
-              style={{
-                backgroundColor: "var(--bg-canvas)",
-                borderColor: "var(--border-rule)",
-              }}
-            >
-              {(Object.keys(SEEKING_LABELS) as SeekingType[]).map((key) => (
-                <option key={key} value={key}>
-                  {SEEKING_LABELS[key]}
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                id="resume-seeking"
+                name="seeking_type"
+                defaultValue={resume?.seeking_type ?? "internship"}
+                className="min-h-[44px] w-full appearance-none border px-3 pr-10 text-xs"
+                style={{
+                  backgroundColor: "var(--bg-canvas)",
+                  borderColor: "var(--border-rule)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                {(Object.keys(SEEKING_LABELS) as SeekingType[]).map((key) => (
+                  <option key={key} value={key}>
+                    {SEEKING_LABELS[key]}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                style={{ color: "var(--text-muted)" }}
+                aria-hidden="true"
+              />
+            </div>
           </div>
 
           <div className="space-y-1">
@@ -260,11 +275,7 @@ export function ResumeUploadCard({ profileId, resume }: ResumeUploadCardProps) {
         <button
           type="submit"
           disabled={isPending}
-          className="inline-flex min-h-[44px] items-center gap-2 px-5 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
-          style={{
-            backgroundColor: "#002855",
-            borderBottom: "3px solid #FFC72C",
-          }}
+          className="inline-flex min-h-[44px] items-center gap-2 bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
         >
           <Upload className="h-4 w-4" aria-hidden="true" />
           <span>{isPending ? "Saving..." : "Save Résumé & Preferences"}</span>

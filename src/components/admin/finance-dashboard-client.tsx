@@ -7,6 +7,7 @@ import {
   CalendarCheck,
   Check,
   CheckCircle2,
+  ChevronDown,
   Coffee,
   Download,
   ExternalLink,
@@ -346,31 +347,38 @@ export function FinanceDashboardClient({
           >
             Semester:
           </label>
-          <select
-            id="finance-semester-select"
-            value={data.activeSemester?.id ?? ""}
-            onChange={(e) => {
-              const nextId = e.target.value;
-              router.push(
-                nextId
-                  ? `/admin/finance?semester=${encodeURIComponent(nextId)}`
-                  : "/admin/finance"
-              );
-            }}
-            className="min-h-[44px] border px-3 font-ui text-sm font-semibold"
-            style={{
-              backgroundColor: "var(--bg-canvas)",
-              borderColor: "var(--border-rule)",
-              color: "var(--text-primary)",
-            }}
-          >
-            {data.semesters.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-                {s.is_active ? " (Active)" : ""}
-              </option>
-            ))}
-          </select>
+          <div className="relative">
+            <select
+              id="finance-semester-select"
+              value={data.activeSemester?.id ?? ""}
+              onChange={(e) => {
+                const nextId = e.target.value;
+                router.push(
+                  nextId
+                    ? `/admin/finance?semester=${encodeURIComponent(nextId)}`
+                    : "/admin/finance"
+                );
+              }}
+              className="min-h-[44px] appearance-none border pl-3 pr-10 font-ui text-sm font-semibold"
+              style={{
+                backgroundColor: "var(--bg-canvas)",
+                borderColor: "var(--border-rule)",
+                color: "var(--text-primary)",
+              }}
+            >
+              {data.semesters.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                  {s.is_active ? " (Active)" : ""}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+              style={{ color: "var(--text-muted)" }}
+              aria-hidden={true}
+            />
+          </div>
         </div>
 
         <button
@@ -414,7 +422,7 @@ export function FinanceDashboardClient({
           <button
             type="button"
             onClick={() => setBanner(null)}
-            className="min-h-[36px] px-2 font-tech text-xs uppercase underline"
+            className="min-h-[44px] px-3 font-tech text-xs uppercase underline"
           >
             Dismiss
           </button>
@@ -428,19 +436,18 @@ export function FinanceDashboardClient({
           style={{
             borderColor: "var(--border-rule)",
             backgroundColor: "var(--bg-surface)",
-            borderTop: "3px solid var(--status-approved)",
           }}
         >
           <div
-            className="font-tech text-[11px] font-bold uppercase tracking-wider"
+            className="font-tech text-xs font-bold uppercase tracking-wider"
             style={{ color: "var(--text-muted)" }}
           >
             Confirmed Revenue
           </div>
-          <div className="font-tech text-xl font-bold">
+          <div className="font-tech text-xl font-bold tabular-nums">
             {formatCents(summary.confirmedRevenueCents)}
           </div>
-          <div className="text-[11px]" style={{ color: "var(--text-secondary)" }}>
+          <div className="text-xs" style={{ color: "var(--text-secondary)" }}>
             Incl. dB Cafe POS
           </div>
         </div>
@@ -450,19 +457,18 @@ export function FinanceDashboardClient({
           style={{
             borderColor: "var(--border-rule)",
             backgroundColor: "var(--bg-surface)",
-            borderTop: "3px solid var(--brand-scarlet)",
           }}
         >
           <div
-            className="font-tech text-[11px] font-bold uppercase tracking-wider"
+            className="font-tech text-xs font-bold uppercase tracking-wider"
             style={{ color: "var(--text-muted)" }}
           >
             Confirmed Costs
           </div>
-          <div className="font-tech text-xl font-bold">
+          <div className="font-tech text-xl font-bold tabular-nums">
             {formatCents(summary.confirmedExpenseCents)}
           </div>
-          <div className="text-[11px]" style={{ color: "var(--text-secondary)" }}>
+          <div className="text-xs" style={{ color: "var(--text-secondary)" }}>
             Paid &amp; confirmed actuals
           </div>
         </div>
@@ -472,17 +478,16 @@ export function FinanceDashboardClient({
           style={{
             borderColor: "var(--border-rule)",
             backgroundColor: "var(--bg-surface)",
-            borderTop: "3px solid var(--brand-ieee-blue)",
           }}
         >
           <div
-            className="font-tech text-[11px] font-bold uppercase tracking-wider"
+            className="font-tech text-xs font-bold uppercase tracking-wider"
             style={{ color: "var(--text-muted)" }}
           >
             Net Profit / Loss
           </div>
           <div
-            className="font-tech text-xl font-bold"
+            className="font-tech text-xl font-bold tabular-nums"
             style={{
               color:
                 summary.netProfitCents >= 0
@@ -492,7 +497,7 @@ export function FinanceDashboardClient({
           >
             {formatCents(summary.netProfitCents)}
           </div>
-          <div className="text-[11px]" style={{ color: "var(--text-secondary)" }}>
+          <div className="text-xs" style={{ color: "var(--text-secondary)" }}>
             Confirmed Rev − Costs
           </div>
         </div>
@@ -502,19 +507,18 @@ export function FinanceDashboardClient({
           style={{
             borderColor: "var(--border-rule)",
             backgroundColor: "var(--bg-surface)",
-            borderTop: "3px solid var(--brand-gold)",
           }}
         >
           <div
-            className="font-tech text-[11px] font-bold uppercase tracking-wider"
+            className="font-tech text-xs font-bold uppercase tracking-wider"
             style={{ color: "var(--text-muted)" }}
           >
             Projected Net
           </div>
-          <div className="font-tech text-xl font-bold">
+          <div className="font-tech text-xl font-bold tabular-nums">
             {formatCents(summary.projectedNetCents)}
           </div>
-          <div className="text-[11px]" style={{ color: "var(--text-secondary)" }}>
+          <div className="text-xs" style={{ color: "var(--text-secondary)" }}>
             Incl. upcoming events
           </div>
         </div>
@@ -524,19 +528,18 @@ export function FinanceDashboardClient({
           style={{
             borderColor: "var(--border-rule)",
             backgroundColor: "var(--bg-surface)",
-            borderTop: "3px solid #FFC72C",
           }}
         >
           <div
-            className="font-tech text-[11px] font-bold uppercase tracking-wider"
+            className="font-tech text-xs font-bold uppercase tracking-wider"
             style={{ color: "var(--text-muted)" }}
           >
             Pending Reimbursements
           </div>
-          <div className="font-tech text-xl font-bold">
+          <div className="font-tech text-xl font-bold tabular-nums">
             {formatCents(summary.pendingReimbursementsCents)}
           </div>
-          <div className="text-[11px]" style={{ color: "var(--text-secondary)" }}>
+          <div className="text-xs tabular-nums" style={{ color: "var(--text-secondary)" }}>
             {summary.pendingReimbursementsCount}{" "}
             {summary.pendingReimbursementsCount === 1 ? "request" : "requests"}{" "}
             awaiting payment
@@ -548,20 +551,19 @@ export function FinanceDashboardClient({
           style={{
             borderColor: "var(--border-rule)",
             backgroundColor: "var(--bg-surface)",
-            borderTop: "3px solid #002855",
           }}
         >
           <div
-            className="flex items-center gap-1.5 font-tech text-[11px] font-bold uppercase tracking-wider"
+            className="flex items-center gap-1.5 font-tech text-xs font-bold uppercase tracking-wider"
             style={{ color: "var(--text-muted)" }}
           >
             <Coffee className="h-3.5 w-3.5" aria-hidden={true} />
             <span>dB Cafe POS</span>
           </div>
-          <div className="font-tech text-xl font-bold">
+          <div className="font-tech text-xl font-bold tabular-nums">
             {formatCents(data.dbCafeRollup.netRevenueCents)}
           </div>
-          <div className="text-[11px]" style={{ color: "var(--text-secondary)" }}>
+          <div className="text-xs tabular-nums" style={{ color: "var(--text-secondary)" }}>
             {data.dbCafeRollup.saleCount} sales · Auto-synced
           </div>
         </div>
@@ -618,7 +620,7 @@ export function FinanceDashboardClient({
               <span>{tab.label}</span>
               {tab.badge > 0 && (
                 <span
-                  className="px-1.5 py-0.5 font-tech text-[10px] font-bold"
+                  className="px-1.5 py-0.5 font-tech text-xs font-bold tabular-nums"
                   style={{
                     backgroundColor: active ? "#FFC72C" : "var(--bg-canvas)",
                     color: active ? "#002855" : "var(--text-primary)",
@@ -705,7 +707,7 @@ export function FinanceDashboardClient({
                           {req.category}
                         </span>
                         <span
-                          className="font-tech text-xs"
+                          className="font-tech text-xs tabular-nums"
                           style={{ color: "var(--text-muted)" }}
                         >
                           · {req.purchase_date}
@@ -729,7 +731,7 @@ export function FinanceDashboardClient({
                     </div>
 
                     <div className="text-right shrink-0">
-                      <div className="font-tech text-xl font-bold">
+                      <div className="font-tech text-xl font-bold tabular-nums">
                         {formatCents(req.amount_cents)}
                       </div>
                       <div
@@ -859,8 +861,7 @@ export function FinanceDashboardClient({
                           onClick={() =>
                             handleReviewReimbursement(req.id, "paid")
                           }
-                          className="inline-flex min-h-[44px] items-center gap-1.5 bg-[#002855] px-4 font-ui text-xs font-bold uppercase text-white disabled:opacity-50"
-                          style={{ borderBottom: "2px solid #FFC72C" }}
+                          className="inline-flex min-h-[44px] items-center gap-1.5 bg-[#002855] px-4 font-ui text-xs font-bold uppercase text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
                         >
                           <CheckCircle2
                             className="h-3.5 w-3.5"
@@ -897,67 +898,90 @@ export function FinanceDashboardClient({
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
-              <select
-                aria-label="Filter by type"
-                value={ledgerTypeFilter}
-                onChange={(e) =>
-                  setLedgerTypeFilter(e.target.value as "all" | FinanceTxType)
-                }
-                className="min-h-[44px] border px-3 text-xs font-semibold"
-                style={{
-                  backgroundColor: "var(--bg-canvas)",
-                  borderColor: "var(--border-rule)",
-                }}
-              >
-                <option value="all">All Types</option>
-                <option value="revenue">Revenue</option>
-                <option value="expense">Expense</option>
-              </select>
+              <div className="relative">
+                <select
+                  aria-label="Filter by type"
+                  value={ledgerTypeFilter}
+                  onChange={(e) =>
+                    setLedgerTypeFilter(e.target.value as "all" | FinanceTxType)
+                  }
+                  className="min-h-[44px] appearance-none border pl-3 pr-10 text-xs font-semibold"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-rule)",
+                    color: "var(--text-primary)",
+                  }}
+                >
+                  <option value="all">All Types</option>
+                  <option value="revenue">Revenue</option>
+                  <option value="expense">Expense</option>
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                  style={{ color: "var(--text-muted)" }}
+                  aria-hidden={true}
+                />
+              </div>
 
-              <select
-                aria-label="Filter by status"
-                value={ledgerStatusFilter}
-                onChange={(e) =>
-                  setLedgerStatusFilter(
-                    e.target.value as "all" | FinanceTxStatus
-                  )
-                }
-                className="min-h-[44px] border px-3 text-xs font-semibold"
-                style={{
-                  backgroundColor: "var(--bg-canvas)",
-                  borderColor: "var(--border-rule)",
-                }}
-              >
-                <option value="all">All Statuses</option>
-                <option value="confirmed">Confirmed</option>
-                <option value="projected">Projected</option>
-                <option value="void">Void</option>
-              </select>
+              <div className="relative">
+                <select
+                  aria-label="Filter by status"
+                  value={ledgerStatusFilter}
+                  onChange={(e) =>
+                    setLedgerStatusFilter(
+                      e.target.value as "all" | FinanceTxStatus
+                    )
+                  }
+                  className="min-h-[44px] appearance-none border pl-3 pr-10 text-xs font-semibold"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-rule)",
+                    color: "var(--text-primary)",
+                  }}
+                >
+                  <option value="all">All Statuses</option>
+                  <option value="confirmed">Confirmed</option>
+                  <option value="projected">Projected</option>
+                  <option value="void">Void</option>
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                  style={{ color: "var(--text-muted)" }}
+                  aria-hidden={true}
+                />
+              </div>
 
-              <select
-                aria-label="Filter by category"
-                value={ledgerCategoryFilter}
-                onChange={(e) => setLedgerCategoryFilter(e.target.value)}
-                className="min-h-[44px] border px-3 text-xs font-semibold"
-                style={{
-                  backgroundColor: "var(--bg-canvas)",
-                  borderColor: "var(--border-rule)",
-                }}
-              >
-                <option value="all">All Categories</option>
-                {ledgerCategories.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  aria-label="Filter by category"
+                  value={ledgerCategoryFilter}
+                  onChange={(e) => setLedgerCategoryFilter(e.target.value)}
+                  className="min-h-[44px] appearance-none border pl-3 pr-10 text-xs font-semibold"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-rule)",
+                    color: "var(--text-primary)",
+                  }}
+                >
+                  <option value="all">All Categories</option>
+                  {ledgerCategories.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                  style={{ color: "var(--text-muted)" }}
+                  aria-hidden={true}
+                />
+              </div>
             </div>
 
             <button
               type="button"
               onClick={() => setShowManualForm((prev) => !prev)}
-              className="inline-flex min-h-[44px] items-center gap-2 bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white"
-              style={{ borderBottom: "2px solid #FFC72C" }}
+              className="inline-flex min-h-[44px] items-center gap-2 bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A]"
             >
               <Plus className="h-4 w-4" aria-hidden={true} />
               <span>{showManualForm ? "Close Form" : "Add Transaction"}</span>
@@ -971,7 +995,6 @@ export function FinanceDashboardClient({
               style={{
                 borderColor: "var(--border-rule)",
                 backgroundColor: "var(--bg-surface)",
-                borderTop: "3px solid #002855",
               }}
             >
               <div className="font-editorial text-lg">
@@ -982,63 +1005,87 @@ export function FinanceDashboardClient({
                   <span className="block font-tech text-xs font-bold uppercase">
                     Type
                   </span>
-                  <select
-                    value={manualType}
-                    onChange={(e) =>
-                      setManualType(e.target.value as FinanceTxType)
-                    }
-                    className="min-h-[44px] w-full border px-3 text-sm"
-                    style={{
-                      backgroundColor: "var(--bg-canvas)",
-                      borderColor: "var(--border-rule)",
-                    }}
-                  >
-                    <option value="revenue">Revenue (+)</option>
-                    <option value="expense">Expense (−)</option>
-                  </select>
+                  <div className="relative">
+                    <select
+                      value={manualType}
+                      onChange={(e) =>
+                        setManualType(e.target.value as FinanceTxType)
+                      }
+                      className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                      style={{
+                        backgroundColor: "var(--bg-canvas)",
+                        borderColor: "var(--border-rule)",
+                        color: "var(--text-primary)",
+                      }}
+                    >
+                      <option value="revenue">Revenue (+)</option>
+                      <option value="expense">Expense (−)</option>
+                    </select>
+                    <ChevronDown
+                      className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                      style={{ color: "var(--text-muted)" }}
+                      aria-hidden={true}
+                    />
+                  </div>
                 </label>
 
                 <label className="space-y-1">
                   <span className="block font-tech text-xs font-bold uppercase">
                     Status
                   </span>
-                  <select
-                    value={manualStatus}
-                    onChange={(e) =>
-                      setManualStatus(
-                        e.target.value as "projected" | "confirmed"
-                      )
-                    }
-                    className="min-h-[44px] w-full border px-3 text-sm"
-                    style={{
-                      backgroundColor: "var(--bg-canvas)",
-                      borderColor: "var(--border-rule)",
-                    }}
-                  >
-                    <option value="confirmed">Confirmed</option>
-                    <option value="projected">Projected</option>
-                  </select>
+                  <div className="relative">
+                    <select
+                      value={manualStatus}
+                      onChange={(e) =>
+                        setManualStatus(
+                          e.target.value as "projected" | "confirmed"
+                        )
+                      }
+                      className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                      style={{
+                        backgroundColor: "var(--bg-canvas)",
+                        borderColor: "var(--border-rule)",
+                        color: "var(--text-primary)",
+                      }}
+                    >
+                      <option value="confirmed">Confirmed</option>
+                      <option value="projected">Projected</option>
+                    </select>
+                    <ChevronDown
+                      className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                      style={{ color: "var(--text-muted)" }}
+                      aria-hidden={true}
+                    />
+                  </div>
                 </label>
 
                 <label className="space-y-1">
                   <span className="block font-tech text-xs font-bold uppercase">
                     Category
                   </span>
-                  <select
-                    value={manualCategory}
-                    onChange={(e) => setManualCategory(e.target.value)}
-                    className="min-h-[44px] w-full border px-3 text-sm"
-                    style={{
-                      backgroundColor: "var(--bg-canvas)",
-                      borderColor: "var(--border-rule)",
-                    }}
-                  >
-                    {FINANCE_CATEGORIES.map((cat) => (
-                      <option key={cat} value={cat}>
-                        {cat}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="relative">
+                    <select
+                      value={manualCategory}
+                      onChange={(e) => setManualCategory(e.target.value)}
+                      className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                      style={{
+                        backgroundColor: "var(--bg-canvas)",
+                        borderColor: "var(--border-rule)",
+                        color: "var(--text-primary)",
+                      }}
+                    >
+                      {FINANCE_CATEGORIES.map((cat) => (
+                        <option key={cat} value={cat}>
+                          {cat}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown
+                      className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                      style={{ color: "var(--text-muted)" }}
+                      aria-hidden={true}
+                    />
+                  </div>
                 </label>
 
                 <label className="space-y-1">
@@ -1090,10 +1137,11 @@ export function FinanceDashboardClient({
                     placeholder="0.00"
                     value={manualAmount}
                     onChange={(e) => setManualAmount(e.target.value)}
-                    className="min-h-[44px] w-full border px-3 font-tech text-sm"
+                    className="min-h-[44px] w-full border px-3 font-tech text-sm tabular-nums"
                     style={{
                       backgroundColor: "var(--bg-canvas)",
                       borderColor: "var(--border-rule)",
+                      color: "var(--text-primary)",
                     }}
                   />
                 </label>
@@ -1103,7 +1151,7 @@ export function FinanceDashboardClient({
                 <button
                   type="submit"
                   disabled={isPending}
-                  className="inline-flex min-h-[44px] items-center gap-2 bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
+                  className="inline-flex min-h-[44px] items-center gap-2 bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
                 >
                   {isPending ? "Saving..." : "Save Ledger Entry"}
                 </button>
@@ -1126,7 +1174,7 @@ export function FinanceDashboardClient({
                 <span>dB Cafe POS Auto-Synced Revenue</span>
               </div>
               <div
-                className="font-tech text-xs"
+                className="font-tech text-xs tabular-nums"
                 style={{ color: "var(--text-secondary)" }}
               >
                 {data.dbCafeRollup.saleCount} sales · Cash:{" "}
@@ -1138,7 +1186,7 @@ export function FinanceDashboardClient({
               </div>
             </div>
             <div
-              className="font-tech text-lg font-bold"
+              className="font-tech text-lg font-bold tabular-nums"
               style={{ color: "var(--status-approved)" }}
             >
               +{formatCents(data.dbCafeRollup.netRevenueCents)}
@@ -1146,13 +1194,16 @@ export function FinanceDashboardClient({
           </div>
 
           <div
-            className="overflow-x-auto border"
+            role="region"
+            tabIndex={0}
+            aria-label="Semester ledger transactions"
+            className="hidden overflow-x-auto border md:block"
             style={{ borderColor: "var(--border-rule)" }}
           >
             <table className="w-full min-w-[680px] border-collapse text-left text-sm">
               <thead>
                 <tr
-                  className="border-b font-tech text-[11px] uppercase tracking-wider"
+                  className="border-b font-tech text-xs uppercase tracking-wider"
                   style={{
                     borderColor: "var(--border-rule)",
                     backgroundColor: "var(--bg-surface)",
@@ -1169,8 +1220,7 @@ export function FinanceDashboardClient({
                 </tr>
               </thead>
               <tbody
-                className="divide-y"
-                style={{ borderColor: "var(--border-rule)" }}
+                className="divide-y divide-[var(--border-rule)]"
               >
                 {filteredTransactions.length === 0 ? (
                   <tr>
@@ -1190,7 +1240,7 @@ export function FinanceDashboardClient({
                         opacity: tx.status === "void" ? 0.55 : 1,
                       }}
                     >
-                      <td className="px-4 py-3 font-tech text-xs whitespace-nowrap">
+                      <td className="px-4 py-3 font-tech text-xs tabular-nums whitespace-nowrap">
                         {tx.occurred_on}
                       </td>
                       <td className="px-4 py-3">
@@ -1217,7 +1267,7 @@ export function FinanceDashboardClient({
                         />
                       </td>
                       <td
-                        className="px-4 py-3 text-right font-tech font-bold whitespace-nowrap"
+                        className="px-4 py-3 text-right font-tech font-bold tabular-nums whitespace-nowrap"
                         style={{
                           color:
                             tx.status === "void"
@@ -1237,7 +1287,7 @@ export function FinanceDashboardClient({
                               type="button"
                               disabled={isPending}
                               onClick={() => handleTxStatus(tx.id, "confirmed")}
-                              className="min-h-[36px] border px-2.5 font-tech text-[11px] font-bold uppercase"
+                              className="min-h-[44px] border px-3 font-tech text-xs font-bold uppercase"
                               style={{
                                 borderColor: "var(--status-approved)",
                                 color: "var(--status-approved)",
@@ -1251,7 +1301,7 @@ export function FinanceDashboardClient({
                               type="button"
                               disabled={isPending}
                               onClick={() => handleTxStatus(tx.id, "void")}
-                              className="min-h-[36px] border px-2.5 font-tech text-[11px] uppercase"
+                              className="min-h-[44px] border px-3 font-tech text-xs uppercase"
                               style={{
                                 borderColor: "var(--border-rule)",
                                 color: "var(--text-muted)",
@@ -1268,6 +1318,99 @@ export function FinanceDashboardClient({
               </tbody>
             </table>
           </div>
+
+          <div
+            className="divide-y divide-[var(--border-rule)] border md:hidden"
+            style={{ borderColor: "var(--border-rule)" }}
+          >
+            {filteredTransactions.length === 0 ? (
+              <div
+                className="px-4 py-8 text-center text-xs"
+                style={{ color: "var(--text-muted)" }}
+              >
+                No ledger transactions match the current filters.
+              </div>
+            ) : (
+              filteredTransactions.map((tx) => (
+                <article
+                  key={tx.id}
+                  className="space-y-3 p-4"
+                  style={{ opacity: tx.status === "void" ? 0.55 : 1 }}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <StatusLabel
+                          tone={txTone(tx.status)}
+                          label={FINANCE_TX_STATUS_LABELS[tx.status]}
+                        />
+                        <span
+                          className="font-tech text-xs tabular-nums"
+                          style={{ color: "var(--text-muted)" }}
+                        >
+                          {tx.occurred_on}
+                        </span>
+                      </div>
+                      <div className="font-ui text-sm font-semibold">
+                        {tx.description}
+                      </div>
+                      <div
+                        className="text-xs"
+                        style={{ color: "var(--text-secondary)" }}
+                      >
+                        {tx.category} · {FINANCE_TX_SOURCE_LABELS[tx.source]}
+                        {tx.event_title ? ` · Event: ${tx.event_title}` : ""}
+                      </div>
+                    </div>
+                    <div
+                      className="shrink-0 font-tech text-sm font-bold tabular-nums"
+                      style={{
+                        color:
+                          tx.status === "void"
+                            ? "var(--text-muted)"
+                            : tx.tx_type === "revenue"
+                              ? "var(--status-approved)"
+                              : "var(--brand-scarlet)",
+                      }}
+                    >
+                      {tx.tx_type === "revenue" ? "+" : "−"}
+                      {formatCents(tx.amount_cents)}
+                    </div>
+                  </div>
+                  {tx.status !== "void" && (
+                    <div className="flex flex-wrap gap-2">
+                      {tx.status === "projected" && (
+                        <button
+                          type="button"
+                          disabled={isPending}
+                          onClick={() => handleTxStatus(tx.id, "confirmed")}
+                          className="min-h-[44px] border px-3 font-tech text-xs font-bold uppercase"
+                          style={{
+                            borderColor: "var(--status-approved)",
+                            color: "var(--status-approved)",
+                          }}
+                        >
+                          Confirm
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={isPending}
+                        onClick={() => handleTxStatus(tx.id, "void")}
+                        className="min-h-[44px] border px-3 font-tech text-xs uppercase"
+                        style={{
+                          borderColor: "var(--border-rule)",
+                          color: "var(--text-muted)",
+                        }}
+                      >
+                        Void
+                      </button>
+                    </div>
+                  )}
+                </article>
+              ))
+            )}
+          </div>
         </div>
       )}
 
@@ -1280,7 +1423,6 @@ export function FinanceDashboardClient({
             style={{
               borderColor: "var(--border-rule)",
               backgroundColor: "var(--bg-surface)",
-              borderTop: "3px solid #002855",
             }}
           >
             <h3 className="font-editorial text-xl">Set Category Budget</h3>
@@ -1288,21 +1430,29 @@ export function FinanceDashboardClient({
               <span className="font-tech text-xs font-bold uppercase">
                 Category
               </span>
-              <select
-                value={budgetCategory}
-                onChange={(e) => setBudgetCategory(e.target.value)}
-                className="min-h-[44px] w-full border px-3 text-sm"
-                style={{
-                  backgroundColor: "var(--bg-canvas)",
-                  borderColor: "var(--border-rule)",
-                }}
-              >
-                {FINANCE_CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  value={budgetCategory}
+                  onChange={(e) => setBudgetCategory(e.target.value)}
+                  className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-rule)",
+                    color: "var(--text-primary)",
+                  }}
+                >
+                  {FINANCE_CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                  style={{ color: "var(--text-muted)" }}
+                  aria-hidden={true}
+                />
+              </div>
             </label>
 
             <label className="block space-y-1">
@@ -1317,10 +1467,11 @@ export function FinanceDashboardClient({
                 placeholder="500.00"
                 value={budgetAmount}
                 onChange={(e) => setBudgetAmount(e.target.value)}
-                className="min-h-[44px] w-full border px-3 font-tech text-sm"
+                className="min-h-[44px] w-full border px-3 font-tech text-sm tabular-nums"
                 style={{
                   backgroundColor: "var(--bg-canvas)",
                   borderColor: "var(--border-rule)",
+                  color: "var(--text-primary)",
                 }}
               />
             </label>
@@ -1338,6 +1489,7 @@ export function FinanceDashboardClient({
                 style={{
                   backgroundColor: "var(--bg-canvas)",
                   borderColor: "var(--border-rule)",
+                  color: "var(--text-primary)",
                 }}
               />
             </label>
@@ -1345,8 +1497,7 @@ export function FinanceDashboardClient({
             <button
               type="submit"
               disabled={isPending || !data.activeSemester}
-              className="inline-flex min-h-[44px] w-full items-center justify-center bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
-              style={{ borderBottom: "2px solid #FFC72C" }}
+              className="inline-flex min-h-[44px] w-full items-center justify-center bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
             >
               {isPending ? "Saving..." : "Save Category Budget"}
             </button>
@@ -1390,7 +1541,7 @@ export function FinanceDashboardClient({
                           </span>
                         )}
                       </div>
-                      <div className="font-tech text-xs font-bold">
+                      <div className="font-tech text-xs font-bold tabular-nums">
                         {formatCents(row.totalCommittedCents)} /{" "}
                         {formatCents(row.allocatedCents)}{" "}
                         <span
@@ -1421,7 +1572,7 @@ export function FinanceDashboardClient({
                     </div>
 
                     <div
-                      className="flex flex-wrap items-center justify-between gap-2 font-tech text-[11px]"
+                      className="flex flex-wrap items-center justify-between gap-2 font-tech text-xs tabular-nums"
                       style={{ color: "var(--text-secondary)" }}
                     >
                       <span>
@@ -1490,7 +1641,7 @@ export function FinanceDashboardClient({
                         {evt.finance_confirmed_at ? (
                           <StatusLabel tone="approved" label="Confirmed" />
                         ) : needsConfirmation ? (
-                          <span className="inline-flex items-center gap-1 bg-[#FFC72C] px-2 py-0.5 font-tech text-[10px] font-bold uppercase text-[#002855]">
+                          <span className="inline-flex items-center gap-1 bg-[#FFC72C] px-2 py-0.5 font-tech text-xs font-bold uppercase text-[#002855]">
                             <AlertTriangle
                               className="h-3 w-3"
                               aria-hidden={true}
@@ -1508,7 +1659,7 @@ export function FinanceDashboardClient({
                         </span>
                         {refTime && (
                           <span
-                            className="font-tech text-xs"
+                            className="font-tech text-xs tabular-nums"
                             style={{ color: "var(--text-muted)" }}
                           >
                             ·{" "}
@@ -1522,11 +1673,11 @@ export function FinanceDashboardClient({
                     </div>
 
                     <div
-                      className="flex flex-wrap gap-4 font-tech text-xs"
+                      className="flex flex-wrap gap-4 font-tech text-xs tabular-nums"
                       style={{ color: "var(--text-secondary)" }}
                     >
                       <div>
-                        <div className="text-[10px] uppercase opacity-70">
+                        <div className="text-xs uppercase opacity-70">
                           Expected Rev
                         </div>
                         <div className="font-bold">
@@ -1534,7 +1685,7 @@ export function FinanceDashboardClient({
                         </div>
                       </div>
                       <div>
-                        <div className="text-[10px] uppercase opacity-70">
+                        <div className="text-xs uppercase opacity-70">
                           Expected Cost
                         </div>
                         <div className="font-bold">
@@ -1544,7 +1695,7 @@ export function FinanceDashboardClient({
                       {evt.finance_confirmed_at && (
                         <>
                           <div>
-                            <div className="text-[10px] uppercase opacity-70">
+                            <div className="text-xs uppercase opacity-70">
                               Actual Rev
                             </div>
                             <div
@@ -1555,7 +1706,7 @@ export function FinanceDashboardClient({
                             </div>
                           </div>
                           <div>
-                            <div className="text-[10px] uppercase opacity-70">
+                            <div className="text-xs uppercase opacity-70">
                               Actual Cost
                             </div>
                             <div
@@ -1575,7 +1726,7 @@ export function FinanceDashboardClient({
                     style={{ borderColor: "var(--border-rule)" }}
                   >
                     <label className="space-y-1">
-                      <span className="block font-tech text-[11px] font-bold uppercase">
+                      <span className="block font-tech text-xs font-bold uppercase">
                         Actual Revenue ($)
                       </span>
                       <input
@@ -1589,16 +1740,17 @@ export function FinanceDashboardClient({
                             [evt.id]: { ...draft, revenue: e.target.value },
                           }))
                         }
-                        className="min-h-[44px] w-36 border px-3 font-tech text-sm"
+                        className="min-h-[44px] w-36 border px-3 font-tech text-sm tabular-nums"
                         style={{
                           backgroundColor: "var(--bg-canvas)",
                           borderColor: "var(--border-rule)",
+                          color: "var(--text-primary)",
                         }}
                       />
                     </label>
 
                     <label className="space-y-1">
-                      <span className="block font-tech text-[11px] font-bold uppercase">
+                      <span className="block font-tech text-xs font-bold uppercase">
                         Actual Cost ($)
                       </span>
                       <input
@@ -1612,10 +1764,11 @@ export function FinanceDashboardClient({
                             [evt.id]: { ...draft, cost: e.target.value },
                           }))
                         }
-                        className="min-h-[44px] w-36 border px-3 font-tech text-sm"
+                        className="min-h-[44px] w-36 border px-3 font-tech text-sm tabular-nums"
                         style={{
                           backgroundColor: "var(--bg-canvas)",
                           borderColor: "var(--border-rule)",
+                          color: "var(--text-primary)",
                         }}
                       />
                     </label>
@@ -1624,8 +1777,7 @@ export function FinanceDashboardClient({
                       type="button"
                       disabled={isPending}
                       onClick={() => handleConfirmEvent(evt)}
-                      className="inline-flex min-h-[44px] items-center gap-1.5 bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
-                      style={{ borderBottom: "2px solid #FFC72C" }}
+                      className="inline-flex min-h-[44px] items-center gap-1.5 bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
                     >
                       <CalendarCheck
                         className="h-4 w-4"
