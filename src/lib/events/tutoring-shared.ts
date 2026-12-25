@@ -167,3 +167,50 @@ export interface PublicTutoringShift {
   tutors: PublicTutorInfo[];
   covered_courses: string[];
 }
+
+const DETROIT_DATE_FMT = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Detroit",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+function toDetroitDayNumber(date: Date): number {
+  const parts = DETROIT_DATE_FMT.formatToParts(date);
+  const year = Number(parts.find((p) => p.type === "year")?.value ?? "1970");
+  const month = Number(parts.find((p) => p.type === "month")?.value ?? "1");
+  const day = Number(parts.find((p) => p.type === "day")?.value ?? "1");
+  return Math.floor(Date.UTC(year, month - 1, day) / 86_400_000);
+}
+
+/**
+ * Groups tutoring shifts into "Happening Today", "This Week", and "Later Upcoming"
+ * using America/Detroit calendar day boundaries so SSR (UTC) and Ann Arbor browsers
+ * produce identical buckets with zero hydration mismatch.
+ */
+export function groupTutoringShiftsByWindow<
+  T extends { shift: { start_time: string } },
+>(items: T[], referenceDate: Date) {
+  const todayDay = toDetroitDayNumber(referenceDate);
+  const today: T[] = [];
+  const week: T[] = [];
+  const later: T[] = [];
+
+  for (const item of items) {
+    const shiftDate = new Date(item.shift.start_time);
+    if (Number.isNaN(shiftDate.getTime())) {
+      later.push(item);
+      continue;
+    }
+    const diffDays = toDetroitDayNumber(shiftDate) - todayDay;
+    if (diffDays === 0) today.push(item);
+    else if (diffDays > 0 && diffDays < 7) week.push(item);
+    else later.push(item);
+  }
+
+  return [
+    { key: "today" as const, label: "Happening Today", items: today },
+    { key: "week" as const, label: "This Week", items: week },
+    { key: "later" as const, label: "Later Upcoming", items: later },
+  ].filter((g) => g.items.length > 0);
+}

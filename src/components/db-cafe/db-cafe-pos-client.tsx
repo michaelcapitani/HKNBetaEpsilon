@@ -1,22 +1,18 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
-  ArrowDownToLine,
-  CheckCircle2,
-  ChevronDown,
   Edit3,
   Package,
   Plus,
   Receipt,
   RefreshCw,
-  RotateCcw,
   ShoppingCart,
   Volume2,
   VolumeX,
   X,
-  XCircle,
 } from "lucide-react";
 import {
   DB_CAFE_CATEGORIES,
@@ -33,6 +29,19 @@ import {
   voidDbCafeTransactionAction,
 } from "@/app/db-cafe/pos/actions";
 import { useFocusTrap } from "@/lib/a11y/use-focus-trap";
+import { ResponsiveDataTable } from "@/components/ui/responsive-data-table";
+import { ConsoleBanner } from "@/components/ui/console-banner";
+import { useConfirmDialog } from "@/components/ui/confirm-dialog";
+import { runViewTransition } from "@/lib/ui/view-transition";
+
+// Code-split Activity Ledger tab so opening the fast POS Register stays lean (T3.2)
+const DbCafePosActivityTab = dynamic(
+  () =>
+    import("@/components/db-cafe/db-cafe-pos-activity-tab").then(
+      (mod) => mod.DbCafePosActivityTab
+    ),
+  { ssr: false }
+);
 
 interface DbCafePosClientProps {
   items: DbCafeMenuItemRow[];
@@ -88,17 +97,6 @@ function playBeep(enabled: boolean) {
   }
 }
 
-function formatTxTime(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString("en-US", {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-}
-
 function getEffectiveUnitPrice(
   item: DbCafeMenuItemRow,
   isHknPrice: boolean
@@ -124,9 +122,11 @@ export function DbCafePosClient({
     message: string;
   } | null>(null);
   const [isPending, startTransition] = React.useTransition();
+  const { confirm, dialog: confirmDialog } = useConfirmDialog();
 
   // Register state
   const [registerSearch, setRegisterSearch] = React.useState("");
+  const deferredRegisterSearch = React.useDeferredValue(registerSearch);
   const [cart, setCart] = React.useState<CartLine[]>([]);
   const [isHknPrice, setIsHknPrice] = React.useState(false);
   const [isReturn, setIsReturn] = React.useState(false);
@@ -138,6 +138,7 @@ export function DbCafePosClient({
 
   // Stock state
   const [stockSearch, setStockSearch] = React.useState("");
+  const deferredStockSearch = React.useDeferredValue(stockSearch);
   const [stockMode, setStockMode] = React.useState<"add" | "set">("add");
   const [stockStage, setStockStage] = React.useState<StockStageLine[]>([]);
   const [stockNote, setStockNote] = React.useState("");
@@ -186,7 +187,7 @@ export function DbCafePosClient({
 
   // Categorized items for Register
   const filteredRegisterGroups = React.useMemo(() => {
-    const q = registerSearch.trim().toLowerCase();
+    const q = deferredRegisterSearch.trim().toLowerCase();
     const list = activeItems.filter((item) => {
       if (!q) return true;
       return (
@@ -210,10 +211,10 @@ export function DbCafePosClient({
       if (ib === -1) return -1;
       return ia - ib;
     });
-  }, [activeItems, registerSearch]);
+  }, [activeItems, deferredRegisterSearch]);
 
   const filteredStockItems = React.useMemo(() => {
-    const q = stockSearch.trim().toLowerCase();
+    const q = deferredStockSearch.trim().toLowerCase();
     if (!q) return items;
     return items.filter(
       (item) =>
@@ -221,7 +222,7 @@ export function DbCafePosClient({
         item.category.toLowerCase().includes(q) ||
         item.barcodes.some((b) => b.toLowerCase().includes(q))
     );
-  }, [items, stockSearch]);
+  }, [items, deferredStockSearch]);
 
   function addToCart(item: DbCafeMenuItemRow) {
     playBeep(soundOn);
@@ -435,12 +436,14 @@ export function DbCafePosClient({
     });
   }
 
-  function handleVoidTx(tx: DbCafeTransactionRow) {
-    if (
-      !window.confirm(
-        `Void ${tx.transaction_type} of ${Math.abs(tx.quantity)}× ${tx.item_name} (${formatPriceCents(tx.total_cents)})? Inventory will be restored.`
-      )
-    ) {
+  async function handleVoidTx(tx: DbCafeTransactionRow) {
+    const ok = await confirm({
+      title: "Void Transaction?",
+      description: `Void ${tx.transaction_type} of ${Math.abs(tx.quantity)}× ${tx.item_name} (${formatPriceCents(tx.total_cents)})? Inventory will be restored.`,
+      confirmLabel: "Void & Restore Stock",
+      tone: "danger",
+    });
+    if (!ok) {
       return;
     }
     startTransition(async () => {
@@ -560,11 +563,9 @@ export function DbCafePosClient({
             type="button"
             role="tab"
             aria-selected={activeTab === "register"}
-            onClick={() => setActiveTab("register")}
-            className="inline-flex min-h-[44px] items-center gap-2 border-b-2 px-4 font-ui text-xs font-bold uppercase tracking-wider"
+            onClick={() => runViewTransition(() => setActiveTab("register"))}
+            className="tab-underline inline-flex min-h-[44px] items-center gap-2 px-4 font-ui text-xs font-bold uppercase tracking-wider"
             style={{
-              borderColor:
-                activeTab === "register" ? "var(--brand-gold)" : "transparent",
               color:
                 activeTab === "register"
                   ? "var(--text-primary)"
@@ -580,11 +581,9 @@ export function DbCafePosClient({
               type="button"
               role="tab"
               aria-selected={activeTab === "stock"}
-              onClick={() => setActiveTab("stock")}
-              className="inline-flex min-h-[44px] items-center gap-2 border-b-2 px-4 font-ui text-xs font-bold uppercase tracking-wider"
+              onClick={() => runViewTransition(() => setActiveTab("stock"))}
+              className="tab-underline inline-flex min-h-[44px] items-center gap-2 px-4 font-ui text-xs font-bold uppercase tracking-wider"
               style={{
-                borderColor:
-                  activeTab === "stock" ? "var(--brand-gold)" : "transparent",
                 color:
                   activeTab === "stock"
                     ? "var(--text-primary)"
@@ -600,11 +599,9 @@ export function DbCafePosClient({
             type="button"
             role="tab"
             aria-selected={activeTab === "log"}
-            onClick={() => setActiveTab("log")}
-            className="inline-flex min-h-[44px] items-center gap-2 border-b-2 px-4 font-ui text-xs font-bold uppercase tracking-wider"
+            onClick={() => runViewTransition(() => setActiveTab("log"))}
+            className="tab-underline inline-flex min-h-[44px] items-center gap-2 px-4 font-ui text-xs font-bold uppercase tracking-wider"
             style={{
-              borderColor:
-                activeTab === "log" ? "var(--brand-gold)" : "transparent",
               color:
                 activeTab === "log"
                   ? "var(--text-primary)"
@@ -660,41 +657,11 @@ export function DbCafePosClient({
 
       {/* Status Banner */}
       {banner && (
-        <div
-          role="status"
-          className="flex items-center justify-between gap-4 border-l-4 px-4 py-3 text-sm"
-          style={{
-            backgroundColor: "var(--bg-surface)",
-            borderColor: banner.ok
-              ? "var(--status-approved)"
-              : "var(--brand-scarlet)",
-          }}
-        >
-          <div className="flex items-center gap-2">
-            {banner.ok ? (
-              <CheckCircle2
-                className="h-4 w-4 shrink-0"
-                style={{ color: "var(--status-approved)" }}
-                aria-hidden="true"
-              />
-            ) : (
-              <XCircle
-                className="h-4 w-4 shrink-0"
-                style={{ color: "var(--brand-scarlet)" }}
-                aria-hidden="true"
-              />
-            )}
-            <span>{banner.message}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setBanner(null)}
-            className="inline-flex min-h-[44px] items-center px-2 font-tech text-xs font-bold uppercase underline"
-            style={{ color: "var(--text-muted)" }}
-          >
-            Dismiss
-          </button>
-        </div>
+        <ConsoleBanner
+          tone={banner.ok ? "success" : "error"}
+          message={banner.message}
+          onDismiss={() => setBanner(null)}
+        />
       )}
 
       {/* ================================================================== */}
@@ -818,6 +785,7 @@ export function DbCafePosClient({
 
           {/* Right: Order Sidebar */}
           <aside
+            id="pos-cart-panel"
             aria-label="Current order"
             className="lg:col-span-4"
           >
@@ -1157,6 +1125,68 @@ export function DbCafePosClient({
               </button>
             </div>
           </aside>
+
+          {/* Sticky Mobile Cart Checkout Bar (< lg) so counter operators never scroll past items (T3.2) */}
+          {cart.length > 0 && (
+            <div
+              className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-3 border-t-2 px-4 py-3 shadow-lg lg:hidden"
+              style={{
+                borderColor: isReturn ? "var(--brand-scarlet)" : "#FFC72C",
+                backgroundColor: "var(--bg-canvas)",
+              }}
+            >
+              <button
+                type="button"
+                onClick={() =>
+                  document
+                    .getElementById("pos-cart-panel")
+                    ?.scrollIntoView({ behavior: "smooth", block: "start" })
+                }
+                className="flex min-h-[44px] flex-col justify-center text-left"
+              >
+                <span
+                  className="font-tech text-xs font-bold uppercase tracking-wider tabular-nums"
+                  style={{ color: "var(--text-muted)" }}
+                >
+                  {isReturn ? "Return" : "Cart"} · {cartItemCount}{" "}
+                  {cartItemCount === 1 ? "item" : "items"}
+                </span>
+                <span className="font-tech text-lg font-bold tabular-nums">
+                  {formatPriceCents(cartSubtotalCents)}
+                </span>
+              </button>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    document
+                      .getElementById("pos-cart-panel")
+                      ?.scrollIntoView({ behavior: "smooth", block: "start" })
+                  }
+                  className="inline-flex min-h-[44px] items-center border px-3 font-ui text-xs font-bold uppercase tracking-wider"
+                  style={{ borderColor: "var(--border-rule)" }}
+                >
+                  Review
+                </button>
+                <button
+                  type="button"
+                  disabled={isPending}
+                  onClick={submitOrder}
+                  className="inline-flex min-h-[44px] items-center px-4 font-ui text-xs font-bold uppercase tracking-wider text-white disabled:opacity-45"
+                  style={{
+                    backgroundColor: isReturn ? "#BA0C2F" : "#002855",
+                  }}
+                >
+                  {isPending
+                    ? "Saving..."
+                    : isReturn
+                      ? `Refund ${formatPriceCents(cartSubtotalCents)}`
+                      : `Charge ${formatPriceCents(cartSubtotalCents)}`}
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -1370,269 +1400,134 @@ export function DbCafePosClient({
             </div>
           )}
 
-          {/* Inventory Table (Desktop) */}
-          <div
-            role="region"
-            aria-label="dB Cafe inventory table"
-            tabIndex={0}
-            className="hidden md:block overflow-x-auto border"
-            style={{ borderColor: "var(--border-rule)" }}
-          >
-            <table className="w-full text-left text-sm">
-              <thead
-                className="border-b font-tech text-xs uppercase tracking-wider"
-                style={{
-                  borderColor: "var(--border-rule)",
-                  backgroundColor: "var(--bg-surface)",
-                  color: "var(--text-muted)",
-                }}
-              >
-                <tr>
-                  <th className="px-4 py-3">Item</th>
-                  <th className="px-4 py-3">Category</th>
-                  <th className="px-4 py-3">Price</th>
-                  <th className="px-4 py-3">Unit Cost</th>
-                  <th className="px-4 py-3">Stock</th>
-                  <th className="px-4 py-3">Sold</th>
-                  <th className="px-4 py-3">Barcodes</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody
-                className="divide-y"
-                style={{ borderColor: "var(--border-rule)" }}
-              >
-                {filteredStockItems.map((item) => {
-                  const isOut = item.stock_quantity <= 0;
-                  const isLow = item.stock_quantity > 0 && item.stock_quantity <= 5;
-                  return (
-                    <tr
-                      key={item.id}
-                      style={{
-                        opacity: item.is_active ? 1 : 0.55,
-                      }}
-                    >
-                      <td className="px-4 py-3">
-                        <div className="font-ui font-bold">{item.name}</div>
-                        {!item.is_active && (
-                          <span className="font-tech text-xs uppercase text-[var(--text-muted)]">
-                            Inactive
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-xs">{item.category}</td>
-                      <td className="px-4 py-3 font-tech text-xs tabular-nums">
-                        <span className="font-bold">
-                          {formatPriceCents(item.price_cents)}
+          {/* Inventory Single-DOM Responsive Table (P1) */}
+          <ResponsiveDataTable caption="dB Cafe inventory table">
+            <thead className="font-tech text-xs uppercase tracking-wider">
+              <tr>
+                <th className="px-4 py-3">Item</th>
+                <th className="px-4 py-3">Category</th>
+                <th className="px-4 py-3">Price</th>
+                <th className="px-4 py-3">Unit Cost</th>
+                <th className="px-4 py-3">Stock</th>
+                <th className="px-4 py-3">Sold</th>
+                <th className="px-4 py-3">Barcodes</th>
+                <th className="px-4 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredStockItems.map((item) => {
+                const isOut = item.stock_quantity <= 0;
+                const isLow = item.stock_quantity > 0 && item.stock_quantity <= 5;
+                return (
+                  <tr
+                    key={item.id}
+                    style={{
+                      opacity: item.is_active ? 1 : 0.55,
+                    }}
+                  >
+                    <td data-primary="true" data-label="Item" className="px-4 py-3">
+                      <div className="font-ui font-bold">{item.name}</div>
+                      {!item.is_active && (
+                        <span className="font-tech text-xs uppercase text-[var(--text-muted)]">
+                          Inactive
                         </span>
-                        {item.hkn_price_cents !== null && (
-                          <span
-                            className="ml-1.5"
-                            style={{ color: "var(--brand-ieee-blue)" }}
-                          >
-                            / {formatPriceCents(item.hkn_price_cents)} IEEE-HKN
-                          </span>
-                        )}
-                      </td>
-                      <td
-                        className="px-4 py-3 font-tech text-xs tabular-nums"
-                        style={{ color: "var(--text-muted)" }}
-                      >
-                        {formatPriceCents(item.unit_cost_cents)}
-                      </td>
-                      <td className="px-4 py-3 font-tech text-xs font-bold tabular-nums">
-                        <span
-                          className="inline-flex items-center gap-1.5 border px-2 py-0.5"
-                          style={{
-                            borderColor: isOut
-                              ? "var(--brand-scarlet)"
-                              : isLow
-                                ? "var(--brand-gold)"
-                                : "var(--border-rule)",
-                            color: isOut
-                              ? "var(--brand-scarlet)"
-                              : isLow
-                                ? "var(--brand-gold-ink)"
-                                : "var(--text-primary)",
-                          }}
-                        >
-                          <span>{item.stock_quantity}</span>
-                          {isLow && (
-                            <span className="text-xs uppercase">Low</span>
-                          )}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 font-tech text-xs tabular-nums">
-                        {item.total_sold}
-                      </td>
-                      <td
-                        className="px-4 py-3 font-tech text-xs tabular-nums max-w-[160px] truncate"
-                        style={{ color: "var(--text-muted)" }}
-                      >
-                        {item.barcodes.length > 0
-                          ? item.barcodes.join(", ")
-                          : "None"}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <div className="inline-flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => stageStockItem(item, 12)}
-                            className="min-h-[44px] min-w-[44px] border px-2.5 font-tech text-xs font-bold uppercase tabular-nums hover:bg-[var(--bg-surface)]"
-                            style={{
-                              borderColor: "var(--brand-ieee-blue)",
-                              color: "var(--brand-ieee-blue)",
-                            }}
-                          >
-                            +12
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => stageStockItem(item, 24)}
-                            className="min-h-[44px] min-w-[44px] border px-2.5 font-tech text-xs font-bold uppercase tabular-nums hover:bg-[var(--bg-surface)]"
-                            style={{
-                              borderColor: "var(--brand-gold)",
-                              color: "var(--brand-gold-ink)",
-                            }}
-                          >
-                            +24
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => openEditItemModal(item)}
-                            className="inline-flex min-h-[44px] items-center gap-1 border px-2.5 font-tech text-xs uppercase hover:bg-[var(--bg-surface)]"
-                            style={{ borderColor: "var(--border-rule)" }}
-                          >
-                            <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>Edit</span>
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Inventory Stacked Rows (Mobile) */}
-          <div
-            className="md:hidden divide-y border"
-            style={{ borderColor: "var(--border-rule)" }}
-          >
-            {filteredStockItems.map((item) => {
-              const isOut = item.stock_quantity <= 0;
-              const isLow = item.stock_quantity > 0 && item.stock_quantity <= 5;
-              return (
-                <div
-                  key={item.id}
-                  className="p-4 space-y-3"
-                  style={{ opacity: item.is_active ? 1 : 0.55 }}
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0 space-y-0.5">
-                      <div className="font-ui text-sm font-bold leading-snug">
-                        {item.name}
-                      </div>
-                      <div
-                        className="font-tech text-xs uppercase"
-                        style={{ color: "var(--text-muted)" }}
-                      >
-                        {item.category}
-                        {!item.is_active ? " · Inactive" : ""}
-                      </div>
-                    </div>
-                    <span
-                      className="inline-flex shrink-0 items-center gap-1.5 border px-2 py-0.5 font-tech text-xs font-bold tabular-nums"
-                      style={{
-                        borderColor: isOut
-                          ? "var(--brand-scarlet)"
-                          : isLow
-                            ? "var(--brand-gold)"
-                            : "var(--border-rule)",
-                        color: isOut
-                          ? "var(--brand-scarlet)"
-                          : isLow
-                            ? "var(--brand-gold-ink)"
-                            : "var(--text-primary)",
-                      }}
-                    >
-                      <span>{item.stock_quantity}</span>
-                      {isLow && <span className="uppercase">Low</span>}
-                    </span>
-                  </div>
-
-                  <dl className="grid grid-cols-3 gap-2 font-tech text-xs tabular-nums">
-                    <div>
-                      <dt style={{ color: "var(--text-muted)" }}>Price</dt>
-                      <dd className="font-bold">
+                      )}
+                    </td>
+                    <td data-label="Category" className="px-4 py-3 text-xs">
+                      {item.category}
+                    </td>
+                    <td data-label="Price" className="px-4 py-3 font-tech text-xs tabular-nums">
+                      <span className="font-bold">
                         {formatPriceCents(item.price_cents)}
-                        {item.hkn_price_cents !== null && (
-                          <div
-                            className="font-normal"
-                            style={{ color: "var(--brand-ieee-blue)" }}
-                          >
-                            {formatPriceCents(item.hkn_price_cents)} IEEE-HKN
-                          </div>
-                        )}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt style={{ color: "var(--text-muted)" }}>Cost</dt>
-                      <dd>{formatPriceCents(item.unit_cost_cents)}</dd>
-                    </div>
-                    <div>
-                      <dt style={{ color: "var(--text-muted)" }}>Sold</dt>
-                      <dd>{item.total_sold}</dd>
-                    </div>
-                  </dl>
-
-                  {item.barcodes.length > 0 && (
-                    <div
-                      className="truncate font-tech text-xs tabular-nums"
+                      </span>
+                      {item.hkn_price_cents !== null && (
+                        <span
+                          className="ml-1.5"
+                          style={{ color: "var(--brand-ieee-blue)" }}
+                        >
+                          / {formatPriceCents(item.hkn_price_cents)} IEEE-HKN
+                        </span>
+                      )}
+                    </td>
+                    <td
+                      data-label="Unit Cost"
+                      className="px-4 py-3 font-tech text-xs tabular-nums"
                       style={{ color: "var(--text-muted)" }}
                     >
-                      Barcodes: {item.barcodes.join(", ")}
-                    </div>
-                  )}
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => stageStockItem(item, 12)}
-                      className="min-h-[44px] min-w-[44px] flex-1 border px-3 font-tech text-xs font-bold uppercase tabular-nums hover:bg-[var(--bg-surface)]"
-                      style={{
-                        borderColor: "var(--brand-ieee-blue)",
-                        color: "var(--brand-ieee-blue)",
-                      }}
+                      {formatPriceCents(item.unit_cost_cents)}
+                    </td>
+                    <td data-label="Stock" className="px-4 py-3 font-tech text-xs font-bold tabular-nums">
+                      <span
+                        className="inline-flex items-center gap-1.5 border px-2 py-0.5"
+                        style={{
+                          borderColor: isOut
+                            ? "var(--brand-scarlet)"
+                            : isLow
+                              ? "var(--brand-gold)"
+                              : "var(--border-rule)",
+                          color: isOut
+                            ? "var(--brand-scarlet)"
+                            : isLow
+                              ? "var(--brand-gold-ink)"
+                              : "var(--text-primary)",
+                        }}
+                      >
+                        <span>{item.stock_quantity}</span>
+                        {isLow && <span className="text-xs uppercase">Low</span>}
+                      </span>
+                    </td>
+                    <td data-label="Sold" className="px-4 py-3 font-tech text-xs tabular-nums">
+                      {item.total_sold}
+                    </td>
+                    <td
+                      data-label="Barcodes"
+                      className="px-4 py-3 font-tech text-xs tabular-nums md:max-w-[160px] truncate"
+                      style={{ color: "var(--text-muted)" }}
                     >
-                      +12
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => stageStockItem(item, 24)}
-                      className="min-h-[44px] min-w-[44px] flex-1 border px-3 font-tech text-xs font-bold uppercase tabular-nums hover:bg-[var(--bg-surface)]"
-                      style={{
-                        borderColor: "var(--brand-gold)",
-                        color: "var(--brand-gold-ink)",
-                      }}
-                    >
-                      +24
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => openEditItemModal(item)}
-                      className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1 border px-3 font-tech text-xs uppercase hover:bg-[var(--bg-surface)]"
-                      style={{ borderColor: "var(--border-rule)" }}
-                    >
-                      <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Edit</span>
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                      {item.barcodes.length > 0
+                        ? item.barcodes.join(", ")
+                        : "None"}
+                    </td>
+                    <td data-actions="true" data-label="Actions" className="px-4 py-3 text-right">
+                      <div className="flex flex-wrap md:inline-flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => stageStockItem(item, 12)}
+                          className="min-h-[44px] min-w-[44px] flex-1 md:flex-none border px-2.5 font-tech text-xs font-bold uppercase tabular-nums hover:bg-[var(--bg-surface)]"
+                          style={{
+                            borderColor: "var(--brand-ieee-blue)",
+                            color: "var(--brand-ieee-blue)",
+                          }}
+                        >
+                          +12
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => stageStockItem(item, 24)}
+                          className="min-h-[44px] min-w-[44px] flex-1 md:flex-none border px-2.5 font-tech text-xs font-bold uppercase tabular-nums hover:bg-[var(--bg-surface)]"
+                          style={{
+                            borderColor: "var(--brand-gold)",
+                            color: "var(--brand-gold-ink)",
+                          }}
+                        >
+                          +24
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openEditItemModal(item)}
+                          className="inline-flex min-h-[44px] flex-1 md:flex-none items-center justify-center gap-1 border px-2.5 font-tech text-xs uppercase hover:bg-[var(--bg-surface)]"
+                          style={{ borderColor: "var(--border-rule)" }}
+                        >
+                          <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Edit</span>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </ResponsiveDataTable>
         </div>
       )}
 
@@ -1640,380 +1535,18 @@ export function DbCafePosClient({
       {/* TAB 3: LOG & REVENUE ANALYTICS                                     */}
       {/* ================================================================== */}
       {activeTab === "log" && (
-        <div className="space-y-6">
-          {/* Timeframe & Export Controls */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div
-              role="group"
-              aria-label="Analytics timeframe"
-              className="inline-flex flex-wrap border"
-              style={{ borderColor: "var(--border-rule)" }}
-            >
-              {(
-                [
-                  { key: "today", label: "Today" },
-                  { key: "7d", label: "7 Days" },
-                  { key: "30d", label: "30 Days" },
-                  { key: "all", label: "All Time" },
-                ] as const
-              ).map((tf) => (
-                <button
-                  key={tf.key}
-                  type="button"
-                  onClick={() => setTimeframe(tf.key)}
-                  className="min-h-[44px] px-3.5 font-tech text-xs font-bold uppercase"
-                  style={{
-                    backgroundColor:
-                      timeframe === tf.key ? "#002855" : "var(--bg-canvas)",
-                    color:
-                      timeframe === tf.key ? "#FFFFFF" : "var(--text-primary)",
-                  }}
-                >
-                  {tf.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative">
-                <select
-                  value={txTypeFilter}
-                  onChange={(e) =>
-                    setTxTypeFilter(
-                      e.target.value as "all" | DbCafeTransactionType
-                    )
-                  }
-                  aria-label="Filter activity type"
-                  className="min-h-[44px] appearance-none border pl-3 pr-10 font-tech text-xs uppercase"
-                  style={{
-                    backgroundColor: "var(--bg-canvas)",
-                    borderColor: "var(--border-rule)",
-                  }}
-                >
-                  <option value="all">All Types</option>
-                  <option value="sale">Sale</option>
-                  <option value="return">Return</option>
-                  <option value="restock">Restock</option>
-                  <option value="adjustment">Adjustment</option>
-                  <option value="void">Void</option>
-                </select>
-                <ChevronDown
-                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                  style={{ color: "var(--text-muted)" }}
-                  aria-hidden="true"
-                />
-              </div>
-
-              <button
-                type="button"
-                onClick={exportCsv}
-                className="inline-flex min-h-[44px] items-center gap-1.5 border px-3 font-tech text-xs font-bold uppercase"
-                style={{
-                  borderColor: "var(--border-rule)",
-                  backgroundColor: "var(--bg-canvas)",
-                }}
-              >
-                <ArrowDownToLine className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Export CSV</span>
-              </button>
-            </div>
-          </div>
-
-          {/* KPI Summary Strip */}
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-            {[
-              {
-                label: "Net Revenue",
-                value: formatPriceCents(kpis.totalRevenueCents),
-                accent: "#FFC72C",
-              },
-              {
-                label: "Cash Revenue",
-                value: formatPriceCents(kpis.cashCents),
-                accent: "#002855",
-              },
-              {
-                label: "Venmo Revenue",
-                value: formatPriceCents(kpis.venmoCents),
-                accent: "#00629B",
-              },
-              {
-                label: "Items Sold",
-                value: String(kpis.itemsSold),
-                accent: "#44C8F5",
-              },
-              {
-                label: "Est. Profit",
-                value: formatPriceCents(kpis.profitCents),
-                accent: "var(--status-approved)",
-              },
-            ].map((card) => (
-              <div
-                key={card.label}
-                className="border p-4 space-y-1"
-                style={{
-                  borderColor: "var(--border-rule)",
-                  backgroundColor: "var(--bg-surface)",
-                  borderTop: `3px solid ${card.accent}`,
-                }}
-              >
-                <div
-                  className="font-tech text-xs font-bold uppercase tracking-wider"
-                  style={{ color: "var(--text-muted)" }}
-                >
-                  {card.label}
-                </div>
-                <div className="font-tech text-2xl font-bold tabular-nums">
-                  {card.value}
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Activity Ledger Table (Desktop) */}
-          <div
-            role="region"
-            aria-label="dB Cafe activity ledger"
-            tabIndex={0}
-            className="hidden md:block overflow-x-auto border"
-            style={{ borderColor: "var(--border-rule)" }}
-          >
-            <table className="w-full text-left text-xs">
-              <thead
-                className="border-b font-tech text-xs uppercase tracking-wider"
-                style={{
-                  borderColor: "var(--border-rule)",
-                  backgroundColor: "var(--bg-surface)",
-                  color: "var(--text-muted)",
-                }}
-              >
-                <tr>
-                  <th className="px-3 py-3">Time</th>
-                  <th className="px-3 py-3">Type</th>
-                  <th className="px-3 py-3">Item</th>
-                  <th className="px-3 py-3">Qty</th>
-                  <th className="px-3 py-3">Amount</th>
-                  <th className="px-3 py-3">Payment</th>
-                  <th className="px-3 py-3">Operator / Note</th>
-                  {canManage && <th className="px-3 py-3 text-right">Action</th>}
-                </tr>
-              </thead>
-              <tbody
-                className="divide-y"
-                style={{ borderColor: "var(--border-rule)" }}
-              >
-                {visibleTransactions.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={canManage ? 8 : 7}
-                      className="px-4 py-6 text-center"
-                      style={{ color: "var(--text-muted)" }}
-                    >
-                      No transactions recorded for this timeframe.
-                    </td>
-                  </tr>
-                ) : (
-                  visibleTransactions.map((tx) => {
-                    const paymentDisplay =
-                      tx.payment_method === "none"
-                        ? "—"
-                        : `${tx.payment_method === "venmo" ? "Venmo" : "Cash"}${
-                            tx.price_tier === "hkn"
-                              ? " (IEEE-HKN)"
-                              : tx.price_tier === "custom"
-                                ? " (Custom)"
-                                : ""
-                          }`;
-                    const canVoid =
-                      canManage &&
-                      (tx.transaction_type === "sale" ||
-                        tx.transaction_type === "return") &&
-                      !tx.voided_at;
-
-                    return (
-                      <tr
-                        key={tx.id}
-                        style={{ opacity: tx.voided_at ? 0.55 : 1 }}
-                      >
-                        <td className="px-3 py-2.5 whitespace-nowrap font-tech tabular-nums">
-                          {formatTxTime(tx.created_at)}
-                        </td>
-                        <td className="px-3 py-2.5 font-tech uppercase font-bold">
-                          {tx.transaction_type}
-                        </td>
-                        <td className="px-3 py-2.5 font-ui font-semibold">
-                          {tx.item_name}
-                        </td>
-                        <td className="px-3 py-2.5 font-tech tabular-nums">
-                          {tx.quantity > 0 ? `+${tx.quantity}` : tx.quantity}
-                        </td>
-                        <td className="px-3 py-2.5 font-tech font-bold tabular-nums">
-                          {tx.total_cents !== 0
-                            ? formatPriceCents(tx.total_cents)
-                            : "—"}
-                        </td>
-                        <td className="px-3 py-2.5 whitespace-nowrap">
-                          {paymentDisplay}
-                        </td>
-                        <td className="px-3 py-2.5">
-                          <span className="font-semibold">
-                            {tx.recorded_by_name}
-                          </span>
-                          {tx.note && (
-                            <span
-                              className="ml-1.5"
-                              style={{ color: "var(--text-secondary)" }}
-                            >
-                              · {tx.note}
-                            </span>
-                          )}
-                        </td>
-                        {canManage && (
-                          <td className="px-3 py-2.5 text-right whitespace-nowrap">
-                            {tx.voided_at ? (
-                              <span
-                                className="font-tech uppercase"
-                                style={{ color: "var(--text-muted)" }}
-                              >
-                                Voided
-                              </span>
-                            ) : canVoid ? (
-                              <button
-                                type="button"
-                                disabled={isPending}
-                                onClick={() => handleVoidTx(tx)}
-                                className="inline-flex min-h-[44px] items-center gap-1.5 border px-3 font-tech text-xs font-bold uppercase hover:bg-[var(--bg-surface)]"
-                                style={{
-                                  borderColor: "var(--brand-scarlet)",
-                                  color: "var(--brand-scarlet)",
-                                }}
-                              >
-                                <RotateCcw
-                                  className="h-3.5 w-3.5"
-                                  aria-hidden="true"
-                                />
-                                <span>Undo</span>
-                              </button>
-                            ) : (
-                              "—"
-                            )}
-                          </td>
-                        )}
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Activity Ledger Stacked Rows (Mobile) */}
-          <div
-            className="md:hidden divide-y border"
-            style={{ borderColor: "var(--border-rule)" }}
-          >
-            {visibleTransactions.length === 0 ? (
-              <div
-                className="px-4 py-6 text-center text-xs"
-                style={{ color: "var(--text-muted)" }}
-              >
-                No transactions recorded for this timeframe.
-              </div>
-            ) : (
-              visibleTransactions.map((tx) => {
-                const paymentDisplay =
-                  tx.payment_method === "none"
-                    ? "—"
-                    : `${tx.payment_method === "venmo" ? "Venmo" : "Cash"}${
-                        tx.price_tier === "hkn"
-                          ? " (IEEE-HKN)"
-                          : tx.price_tier === "custom"
-                            ? " (Custom)"
-                            : ""
-                      }`;
-                const canVoid =
-                  canManage &&
-                  (tx.transaction_type === "sale" ||
-                    tx.transaction_type === "return") &&
-                  !tx.voided_at;
-
-                return (
-                  <div
-                    key={tx.id}
-                    className="p-4 space-y-2 text-xs"
-                    style={{ opacity: tx.voided_at ? 0.55 : 1 }}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0 space-y-0.5">
-                        <div className="font-ui text-sm font-bold leading-snug">
-                          {tx.item_name}
-                        </div>
-                        <div
-                          className="font-tech uppercase tabular-nums"
-                          style={{ color: "var(--text-muted)" }}
-                        >
-                          {tx.transaction_type} · {formatTxTime(tx.created_at)}
-                        </div>
-                      </div>
-                      <div className="text-right font-tech tabular-nums shrink-0">
-                        <div className="font-bold">
-                          {tx.total_cents !== 0
-                            ? formatPriceCents(tx.total_cents)
-                            : "—"}
-                        </div>
-                        <div style={{ color: "var(--text-muted)" }}>
-                          Qty {tx.quantity > 0 ? `+${tx.quantity}` : tx.quantity}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div
-                      className="flex flex-wrap items-center justify-between gap-2"
-                      style={{ color: "var(--text-secondary)" }}
-                    >
-                      <span>
-                        <strong style={{ color: "var(--text-primary)" }}>
-                          {tx.recorded_by_name}
-                        </strong>
-                        {paymentDisplay !== "—" ? ` · ${paymentDisplay}` : ""}
-                      </span>
-                      {tx.voided_at && (
-                        <span
-                          className="font-tech font-bold uppercase"
-                          style={{ color: "var(--text-muted)" }}
-                        >
-                          Voided
-                        </span>
-                      )}
-                    </div>
-
-                    {tx.note && (
-                      <div style={{ color: "var(--text-secondary)" }}>
-                        Note: {tx.note}
-                      </div>
-                    )}
-
-                    {canVoid && (
-                      <button
-                        type="button"
-                        disabled={isPending}
-                        onClick={() => handleVoidTx(tx)}
-                        className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 border px-3 font-tech text-xs font-bold uppercase hover:bg-[var(--bg-surface)]"
-                        style={{
-                          borderColor: "var(--brand-scarlet)",
-                          color: "var(--brand-scarlet)",
-                        }}
-                      >
-                        <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Undo Transaction</span>
-                      </button>
-                    )}
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </div>
+        <DbCafePosActivityTab
+          timeframe={timeframe}
+          setTimeframe={setTimeframe}
+          txTypeFilter={txTypeFilter}
+          setTxTypeFilter={setTxTypeFilter}
+          onExportCsv={exportCsv}
+          kpis={kpis}
+          visibleTransactions={visibleTransactions}
+          canManage={canManage}
+          isPending={isPending}
+          onVoidTx={(tx) => void handleVoidTx(tx)}
+        />
       )}
 
       {/* ================================================================== */}
@@ -2082,12 +1615,11 @@ export function DbCafePosClient({
                   >
                     Category
                   </label>
-                  <div className="relative">
-                    <select
+                  <select
                       id="pos-item-category"
                       value={itemCategory}
                       onChange={(e) => setItemCategory(e.target.value)}
-                      className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                      className="min-h-[44px] w-full select-clean border pl-3 pr-10 text-sm"
                       style={{
                         borderColor: "var(--border-rule)",
                         backgroundColor: "var(--bg-surface)",
@@ -2099,12 +1631,6 @@ export function DbCafePosClient({
                         </option>
                       ))}
                     </select>
-                    <ChevronDown
-                      className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                      style={{ color: "var(--text-muted)" }}
-                      aria-hidden="true"
-                    />
-                  </div>
                 </div>
 
                 <div className="space-y-1">
@@ -2276,6 +1802,7 @@ export function DbCafePosClient({
           </div>
         </div>
       )}
+      {confirmDialog}
     </div>
   );
 }

@@ -7,13 +7,14 @@ import { StatusLabel } from "@/components/ui/status-label";
 import { DisclosureRow } from "@/components/ui/disclosure-row";
 import { useAuthProfile } from "@/components/providers/auth-profile-provider";
 import { isHknMember } from "@/lib/auth/policy";
+import { runViewTransition } from "@/lib/ui/view-transition";
 import type { RequirementCategory } from "@/lib/cms/types";
 
 export type RequirementsTabKey = "invitation" | "electing" | "active";
 export type ElecteeSubtrack = "undergrad" | "grad";
 
 interface RequirementsHubClientProps {
-  initialTab: RequirementsTabKey;
+  initialTab?: RequirementsTabKey;
   semesterName: string;
   undergradCategories: RequirementCategory[];
   gradCategories: RequirementCategory[];
@@ -52,7 +53,7 @@ function summarizeTrack(categories: RequirementCategory[]) {
 }
 
 export function RequirementsHubClient({
-  initialTab,
+  initialTab = "invitation",
   semesterName,
   undergradCategories,
   gradCategories,
@@ -68,8 +69,16 @@ export function RequirementsHubClient({
   const [electeeTrack, setElecteeTrack] =
     React.useState<ElecteeSubtrack>("undergrad");
 
+  // Read ?tab= client-side so /requirements remains static ISR (P3)
+  React.useEffect(() => {
+    const raw = new URLSearchParams(window.location.search).get("tab");
+    if (raw === "electing" || raw === "active" || raw === "invitation") {
+      setTab(raw);
+    }
+  }, []);
+
   const selectTab = React.useCallback((next: RequirementsTabKey) => {
-    setTab(next);
+    runViewTransition(() => setTab(next));
     if (typeof window !== "undefined") {
       const url = new URL(window.location.href);
       url.searchParams.set("tab", next);
@@ -114,9 +123,8 @@ export function RequirementsHubClient({
                 aria-selected={isActive}
                 aria-controls={`req-panel-${item.key}`}
                 onClick={() => selectTab(item.key)}
-                className="-mb-px inline-flex min-h-[48px] items-center gap-2 whitespace-nowrap border-b-2 px-1.5 font-ui text-sm font-semibold transition-colors hover:opacity-80 sm:px-0"
+                className="tab-underline -mb-px inline-flex min-h-[48px] items-center gap-2 whitespace-nowrap px-1.5 font-ui text-sm font-semibold hover:opacity-80 sm:px-0"
                 style={{
-                  borderColor: isActive ? "var(--brand-gold)" : "transparent",
                   color: isActive ? "var(--text-primary)" : "var(--text-muted)",
                 }}
               >

@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import {
   BadgeCheck,
   CheckCircle2,
-  ChevronDown,
   Clock,
   ExternalLink,
   FileUp,
@@ -35,6 +34,7 @@ import {
   compressReceiptFile,
   formatFileSize,
 } from "@/lib/finance/receipt-compression";
+import { useConfirmDialog } from "@/components/ui/confirm-dialog";
 
 interface ReimbursementPortalClientProps {
   activeSemester: FinanceSemester | null;
@@ -147,6 +147,7 @@ export function ReimbursementPortalClient({
   initialEventId,
 }: ReimbursementPortalClientProps) {
   const router = useRouter();
+  const { confirm, dialog: confirmDialog } = useConfirmDialog();
   const formRef = React.useRef<HTMLFormElement | null>(null);
   const formSectionRef = React.useRef<HTMLElement | null>(null);
 
@@ -260,11 +261,13 @@ export function ReimbursementPortalClient({
   };
 
   const handleWithdraw = async (req: ReimbursementRequestRow) => {
-    if (
-      !window.confirm(
-        `Withdraw your reimbursement request "${req.title}" (${formatCents(req.amount_cents)})?`
-      )
-    ) {
+    const ok = await confirm({
+      title: "Withdraw Reimbursement Request?",
+      description: `Withdraw your reimbursement request "${req.title}" (${formatCents(req.amount_cents)})?`,
+      confirmLabel: "Withdraw Request",
+      tone: "danger",
+    });
+    if (!ok) {
       return;
     }
     setWithdrawingId(req.id);
@@ -419,12 +422,11 @@ export function ReimbursementPortalClient({
                   <label htmlFor="confirm-event-select" className={LABEL_CLASS}>
                     Select Past Event
                   </label>
-                  <div className="relative">
-                    <select
+                  <select
                       id="confirm-event-select"
                       value={confirmEventId}
                       onChange={(e) => handleSelectConfirmEvent(e.target.value)}
-                      className={`${INPUT_CLASS} appearance-none pr-10`}
+                      className={`${INPUT_CLASS} select-clean pr-10`}
                       style={INPUT_STYLE}
                     >
                       {pastEvents.map((evt) => (
@@ -437,12 +439,6 @@ export function ReimbursementPortalClient({
                         </option>
                       ))}
                     </select>
-                    <ChevronDown
-                      className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                      style={{ color: "var(--text-muted)" }}
-                      aria-hidden="true"
-                    />
-                  </div>
                 </div>
 
                 <div className="space-y-1 md:col-span-3">
@@ -600,8 +596,7 @@ export function ReimbursementPortalClient({
               <label htmlFor="reimb-event" className={LABEL_CLASS}>
                 Related Chapter Event (Optional)
               </label>
-              <div className="relative">
-                <select
+              <select
                   id="reimb-event"
                   name="event_id"
                   value={selectedEventId}
@@ -614,7 +609,7 @@ export function ReimbursementPortalClient({
                       if (!title) setTitle(`${evt.title} Expenses`);
                     }
                   }}
-                  className={`${INPUT_CLASS} appearance-none pr-10`}
+                  className={`${INPUT_CLASS} select-clean pr-10`}
                   style={INPUT_STYLE}
                 >
                   <option value="">None / General Chapter Expense</option>
@@ -627,12 +622,6 @@ export function ReimbursementPortalClient({
                     </option>
                   ))}
                 </select>
-                <ChevronDown
-                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                  style={{ color: "var(--text-muted)" }}
-                  aria-hidden="true"
-                />
-              </div>
               {selectedEvent && selectedEvent.expected_cost_cents > 0 && (
                 <p className="text-xs tabular-nums" style={{ color: "var(--text-secondary)" }}>
                   Expected event budget:{" "}
@@ -663,14 +652,13 @@ export function ReimbursementPortalClient({
               <label htmlFor="reimb-category" className={LABEL_CLASS}>
                 Category *
               </label>
-              <div className="relative">
-                <select
+              <select
                   id="reimb-category"
                   name="category"
                   required
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  className={`${INPUT_CLASS} appearance-none pr-10`}
+                  className={`${INPUT_CLASS} select-clean pr-10`}
                   style={INPUT_STYLE}
                 >
                   {FINANCE_CATEGORIES.map((cat) => (
@@ -679,12 +667,6 @@ export function ReimbursementPortalClient({
                     </option>
                   ))}
                 </select>
-                <ChevronDown
-                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                  style={{ color: "var(--text-muted)" }}
-                  aria-hidden="true"
-                />
-              </div>
             </div>
 
             <div className="space-y-1">
@@ -741,8 +723,7 @@ export function ReimbursementPortalClient({
               <label htmlFor="reimb-method" className={LABEL_CLASS}>
                 Preferred Payout Method *
               </label>
-              <div className="relative">
-                <select
+              <select
                   id="reimb-method"
                   name="payment_method"
                   required
@@ -750,7 +731,7 @@ export function ReimbursementPortalClient({
                   onChange={(e) =>
                     setPaymentMethod(e.target.value as PaymentMethod)
                   }
-                  className={`${INPUT_CLASS} appearance-none pr-10`}
+                  className={`${INPUT_CLASS} select-clean pr-10`}
                   style={INPUT_STYLE}
                 >
                   {(
@@ -763,12 +744,6 @@ export function ReimbursementPortalClient({
                     </option>
                   ))}
                 </select>
-                <ChevronDown
-                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                  style={{ color: "var(--text-muted)" }}
-                  aria-hidden="true"
-                />
-              </div>
             </div>
 
             <div className="space-y-1 sm:col-span-2">
@@ -1080,6 +1055,7 @@ export function ReimbursementPortalClient({
           </div>
         )}
       </section>
+      {confirmDialog}
     </div>
   );
 }

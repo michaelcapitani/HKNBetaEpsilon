@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowUp, ChevronDown, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import {
   deleteLeadershipAction,
   reorderLeadershipAction,
@@ -211,8 +211,7 @@ export function LeadershipManager({
           <span className="font-tech text-xs font-bold uppercase">
             Quick Role Preset (Optional)
           </span>
-          <div className="relative">
-            <select
+          <select
               disabled={!canEdit}
               value=""
               onChange={(e) => {
@@ -229,7 +228,7 @@ export function LeadershipManager({
                     prev.role_description.trim() || preset.role_description,
                 }));
               }}
-              className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+              className="min-h-[44px] w-full select-clean border pl-3 pr-10 text-sm"
               style={{
                 borderColor: "var(--border-input)",
                 backgroundColor: "var(--bg-canvas)",
@@ -245,12 +244,6 @@ export function LeadershipManager({
                 </option>
               ))}
             </select>
-            <ChevronDown
-              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-              style={{ color: "var(--text-muted)" }}
-              aria-hidden={true}
-            />
-          </div>
         </label>
 
         <div className="grid gap-3 sm:grid-cols-2">
@@ -275,8 +268,7 @@ export function LeadershipManager({
 
           <label className="block space-y-1">
             <span className="font-tech text-xs font-bold uppercase">Group</span>
-            <div className="relative">
-              <select
+            <select
                 disabled={!canEdit}
                 value={form.role_group}
                 onChange={(e) =>
@@ -285,7 +277,7 @@ export function LeadershipManager({
                     role_group: e.target.value as LeadershipGroup,
                   })
                 }
-                className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                className="min-h-[44px] w-full select-clean border pl-3 pr-10 text-sm"
                 style={{
                   borderColor: "var(--border-input)",
                   backgroundColor: "var(--bg-canvas)",
@@ -296,12 +288,6 @@ export function LeadershipManager({
                 <option value="committee_chairs">Committee Chairs</option>
                 <option value="faculty_advisors">Faculty &amp; Chapter Advisors</option>
               </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                style={{ color: "var(--text-muted)" }}
-                aria-hidden={true}
-              />
-            </div>
           </label>
         </div>
 
@@ -345,12 +331,11 @@ export function LeadershipManager({
             <span className="font-tech text-xs font-bold uppercase">
               Linked Semester
             </span>
-            <div className="relative">
-              <select
+            <select
                 disabled={!canEdit}
                 value={form.semester_id}
                 onChange={(e) => setForm({ ...form, semester_id: e.target.value })}
-                className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                className="min-h-[44px] w-full select-clean border pl-3 pr-10 text-sm"
                 style={{
                   borderColor: "var(--border-input)",
                   backgroundColor: "var(--bg-canvas)",
@@ -365,12 +350,6 @@ export function LeadershipManager({
                   </option>
                 ))}
               </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                style={{ color: "var(--text-muted)" }}
-                aria-hidden={true}
-              />
-            </div>
           </label>
         </div>
 
@@ -438,12 +417,11 @@ export function LeadershipManager({
           </div>
 
           {semesters.length > 0 && (
-            <div className="relative">
-              <select
+            <select
                 aria-label="Filter officers by semester"
                 value={filterSemesterId}
                 onChange={(e) => setFilterSemesterId(e.target.value)}
-                className="min-h-[44px] appearance-none border pl-3 pr-10 font-tech text-xs"
+                className="min-h-[44px] select-clean border pl-3 pr-10 font-tech text-xs"
                 style={{
                   borderColor: "var(--border-input)",
                   backgroundColor: "var(--bg-canvas)",
@@ -459,12 +437,6 @@ export function LeadershipManager({
                   </option>
                 ))}
               </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                style={{ color: "var(--text-muted)" }}
-                aria-hidden={true}
-              />
-            </div>
           )}
         </div>
 

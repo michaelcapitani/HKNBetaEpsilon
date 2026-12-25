@@ -1,16 +1,14 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import {
-  CheckCircle2,
-  ChevronDown,
   Download,
   FileSpreadsheet,
   Mail,
   Search,
   Shield,
   UserPlus,
-  XCircle,
 } from "lucide-react";
 import {
   formatMembershipStatus,
@@ -21,15 +19,27 @@ import {
 import type { ElecteeRequestRow } from "@/lib/members/types";
 import type { SemesterRow } from "@/lib/progress/types";
 import type { ElecteeInvitationRow } from "@/app/admin/members/invite-actions";
-import { ElecteeInvitationsPanel } from "@/components/admin/electee-invitations-panel";
 import { parseMemberRosterCsv } from "@/lib/members/csv";
 import { StatusLabel } from "@/components/ui/status-label";
+import { ResponsiveDataTable } from "@/components/ui/responsive-data-table";
+import { ConsoleBanner } from "@/components/ui/console-banner";
+import { SlideOverDrawer } from "@/components/ui/slide-over-drawer";
+import { runViewTransition } from "@/lib/ui/view-transition";
 import {
   importMembersCsvAction,
   preApproveEmailsAction,
   reviewElecteeRequestAction,
   updateMemberRolesAction,
 } from "@/app/admin/members/actions";
+
+// Code-split Invitations tab so opening the Roster never parses it (T3.2)
+const ElecteeInvitationsPanel = dynamic(
+  () =>
+    import("@/components/admin/electee-invitations-panel").then(
+      (mod) => mod.ElecteeInvitationsPanel
+    ),
+  { ssr: false }
+);
 
 interface MembersConsoleProps {
   profiles: UserProfile[];
@@ -76,6 +86,7 @@ export function MembersConsole({
 }: MembersConsoleProps) {
   const [activeTab, setActiveTab] = React.useState<ConsoleTab>("roster");
   const [searchQuery, setSearchQuery] = React.useState("");
+  const deferredSearchQuery = React.useDeferredValue(searchQuery);
   const [statusFilter, setStatusFilter] = React.useState<string>("all");
   const [expandedId, setExpandedId] = React.useState<string | null>(null);
   const [banner, setBanner] = React.useState<{
@@ -96,7 +107,7 @@ export function MembersConsole({
   const pendingRequests = electeeRequests.filter((r) => r.status === "pending");
 
   const filteredProfiles = React.useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = deferredSearchQuery.trim().toLowerCase();
     return profiles.filter((p) => {
       if (statusFilter === "officers" && !p.is_officer) return false;
       if (
@@ -115,7 +126,7 @@ export function MembersConsole({
         (p.major ?? "").toLowerCase().includes(q)
       );
     });
-  }, [profiles, searchQuery, statusFilter]);
+  }, [profiles, deferredSearchQuery, statusFilter]);
 
   function handleRoleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -226,40 +237,11 @@ export function MembersConsole({
     <div className="space-y-8">
       {/* Status Feedback Banner */}
       {banner && (
-        <div
-          role="status"
-          className="flex items-start justify-between gap-4 border-l-4 px-4 py-3 text-sm"
-          style={{
-            backgroundColor: "var(--bg-surface)",
-            borderColor: banner.ok ? "var(--status-approved)" : "var(--brand-scarlet)",
-            color: "var(--text-primary)",
-          }}
-        >
-          <div className="flex items-center gap-2">
-            {banner.ok ? (
-              <CheckCircle2
-                className="h-4 w-4 shrink-0"
-                style={{ color: "var(--status-approved)" }}
-                aria-hidden="true"
-              />
-            ) : (
-              <XCircle
-                className="h-4 w-4 shrink-0"
-                style={{ color: "var(--brand-scarlet)" }}
-                aria-hidden="true"
-              />
-            )}
-            <span>{banner.message}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setBanner(null)}
-            className="font-tech text-xs font-bold uppercase tracking-wider underline"
-            style={{ color: "var(--text-muted)" }}
-          >
-            Dismiss
-          </button>
-        </div>
+        <ConsoleBanner
+          tone={banner.ok ? "success" : "error"}
+          message={banner.message}
+          onDismiss={() => setBanner(null)}
+        />
       )}
 
       {/* Segmented Underline Tabs */}
@@ -273,10 +255,9 @@ export function MembersConsole({
           type="button"
           role="tab"
           aria-selected={activeTab === "roster"}
-          onClick={() => setActiveTab("roster")}
-          className="inline-flex min-h-[48px] items-center gap-2 border-b-2 font-ui text-xs font-bold uppercase tracking-wider transition-colors"
+          onClick={() => runViewTransition(() => setActiveTab("roster"))}
+          className="tab-underline -mb-px inline-flex min-h-[48px] items-center gap-2 font-ui text-xs font-bold uppercase tracking-wider"
           style={{
-            borderColor: activeTab === "roster" ? "var(--brand-gold)" : "transparent",
             color: activeTab === "roster" ? "var(--text-primary)" : "var(--text-muted)",
           }}
         >
@@ -288,10 +269,9 @@ export function MembersConsole({
           type="button"
           role="tab"
           aria-selected={activeTab === "electees"}
-          onClick={() => setActiveTab("electees")}
-          className="inline-flex min-h-[48px] items-center gap-2 border-b-2 font-ui text-xs font-bold uppercase tracking-wider transition-colors"
+          onClick={() => runViewTransition(() => setActiveTab("electees"))}
+          className="tab-underline -mb-px inline-flex min-h-[48px] items-center gap-2 font-ui text-xs font-bold uppercase tracking-wider"
           style={{
-            borderColor: activeTab === "electees" ? "var(--brand-gold)" : "transparent",
             color: activeTab === "electees" ? "var(--text-primary)" : "var(--text-muted)",
           }}
         >
@@ -311,11 +291,9 @@ export function MembersConsole({
           type="button"
           role="tab"
           aria-selected={activeTab === "invitations"}
-          onClick={() => setActiveTab("invitations")}
-          className="inline-flex min-h-[48px] items-center gap-2 border-b-2 font-ui text-xs font-bold uppercase tracking-wider transition-colors"
+          onClick={() => runViewTransition(() => setActiveTab("invitations"))}
+          className="tab-underline -mb-px inline-flex min-h-[48px] items-center gap-2 font-ui text-xs font-bold uppercase tracking-wider"
           style={{
-            borderColor:
-              activeTab === "invitations" ? "var(--brand-gold)" : "transparent",
             color:
               activeTab === "invitations"
                 ? "var(--text-primary)"
@@ -330,10 +308,9 @@ export function MembersConsole({
           type="button"
           role="tab"
           aria-selected={activeTab === "csv"}
-          onClick={() => setActiveTab("csv")}
-          className="inline-flex min-h-[48px] items-center gap-2 border-b-2 font-ui text-xs font-bold uppercase tracking-wider transition-colors"
+          onClick={() => runViewTransition(() => setActiveTab("csv"))}
+          className="tab-underline -mb-px inline-flex min-h-[48px] items-center gap-2 font-ui text-xs font-bold uppercase tracking-wider"
           style={{
-            borderColor: activeTab === "csv" ? "var(--brand-gold)" : "transparent",
             color: activeTab === "csv" ? "var(--text-primary)" : "var(--text-muted)",
           }}
         >
@@ -375,12 +352,11 @@ export function MembersConsole({
               >
                 Filter
               </label>
-              <div className="relative">
-                <select
+              <select
                   id="roster-status-filter"
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
-                  className="min-h-[44px] appearance-none border pl-3 pr-10 text-sm"
+                  className="min-h-[44px] select-clean border pl-3 pr-10 text-sm"
                   style={{
                     backgroundColor: "var(--bg-canvas)",
                     borderColor: "var(--border-rule)",
@@ -395,12 +371,6 @@ export function MembersConsole({
                     </option>
                   ))}
                 </select>
-                <ChevronDown
-                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                  style={{ color: "var(--text-muted)" }}
-                  aria-hidden="true"
-                />
-              </div>
               <button
                 type="button"
                 onClick={handleExportMembersCsv}
@@ -494,11 +464,8 @@ export function MembersConsole({
                     {canEditMembers && (
                       <button
                         type="button"
-                        onClick={() =>
-                          setExpandedId(isExpanded ? null : member.id)
-                        }
-                        aria-expanded={isExpanded}
-                        className="inline-flex min-h-[44px] items-center justify-center border px-4 font-ui text-xs font-bold uppercase tracking-wider hover:opacity-80"
+                        onClick={() => setExpandedId(member.id)}
+                        className="inline-flex min-h-[44px] items-center justify-center border px-4 font-ui text-xs font-bold uppercase tracking-wider transition-colors hover:bg-[var(--bg-surface)]"
                         style={{
                           borderColor: isExpanded
                             ? "var(--brand-gold)"
@@ -506,224 +473,10 @@ export function MembersConsole({
                           color: "var(--text-primary)",
                         }}
                       >
-                        {isExpanded ? "Close Editor" : "Edit Roles & Flags"}
+                        Edit Roles &amp; Flags →
                       </button>
                     )}
                   </div>
-
-                  {isExpanded && canEditMembers && (
-                    <form
-                      onSubmit={handleRoleSubmit}
-                      className="mt-4 space-y-5 border-t pt-4"
-                      style={{
-                        borderColor: "var(--border-rule)",
-                        backgroundColor: "var(--bg-surface)",
-                      }}
-                    >
-                      <input type="hidden" name="profile_id" value={member.id} />
-
-                      <div className="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-3">
-                        {/* Layer 1: Membership Status */}
-                        <div className="space-y-1.5">
-                          <label
-                            htmlFor={`status-${member.id}`}
-                            className="block font-tech text-xs font-bold uppercase tracking-wider"
-                            style={{ color: "var(--text-muted)" }}
-                          >
-                            Layer 1 · Membership Status
-                          </label>
-                          <div className="relative">
-                            <select
-                              id={`status-${member.id}`}
-                              name="membership_status"
-                              defaultValue={member.membership_status}
-                              className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
-                              style={{
-                                backgroundColor: "var(--bg-canvas)",
-                                borderColor: "var(--border-rule)",
-                                color: "var(--text-primary)",
-                              }}
-                            >
-                              {MEMBERSHIP_STATUS_OPTIONS.map((opt) => (
-                                <option key={opt.value} value={opt.value}>
-                                  {opt.label}
-                                </option>
-                              ))}
-                            </select>
-                            <ChevronDown
-                              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                              style={{ color: "var(--text-muted)" }}
-                              aria-hidden="true"
-                            />
-                          </div>
-
-                          <label
-                            htmlFor={`level-${member.id}`}
-                            className="block pt-1 font-tech text-xs font-bold uppercase tracking-wider"
-                            style={{ color: "var(--text-muted)" }}
-                          >
-                            Electee Track Level
-                          </label>
-                          <div className="relative">
-                            <select
-                              id={`level-${member.id}`}
-                              name="electee_level"
-                              defaultValue={
-                                member.electee_level === "grad"
-                                  ? "grad"
-                                  : "undergrad"
-                              }
-                              className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
-                              style={{
-                                backgroundColor: "var(--bg-canvas)",
-                                borderColor: "var(--border-input)",
-                                color: "var(--text-primary)",
-                              }}
-                            >
-                              <option value="undergrad">
-                                Undergraduate Electee
-                              </option>
-                              <option value="grad">Graduate Electee</option>
-                            </select>
-                            <ChevronDown
-                              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                              style={{ color: "var(--text-muted)" }}
-                              aria-hidden="true"
-                            />
-                          </div>
-                        </div>
-
-                        {/* Layer 2: Officer Position */}
-                        <div className="space-y-1.5">
-                          <label className="flex min-h-[44px] items-center gap-2 text-sm font-medium">
-                            <input
-                              type="checkbox"
-                              name="is_officer"
-                              defaultChecked={member.is_officer}
-                              className="h-4 w-4"
-                            />
-                            <span>Chapter Officer</span>
-                          </label>
-                          <input
-                            type="text"
-                            name="officer_title"
-                            defaultValue={member.officer_title ?? ""}
-                            placeholder="Officer Title (e.g., President, VP)"
-                            className="min-h-[44px] w-full border px-3 text-sm"
-                            style={{
-                              backgroundColor: "var(--bg-canvas)",
-                              borderColor: "var(--border-rule)",
-                              color: "var(--text-primary)",
-                            }}
-                          />
-                        </div>
-
-                        <div className="space-y-1.5">
-                          <label
-                            htmlFor={`desc-${member.id}`}
-                            className="block font-tech text-xs font-bold uppercase tracking-wider"
-                            style={{ color: "var(--text-muted)" }}
-                          >
-                            Officer Role Description
-                          </label>
-                          <input
-                            id={`desc-${member.id}`}
-                            type="text"
-                            name="officer_description"
-                            defaultValue={member.officer_description ?? ""}
-                            placeholder="Short public role summary"
-                            className="min-h-[44px] w-full border px-3 text-sm"
-                            style={{
-                              backgroundColor: "var(--bg-canvas)",
-                              borderColor: "var(--border-rule)",
-                              color: "var(--text-primary)",
-                            }}
-                          />
-                        </div>
-                      </div>
-
-                      {/* Layer 2: Admin / Advisor & Granular Permission Flags */}
-                      <div
-                        className="border-t px-4 pt-4 pb-4 space-y-3"
-                        style={{ borderColor: "var(--border-rule)" }}
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span
-                            className="font-tech text-xs font-bold uppercase tracking-wider"
-                            style={{ color: "var(--text-muted)" }}
-                          >
-                            Layer 2 · Stackable Positions & Granular Flags
-                          </span>
-                          {!canEditAdminFlags && (
-                            <span
-                              className="font-tech text-xs"
-                              style={{ color: "var(--text-muted)" }}
-                            >
-                              Admin-only (read-only for non-Admin member managers)
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                          <label className="flex min-h-[44px] items-center gap-2 text-xs font-semibold">
-                            <input
-                              type="checkbox"
-                              name="is_admin"
-                              defaultChecked={member.is_admin}
-                              disabled={!canEditAdminFlags}
-                              className="h-4 w-4"
-                            />
-                            <span>Admin (Full Control)</span>
-                          </label>
-
-                          <label className="flex min-h-[44px] items-center gap-2 text-xs font-semibold">
-                            <input
-                              type="checkbox"
-                              name="is_advisor"
-                              defaultChecked={member.is_advisor}
-                              disabled={!canEditAdminFlags}
-                              className="h-4 w-4"
-                            />
-                            <span>Advisor (Failsafe Admin)</span>
-                          </label>
-
-                          {GRANULAR_FLAGS.map((flag) => (
-                            <label
-                              key={flag.key}
-                              className="flex min-h-[44px] items-center gap-2 text-xs"
-                            >
-                              <input
-                                type="checkbox"
-                                name={flag.key}
-                                defaultChecked={Boolean(member[flag.key])}
-                                disabled={!canEditAdminFlags}
-                                className="h-4 w-4"
-                              />
-                              <span>{flag.label}</span>
-                            </label>
-                          ))}
-                        </div>
-
-                        <div className="flex items-center justify-end gap-3 pt-2">
-                          <button
-                            type="button"
-                            onClick={() => setExpandedId(null)}
-                            className="inline-flex min-h-[44px] items-center border px-4 font-ui text-xs font-bold uppercase tracking-wider"
-                            style={{ borderColor: "var(--border-rule)" }}
-                          >
-                            Cancel
-                          </button>
-                          <button
-                            type="submit"
-                            disabled={isPending}
-                            className="inline-flex min-h-[44px] items-center bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
-                          >
-                            {isPending ? "Saving..." : "Save Permissions"}
-                          </button>
-                        </div>
-                      </div>
-                    </form>
-                  )}
                 </div>
               );
             })}
@@ -737,6 +490,250 @@ export function MembersConsole({
               </p>
             )}
           </div>
+
+          {/* Slide-Over Member Permissions Drawer (preserves table scroll position, T3.2) */}
+          {(() => {
+            const editingMember =
+              expandedId && canEditMembers
+                ? profiles.find((p) => p.id === expandedId) ?? null
+                : null;
+            return (
+              <SlideOverDrawer
+                open={Boolean(editingMember)}
+                onClose={() => setExpandedId(null)}
+                eyebrow="Member Permissions"
+                title={
+                  editingMember?.full_name ||
+                  editingMember?.uniqname ||
+                  editingMember?.email ||
+                  "Edit Member"
+                }
+                subtitle={editingMember?.email}
+                footer={
+                  editingMember ? (
+                    <div className="flex items-center justify-end gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setExpandedId(null)}
+                        className="inline-flex min-h-[44px] items-center border px-4 font-ui text-xs font-bold uppercase tracking-wider"
+                        style={{ borderColor: "var(--border-rule)" }}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        form={`member-role-form-${editingMember.id}`}
+                        disabled={isPending}
+                        className="inline-flex min-h-[44px] items-center bg-[#002855] px-5 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
+                      >
+                        {isPending ? "Saving..." : "Save Permissions"}
+                      </button>
+                    </div>
+                  ) : undefined
+                }
+              >
+                {editingMember && (
+                  <form
+                    id={`member-role-form-${editingMember.id}`}
+                    key={editingMember.id}
+                    onSubmit={handleRoleSubmit}
+                    className="space-y-6"
+                  >
+                    <input
+                      type="hidden"
+                      name="profile_id"
+                      value={editingMember.id}
+                    />
+
+                    {/* Layer 1: Membership Status */}
+                    <div className="space-y-3">
+                      <div className="space-y-1.5">
+                        <label
+                          htmlFor={`status-${editingMember.id}`}
+                          className="block font-tech text-xs font-bold uppercase tracking-wider"
+                          style={{ color: "var(--text-muted)" }}
+                        >
+                          Layer 1 · Membership Status
+                        </label>
+                        <select
+                          id={`status-${editingMember.id}`}
+                          name="membership_status"
+                          defaultValue={editingMember.membership_status}
+                          className="min-h-[44px] w-full select-clean border pl-3 pr-10 text-sm"
+                          style={{
+                            backgroundColor: "var(--bg-canvas)",
+                            borderColor: "var(--border-rule)",
+                            color: "var(--text-primary)",
+                          }}
+                        >
+                          {MEMBERSHIP_STATUS_OPTIONS.map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label
+                          htmlFor={`level-${editingMember.id}`}
+                          className="block font-tech text-xs font-bold uppercase tracking-wider"
+                          style={{ color: "var(--text-muted)" }}
+                        >
+                          Electee Track Level
+                        </label>
+                        <select
+                          id={`level-${editingMember.id}`}
+                          name="electee_level"
+                          defaultValue={
+                            editingMember.electee_level === "grad"
+                              ? "grad"
+                              : "undergrad"
+                          }
+                          className="min-h-[44px] w-full select-clean border pl-3 pr-10 text-sm"
+                          style={{
+                            backgroundColor: "var(--bg-canvas)",
+                            borderColor: "var(--border-input)",
+                            color: "var(--text-primary)",
+                          }}
+                        >
+                          <option value="undergrad">
+                            Undergraduate Electee
+                          </option>
+                          <option value="grad">Graduate Electee</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    {/* Layer 2: Officer Position */}
+                    <div
+                      className="space-y-3 border-t pt-4"
+                      style={{ borderColor: "var(--border-rule)" }}
+                    >
+                      <label className="flex min-h-[44px] items-center gap-2 text-sm font-medium">
+                        <input
+                          type="checkbox"
+                          name="is_officer"
+                          defaultChecked={editingMember.is_officer}
+                          className="h-4 w-4"
+                        />
+                        <span>Chapter Officer</span>
+                      </label>
+
+                      <div className="space-y-1.5">
+                        <label
+                          htmlFor={`title-${editingMember.id}`}
+                          className="block font-tech text-xs font-bold uppercase tracking-wider"
+                          style={{ color: "var(--text-muted)" }}
+                        >
+                          Officer Title
+                        </label>
+                        <input
+                          id={`title-${editingMember.id}`}
+                          type="text"
+                          name="officer_title"
+                          defaultValue={editingMember.officer_title ?? ""}
+                          placeholder="Officer Title (e.g., President, VP)"
+                          className="min-h-[44px] w-full border px-3 text-sm"
+                          style={{
+                            backgroundColor: "var(--bg-canvas)",
+                            borderColor: "var(--border-rule)",
+                            color: "var(--text-primary)",
+                          }}
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label
+                          htmlFor={`desc-${editingMember.id}`}
+                          className="block font-tech text-xs font-bold uppercase tracking-wider"
+                          style={{ color: "var(--text-muted)" }}
+                        >
+                          Officer Role Description
+                        </label>
+                        <input
+                          id={`desc-${editingMember.id}`}
+                          type="text"
+                          name="officer_description"
+                          defaultValue={editingMember.officer_description ?? ""}
+                          placeholder="Short public role summary"
+                          className="min-h-[44px] w-full border px-3 text-sm"
+                          style={{
+                            backgroundColor: "var(--bg-canvas)",
+                            borderColor: "var(--border-rule)",
+                            color: "var(--text-primary)",
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Layer 2: Admin / Advisor & Granular Flags */}
+                    <div
+                      className="space-y-3 border-t pt-4"
+                      style={{ borderColor: "var(--border-rule)" }}
+                    >
+                      <div className="space-y-0.5">
+                        <div
+                          className="font-tech text-xs font-bold uppercase tracking-wider"
+                          style={{ color: "var(--text-muted)" }}
+                        >
+                          Layer 2 · Stackable Positions &amp; Granular Flags
+                        </div>
+                        {!canEditAdminFlags && (
+                          <div
+                            className="font-tech text-xs"
+                            style={{ color: "var(--text-muted)" }}
+                          >
+                            Admin-only (read-only for non-Admin member managers)
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="grid gap-1">
+                        <label className="flex min-h-[44px] items-center gap-2 text-xs font-semibold">
+                          <input
+                            type="checkbox"
+                            name="is_admin"
+                            defaultChecked={editingMember.is_admin}
+                            disabled={!canEditAdminFlags}
+                            className="h-4 w-4"
+                          />
+                          <span>Admin (Full Control)</span>
+                        </label>
+
+                        <label className="flex min-h-[44px] items-center gap-2 text-xs font-semibold">
+                          <input
+                            type="checkbox"
+                            name="is_advisor"
+                            defaultChecked={editingMember.is_advisor}
+                            disabled={!canEditAdminFlags}
+                            className="h-4 w-4"
+                          />
+                          <span>Advisor (Failsafe Admin)</span>
+                        </label>
+
+                        {GRANULAR_FLAGS.map((flag) => (
+                          <label
+                            key={flag.key}
+                            className="flex min-h-[44px] items-center gap-2 text-xs"
+                          >
+                            <input
+                              type="checkbox"
+                              name={flag.key}
+                              defaultChecked={Boolean(editingMember[flag.key])}
+                              disabled={!canEditAdminFlags}
+                              className="h-4 w-4"
+                            />
+                            <span>{flag.label}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  </form>
+                )}
+              </SlideOverDrawer>
+            );
+          })()}
         </div>
       )}
 
@@ -884,13 +881,12 @@ export function MembersConsole({
                   >
                     Assign Status
                   </label>
-                  <div className="relative">
-                    <select
+                  <select
                       id="preapprove-status"
                       name="membership_status"
                       defaultValue="electee"
                       disabled={!canEditMembers}
-                      className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                      className="min-h-[44px] w-full select-clean border pl-3 pr-10 text-sm"
                       style={{
                         backgroundColor: "var(--bg-canvas)",
                         borderColor: "var(--border-rule)",
@@ -903,12 +899,6 @@ export function MembersConsole({
                         </option>
                       ))}
                     </select>
-                    <ChevronDown
-                      className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                      style={{ color: "var(--text-muted)" }}
-                      aria-hidden="true"
-                    />
-                  </div>
                 </div>
 
                 <div className="space-y-1.5">
@@ -1039,85 +1029,45 @@ export function MembersConsole({
             )}
 
             {csvPreview.rows.length > 0 && (
-              <>
-                <div
-                  role="region"
-                  aria-label="CSV import preview"
-                  tabIndex={0}
-                  className="hidden md:block overflow-x-auto border"
-                  style={{ borderColor: "var(--border-rule)" }}
-                >
-                  <table className="w-full text-left text-xs">
-                    <thead
-                      className="border-b font-tech uppercase tracking-wider"
-                      style={{
-                        borderColor: "var(--border-rule)",
-                        backgroundColor: "var(--bg-surface)",
-                        color: "var(--text-muted)",
-                      }}
-                    >
-                      <tr>
-                        <th className="px-3 py-2">Email</th>
-                        <th className="px-3 py-2">Name</th>
-                        <th className="px-3 py-2">Status</th>
-                        <th className="px-3 py-2">Major</th>
-                        <th className="px-3 py-2">Initiation</th>
-                        <th className="px-3 py-2">Contact Default</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y" style={{ borderColor: "var(--border-rule)" }}>
-                      {csvPreview.rows.slice(0, 12).map((row) => (
-                        <tr key={row.email}>
-                          <td className="px-3 py-2 font-tech">{row.email}</td>
-                          <td className="px-3 py-2">{row.full_name || "—"}</td>
-                          <td className="px-3 py-2">
-                            {formatMembershipStatus(row.membership_status as MembershipStatus)}
-                          </td>
-                          <td className="px-3 py-2">{row.major ?? "—"}</td>
-                          <td className="px-3 py-2 font-tech tabular-nums">{row.initiation_term ?? "—"}</td>
-                          <td className="px-3 py-2">
-                            <StatusLabel tone="neutral" label="Private" />
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                <div
-                  className="md:hidden divide-y border"
-                  style={{ borderColor: "var(--border-rule)" }}
-                >
+              <ResponsiveDataTable
+                caption="CSV import preview"
+                tableClassName="text-xs"
+              >
+                <thead className="font-tech uppercase tracking-wider">
+                  <tr>
+                    <th className="px-3 py-2">Email</th>
+                    <th className="px-3 py-2">Name</th>
+                    <th className="px-3 py-2">Status</th>
+                    <th className="px-3 py-2">Major</th>
+                    <th className="px-3 py-2">Initiation</th>
+                    <th className="px-3 py-2">Contact Default</th>
+                  </tr>
+                </thead>
+                <tbody>
                   {csvPreview.rows.slice(0, 12).map((row) => (
-                    <div key={row.email} className="p-3.5 space-y-1.5 text-xs">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="font-semibold truncate">
-                            {row.full_name || "—"}
-                          </div>
-                          <div
-                            className="font-tech truncate"
-                            style={{ color: "var(--text-muted)" }}
-                          >
-                            {row.email}
-                          </div>
-                        </div>
+                    <tr key={row.email}>
+                      <td data-primary="true" data-label="Email" className="px-3 py-2 font-tech">
+                        {row.email}
+                      </td>
+                      <td data-label="Name" className="px-3 py-2">
+                        {row.full_name || "—"}
+                      </td>
+                      <td data-label="Status" className="px-3 py-2">
+                        {formatMembershipStatus(row.membership_status as MembershipStatus)}
+                      </td>
+                      <td data-label="Major" className="px-3 py-2">
+                        {row.major ?? "—"}
+                      </td>
+                      <td data-label="Initiation" className="px-3 py-2 font-tech tabular-nums">
+                        {row.initiation_term ?? "—"}
+                      </td>
+                      <td data-label="Contact Default" className="px-3 py-2">
                         <StatusLabel tone="neutral" label="Private" />
-                      </div>
-                      <div
-                        className="flex flex-wrap gap-x-3 gap-y-1 font-tech tabular-nums"
-                        style={{ color: "var(--text-secondary)" }}
-                      >
-                        <span>
-                          {formatMembershipStatus(row.membership_status as MembershipStatus)}
-                        </span>
-                        {row.major && <span>· {row.major}</span>}
-                        {row.initiation_term && <span>· {row.initiation_term}</span>}
-                      </div>
-                    </div>
+                      </td>
+                    </tr>
                   ))}
-                </div>
-              </>
+                </tbody>
+              </ResponsiveDataTable>
             )}
 
             <button

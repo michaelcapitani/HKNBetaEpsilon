@@ -5,7 +5,6 @@ import Link from "next/link";
 import {
   ArrowDownRight,
   CheckCircle2,
-  ChevronDown,
   Trash2,
   Vote,
   XCircle,
@@ -26,6 +25,7 @@ import {
   updateElectionStatusAction,
   updatePositionVotingAction,
 } from "@/app/admin/elections/actions";
+import { useConfirmDialog } from "@/components/ui/confirm-dialog";
 
 interface ElectionsAdminConsoleProps {
   elections: ElectionRow[];
@@ -56,6 +56,7 @@ export function ElectionsAdminConsole({
     message: string;
   } | null>(null);
   const [isPending, startTransition] = React.useTransition();
+  const { confirm, dialog: confirmDialog } = useConfirmDialog();
 
   function handleCreate(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -75,10 +76,13 @@ export function ElectionsAdminConsole({
     });
   }
 
-  function handleDeleteElection(election: ElectionRow) {
-    const confirmed = window.confirm(
-      `Permanently delete election "${election.title}" and all its positions, nominations, and ballots? This cannot be undone.`
-    );
+  async function handleDeleteElection(election: ElectionRow) {
+    const confirmed = await confirm({
+      title: "Delete Election Permanently?",
+      description: `Permanently delete election "${election.title}" and all its positions, nominations, and ballots? This cannot be undone.`,
+      confirmLabel: "Delete Election",
+      tone: "danger",
+    });
     if (!confirmed) return;
     startTransition(async () => {
       const res = await deleteElectionAction(election.id);
@@ -515,6 +519,7 @@ export function ElectionsAdminConsole({
           </div>
         </section>
       )}
+      {confirmDialog}
     </div>
   );
 }
@@ -539,12 +544,11 @@ function DropDownPicker({
     >
       <span className="font-semibold">{candidateName}</span>
       <span style={{ color: "var(--text-muted)" }}>→</span>
-      <div className="relative min-w-0 max-w-full">
-        <select
+      <select
           value={targetId}
           onChange={(e) => setTargetId(e.target.value)}
           aria-label={`Drop down ${candidateName} to position`}
-          className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-xs"
+          className="min-h-[44px] select-clean border pl-3 pr-10 text-xs min-w-0 max-w-full"
           style={{
             backgroundColor: "var(--bg-canvas)",
             borderColor: "var(--border-rule)",
@@ -557,12 +561,6 @@ function DropDownPicker({
             </option>
           ))}
         </select>
-        <ChevronDown
-          className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-          style={{ color: "var(--text-muted)" }}
-          aria-hidden="true"
-        />
-      </div>
       <button
         type="button"
         disabled={disabled}

@@ -110,7 +110,7 @@ export default async function AdminLayout({
           permissions={permissions}
         />
       </Suspense>
-      <div className="min-w-0 flex-1">{children}</div>
+      <div className="hkn-admin-main min-w-0 flex-1">{children}</div>
     </div>
   );
 }

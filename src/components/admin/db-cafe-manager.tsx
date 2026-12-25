@@ -4,7 +4,6 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
-  ChevronDown,
   Download,
   Plus,
   Printer,
@@ -18,6 +17,8 @@ import {
   type DbCafeMenuItemRow,
 } from "@/lib/cms/db-cafe-shared";
 import { StatusLabel } from "@/components/ui/status-label";
+import { ResponsiveDataTable } from "@/components/ui/responsive-data-table";
+import { ConsoleBanner } from "@/components/ui/console-banner";
 import {
   deleteDbCafeHourAction,
   deleteDbCafeMenuItemAction,
@@ -266,22 +267,11 @@ export function DbCafeManager({
   return (
     <div className="space-y-12">
       {feedback && (
-        <div
-          role="status"
-          className="flex items-center justify-between gap-3 border-l-4 px-4 py-3 text-xs"
-          style={{
-            borderColor: feedback.ok
-              ? "var(--brand-ieee-blue)"
-              : "var(--brand-scarlet)",
-            backgroundColor: "var(--bg-surface)",
-          }}
-        >
-          <span>{feedback.message}</span>
-          <StatusLabel
-            tone={feedback.ok ? "approved" : "alert"}
-            label={feedback.ok ? "Saved" : "Error"}
-          />
-        </div>
+        <ConsoleBanner
+          tone={feedback.ok ? "success" : "error"}
+          message={feedback.message}
+          onDismiss={() => setFeedback(null)}
+        />
       )}
 
       {/* Low-Stock Alerts & Restock Shopping List */}
@@ -343,8 +333,7 @@ export function DbCafeManager({
               </button>
               {canEdit && (
                 <div className="flex flex-wrap items-center gap-2">
-                  <div className="relative">
-                    <select
+                  <select
                       aria-label="Restock expense ledger status"
                       value={restockStatus}
                       onChange={(e) =>
@@ -352,7 +341,7 @@ export function DbCafeManager({
                           e.target.value as "projected" | "confirmed"
                         )
                       }
-                      className="min-h-[44px] appearance-none border pl-3 pr-10 font-tech text-xs uppercase"
+                      className="min-h-[44px] select-clean border pl-3 pr-10 font-tech text-xs uppercase"
                       style={{
                         borderColor: "var(--border-input)",
                         backgroundColor: "var(--bg-canvas)",
@@ -362,12 +351,6 @@ export function DbCafeManager({
                       <option value="projected">Projected</option>
                       <option value="confirmed">Confirmed</option>
                     </select>
-                    <ChevronDown
-                      className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                      style={{ color: "var(--text-muted)" }}
-                      aria-hidden="true"
-                    />
-                  </div>
                   <button
                     type="button"
                     disabled={isPending}
@@ -383,116 +366,77 @@ export function DbCafeManager({
         </div>
 
         {lowStockItems.length > 0 && (
-          <>
-            <div
-              role="region"
-              tabIndex={0}
-              aria-label="Low-stock restock shopping list"
-              className="hidden overflow-x-auto border md:block"
-              style={{ borderColor: "var(--border-rule)" }}
-            >
-              <table className="w-full min-w-[600px] border-collapse text-left text-xs">
-                <thead>
-                  <tr
-                    className="border-b font-tech text-xs uppercase tracking-wider"
-                    style={{
-                      borderColor: "var(--border-rule)",
-                      color: "var(--text-muted)",
-                    }}
-                  >
-                    <th className="py-2 pl-3 pr-3">Item</th>
-                    <th className="py-2 pr-3">Category</th>
-                    <th className="py-2 pr-3 text-right">Stock</th>
-                    <th className="py-2 pr-3 text-right">Par</th>
-                    <th className="py-2 pr-3 text-right">Order Qty</th>
-                    <th className="py-2 pr-3 text-right">Unit Cost</th>
-                    <th className="py-2 pr-3 text-right">Est. Cost</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--border-rule)]">
-                  {lowStockItems.map((item) => (
-                    <tr key={item.id}>
-                      <td className="py-2.5 pl-3 pr-3 font-ui text-sm font-semibold">
-                        {item.name}
-                      </td>
-                      <td
-                        className="py-2.5 pr-3"
-                        style={{ color: "var(--text-secondary)" }}
-                      >
-                        {item.category}
-                      </td>
-                      <td
-                        className="py-2.5 pr-3 text-right font-tech font-bold tabular-nums"
-                        style={{ color: "var(--brand-scarlet)" }}
-                      >
-                        {item.stock_quantity}
-                      </td>
-                      <td className="py-2.5 pr-3 text-right font-tech tabular-nums">
-                        {item.par}
-                      </td>
-                      <td className="py-2.5 pr-3 text-right font-tech font-bold tabular-nums">
-                        {item.suggestedQty}
-                      </td>
-                      <td className="py-2.5 pr-3 text-right font-tech tabular-nums">
-                        {item.unitCostCents > 0
-                          ? formatPriceCents(item.unitCostCents)
-                          : "—"}
-                      </td>
-                      <td className="py-2.5 pr-3 text-right font-tech font-bold tabular-nums">
-                        {item.estimatedCostCents > 0
-                          ? formatPriceCents(item.estimatedCostCents)
-                          : "—"}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <div
-              className="divide-y divide-[var(--border-rule)] border md:hidden"
-              style={{ borderColor: "var(--border-rule)" }}
-            >
+          <ResponsiveDataTable
+            caption="Low-stock restock shopping list"
+            tableClassName="text-xs"
+          >
+            <thead className="font-tech text-xs uppercase tracking-wider">
+              <tr>
+                <th className="py-2 pl-3 pr-3">Item</th>
+                <th className="py-2 pr-3">Category</th>
+                <th className="py-2 pr-3 text-right">Stock</th>
+                <th className="py-2 pr-3 text-right">Par</th>
+                <th className="py-2 pr-3 text-right">Order Qty</th>
+                <th className="py-2 pr-3 text-right">Unit Cost</th>
+                <th className="py-2 pr-3 text-right">Est. Cost</th>
+              </tr>
+            </thead>
+            <tbody>
               {lowStockItems.map((item) => (
-                <div key={item.id} className="space-y-1.5 p-3.5">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="font-ui text-sm font-semibold">
-                      {item.name}
-                    </div>
-                    <div
-                      className="font-tech text-xs font-bold tabular-nums"
-                      style={{ color: "var(--brand-scarlet)" }}
-                    >
-                      {item.stock_quantity} / {item.par} par
-                    </div>
-                  </div>
-                  <div
-                    className="text-xs"
+                <tr key={item.id}>
+                  <td
+                    data-primary="true"
+                    data-label="Item"
+                    className="py-2.5 pl-3 pr-3 font-ui text-sm font-semibold"
+                  >
+                    {item.name}
+                  </td>
+                  <td
+                    data-label="Category"
+                    className="py-2.5 pr-3"
                     style={{ color: "var(--text-secondary)" }}
                   >
                     {item.category}
-                  </div>
-                  <div className="grid grid-cols-3 gap-2 font-tech text-xs tabular-nums">
-                    <div>
-                      <span style={{ color: "var(--text-muted)" }}>Order:</span>{" "}
-                      <strong>{item.suggestedQty}</strong>
-                    </div>
-                    <div>
-                      <span style={{ color: "var(--text-muted)" }}>Unit:</span>{" "}
-                      {item.unitCostCents > 0
-                        ? formatPriceCents(item.unitCostCents)
-                        : "—"}
-                    </div>
-                    <div className="text-right font-bold">
-                      {item.estimatedCostCents > 0
-                        ? formatPriceCents(item.estimatedCostCents)
-                        : "—"}
-                    </div>
-                  </div>
-                </div>
+                  </td>
+                  <td
+                    data-label="In Stock"
+                    className="py-2.5 pr-3 text-right font-tech font-bold tabular-nums"
+                    style={{ color: "var(--brand-scarlet)" }}
+                  >
+                    {item.stock_quantity}
+                  </td>
+                  <td
+                    data-label="Par Level"
+                    className="py-2.5 pr-3 text-right font-tech tabular-nums"
+                  >
+                    {item.par}
+                  </td>
+                  <td
+                    data-label="Order Qty"
+                    className="py-2.5 pr-3 text-right font-tech font-bold tabular-nums"
+                  >
+                    {item.suggestedQty}
+                  </td>
+                  <td
+                    data-label="Unit Cost"
+                    className="py-2.5 pr-3 text-right font-tech tabular-nums"
+                  >
+                    {item.unitCostCents > 0
+                      ? formatPriceCents(item.unitCostCents)
+                      : "—"}
+                  </td>
+                  <td
+                    data-label="Est. Cost"
+                    className="py-2.5 pr-3 text-right font-tech font-bold tabular-nums"
+                  >
+                    {item.estimatedCostCents > 0
+                      ? formatPriceCents(item.estimatedCostCents)
+                      : "—"}
+                  </td>
+                </tr>
               ))}
-            </div>
-          </>
+            </tbody>
+          </ResponsiveDataTable>
         )}
       </section>
 
@@ -733,14 +677,13 @@ export function DbCafeManager({
               <span className="font-tech text-xs font-bold uppercase">
                 Category
               </span>
-              <div className="relative">
-                <select
+              <select
                   disabled={!canEdit}
                   value={itemForm.category}
                   onChange={(e) =>
                     setItemForm({ ...itemForm, category: e.target.value })
                   }
-                  className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                  className="min-h-[44px] w-full select-clean border pl-3 pr-10 text-sm"
                   style={{
                     borderColor: "var(--border-input)",
                     backgroundColor: "var(--bg-canvas)",
@@ -753,12 +696,6 @@ export function DbCafeManager({
                     </option>
                   ))}
                 </select>
-                <ChevronDown
-                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                  style={{ color: "var(--text-muted)" }}
-                  aria-hidden="true"
-                />
-              </div>
             </label>
 
             <label className="block space-y-1">

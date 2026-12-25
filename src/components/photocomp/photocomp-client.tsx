@@ -5,15 +5,11 @@ import { useRouter } from "next/navigation";
 import {
   Award,
   Camera,
-  CheckCircle2,
-  ChevronDown,
   Download,
   Trash2,
   UploadCloud,
   X,
-  XCircle,
 } from "lucide-react";
-import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import {
   PHOTOCOMP_CATEGORIES,
   PHOTOCOMP_MAX_BATCH_FILES,
@@ -26,6 +22,8 @@ import {
   registerPhotocompSubmissionAction,
 } from "@/app/photocomp/actions";
 import { useFocusTrap } from "@/lib/a11y/use-focus-trap";
+import { useConfirmDialog } from "@/components/ui/confirm-dialog";
+import { ConsoleBanner } from "@/components/ui/console-banner";
 
 interface PhotocompClientProps {
   rounds: PhotocompRoundRow[];
@@ -80,6 +78,7 @@ export function PhotocompClient({
     null
   );
   const [isPending, startTransition] = React.useTransition();
+  const { confirm, dialog: confirmDialog } = useConfirmDialog();
 
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
   const lightboxRef = React.useRef<HTMLDivElement | null>(null);
@@ -154,6 +153,9 @@ export function PhotocompClient({
       return;
     }
 
+    const { createBrowserSupabaseClient } = await import(
+      "@/lib/supabase/client"
+    );
     const supabase = createBrowserSupabaseClient();
     if (!supabase) {
       setBanner({ ok: false, message: "Supabase client is not configured." });
@@ -222,8 +224,14 @@ export function PhotocompClient({
     router.refresh();
   }
 
-  function handleDelete(sub: PhotocompSubmissionRow) {
-    if (!window.confirm(`Delete "${sub.file_name}" from Photocomp?`)) return;
+  async function handleDelete(sub: PhotocompSubmissionRow) {
+    const ok = await confirm({
+      title: "Delete Photocomp Submission?",
+      description: `Delete "${sub.file_name}" from Photocomp? This cannot be undone.`,
+      confirmLabel: "Delete Photo",
+      tone: "danger",
+    });
+    if (!ok) return;
     startTransition(async () => {
       const res = await deletePhotocompSubmissionAction(sub.id);
       setBanner(res);
@@ -290,41 +298,11 @@ export function PhotocompClient({
       )}
 
       {banner && (
-        <div
-          role="status"
-          className="flex items-center justify-between gap-4 border-l-4 px-4 py-3 text-sm"
-          style={{
-            backgroundColor: "var(--bg-surface)",
-            borderColor: banner.ok
-              ? "var(--status-approved)"
-              : "var(--brand-scarlet)",
-          }}
-        >
-          <div className="flex items-center gap-2">
-            {banner.ok ? (
-              <CheckCircle2
-                className="h-4 w-4 shrink-0"
-                style={{ color: "var(--status-approved)" }}
-                aria-hidden="true"
-              />
-            ) : (
-              <XCircle
-                className="h-4 w-4 shrink-0"
-                style={{ color: "var(--brand-scarlet)" }}
-                aria-hidden="true"
-              />
-            )}
-            <span>{banner.message}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setBanner(null)}
-            className="inline-flex min-h-[44px] items-center px-2 font-tech text-xs font-bold uppercase underline"
-            style={{ color: "var(--text-muted)" }}
-          >
-            Dismiss
-          </button>
-        </div>
+        <ConsoleBanner
+          tone={banner.ok ? "success" : "error"}
+          message={banner.message}
+          onDismiss={() => setBanner(null)}
+        />
       )}
 
       {/* Unlimited Multi-Photo Uploader */}
@@ -367,12 +345,11 @@ export function PhotocompClient({
               >
                 Category
               </label>
-              <div className="relative">
-                <select
+              <select
                   id="pc-category"
                   value={uploadCategory}
                   onChange={(e) => setUploadCategory(e.target.value)}
-                  className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                  className="min-h-[44px] w-full select-clean border pl-3 pr-10 text-sm"
                   style={{
                     backgroundColor: "var(--bg-canvas)",
                     borderColor: "var(--border-rule)",
@@ -385,12 +362,6 @@ export function PhotocompClient({
                     </option>
                   ))}
                 </select>
-                <ChevronDown
-                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                  style={{ color: "var(--text-muted)" }}
-                  aria-hidden="true"
-                />
-              </div>
             </div>
 
             <div className="space-y-1">
@@ -777,6 +748,7 @@ export function PhotocompClient({
           </div>
         </div>
       )}
+      {confirmDialog}
     </div>
   );
 }

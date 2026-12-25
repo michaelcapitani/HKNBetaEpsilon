@@ -502,14 +502,13 @@ export function ProfileEditorForm({
             >
               Member Stage / Degree *
             </label>
-            <div className="relative">
-              <select
+            <select
                 id="profile-stage"
                 name="academic_stage"
                 required
                 value={academicStage}
                 onChange={(e) => setAcademicStage(e.target.value as AcademicStage)}
-                className="min-h-[44px] w-full appearance-none border px-3 pr-10 text-sm"
+                className="min-h-[44px] w-full select-clean border px-3 pr-10 text-sm"
                 style={{
                   backgroundColor: "var(--bg-canvas)",
                   borderColor: "var(--border-rule)",
@@ -522,12 +521,6 @@ export function ProfileEditorForm({
                   </option>
                 ))}
               </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                style={{ color: "var(--text-muted)" }}
-                aria-hidden="true"
-              />
-            </div>
             <p className="text-xs" style={{ color: "var(--text-muted)" }}>
               Used for your directory profile and to set Undergraduate vs.
               Graduate electing requirements while electing.
@@ -542,13 +535,12 @@ export function ProfileEditorForm({
             >
               Field of Study
             </label>
-            <div className="relative">
-              <select
+            <select
                 id="profile-field-of-study"
                 name="field_of_study"
                 value={fieldOfStudy}
                 onChange={(e) => setFieldOfStudy(e.target.value)}
-                className="min-h-[44px] w-full appearance-none border px-3 pr-10 text-sm"
+                className="min-h-[44px] w-full select-clean border px-3 pr-10 text-sm"
                 style={{
                   backgroundColor: "var(--bg-canvas)",
                   borderColor: "var(--border-rule)",
@@ -563,12 +555,6 @@ export function ProfileEditorForm({
                 ))}
                 <option value="Other">Other</option>
               </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                style={{ color: "var(--text-muted)" }}
-                aria-hidden="true"
-              />
-            </div>
             {fieldOfStudy === "Other" && (
               <input
                 id="profile-major-other"
@@ -601,13 +587,12 @@ export function ProfileEditorForm({
               value={formatTermString(gradSeason, gradYear)}
             />
             <div className="grid grid-cols-2 gap-2">
-              <div className="relative">
-                <select
+              <select
                   id="profile-grad-season"
                   aria-label="Graduation season"
                   value={gradSeason}
                   onChange={(e) => setGradSeason(e.target.value)}
-                  className="min-h-[44px] w-full appearance-none border px-3 pr-10 text-sm"
+                  className="min-h-[44px] w-full select-clean border px-3 pr-10 text-sm"
                   style={{
                     backgroundColor: "var(--bg-canvas)",
                     borderColor: "var(--border-rule)",
@@ -621,19 +606,12 @@ export function ProfileEditorForm({
                     </option>
                   ))}
                 </select>
-                <ChevronDown
-                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                  style={{ color: "var(--text-muted)" }}
-                  aria-hidden="true"
-                />
-              </div>
-              <div className="relative">
-                <select
+              <select
                   id="profile-grad-year"
                   aria-label="Graduation year"
                   value={gradYear}
                   onChange={(e) => setGradYear(e.target.value)}
-                  className="min-h-[44px] w-full appearance-none border px-3 pr-10 font-tech text-sm tabular-nums"
+                  className="min-h-[44px] w-full select-clean border px-3 pr-10 font-tech text-sm tabular-nums"
                   style={{
                     backgroundColor: "var(--bg-canvas)",
                     borderColor: "var(--border-rule)",
@@ -647,12 +625,6 @@ export function ProfileEditorForm({
                     </option>
                   ))}
                 </select>
-                <ChevronDown
-                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                  style={{ color: "var(--text-muted)" }}
-                  aria-hidden="true"
-                />
-              </div>
             </div>
           </div>
 
@@ -670,13 +642,12 @@ export function ProfileEditorForm({
               value={formatTermString(initSeason, initYear)}
             />
             <div className="grid grid-cols-2 gap-2">
-              <div className="relative">
-                <select
+              <select
                   id="profile-init-season"
                   aria-label="Initiation season"
                   value={initSeason}
                   onChange={(e) => setInitSeason(e.target.value)}
-                  className="min-h-[44px] w-full appearance-none border px-3 pr-10 text-sm"
+                  className="min-h-[44px] w-full select-clean border px-3 pr-10 text-sm"
                   style={{
                     backgroundColor: "var(--bg-canvas)",
                     borderColor: "var(--border-rule)",
@@ -690,19 +661,12 @@ export function ProfileEditorForm({
                     </option>
                   ))}
                 </select>
-                <ChevronDown
-                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                  style={{ color: "var(--text-muted)" }}
-                  aria-hidden="true"
-                />
-              </div>
-              <div className="relative">
-                <select
+              <select
                   id="profile-init-year"
                   aria-label="Initiation year"
                   value={initYear}
                   onChange={(e) => setInitYear(e.target.value)}
-                  className="min-h-[44px] w-full appearance-none border px-3 pr-10 font-tech text-sm tabular-nums"
+                  className="min-h-[44px] w-full select-clean border px-3 pr-10 font-tech text-sm tabular-nums"
                   style={{
                     backgroundColor: "var(--bg-canvas)",
                     borderColor: "var(--border-rule)",
@@ -716,12 +680,6 @@ export function ProfileEditorForm({
                     </option>
                   ))}
                 </select>
-                <ChevronDown
-                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                  style={{ color: "var(--text-muted)" }}
-                  aria-hidden="true"
-                />
-              </div>
             </div>
           </div>
 
@@ -919,14 +877,13 @@ export function ProfileEditorForm({
                 EECS Special Topics (298, 398, 498, 598)
               </label>
               <div className="flex flex-col gap-2 sm:flex-row">
-                <div className="relative sm:w-36">
-                  <select
+                <select
                     aria-label="Special topics course number"
                     value={newTopicCode}
                     onChange={(e) =>
                       setNewTopicCode(e.target.value as SpecialTopicCode)
                     }
-                    className="min-h-[44px] w-full appearance-none border px-3 pr-10 font-tech text-sm tabular-nums"
+                    className="min-h-[44px] w-full select-clean border px-3 pr-10 font-tech text-sm tabular-nums sm:w-36"
                     style={{
                       backgroundColor: "var(--bg-canvas)",
                       borderColor: "var(--border-rule)",
@@ -939,12 +896,6 @@ export function ProfileEditorForm({
                       </option>
                     ))}
                   </select>
-                  <ChevronDown
-                    className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                    style={{ color: "var(--text-muted)" }}
-                    aria-hidden="true"
-                  />
-                </div>
                 <input
                   id="special-topic-title"
                   type="text"
@@ -1167,15 +1118,14 @@ export function ProfileEditorForm({
           </div>
 
           <div className="space-y-1.5">
-            <div className="relative sm:max-w-md">
-              <select
+            <select
                 id="profile-contact-visibility"
                 name="contact_visibility"
                 value={contactVisibility}
                 onChange={(e) =>
                   setContactVisibility(e.target.value as ContactVisibility)
                 }
-                className="min-h-[44px] w-full appearance-none border px-3 pr-10 text-sm"
+                className="min-h-[44px] w-full select-clean border px-3 pr-10 text-sm sm:max-w-md"
                 style={{
                   backgroundColor: "var(--bg-canvas)",
                   borderColor: "var(--border-rule)",
@@ -1188,12 +1138,6 @@ export function ProfileEditorForm({
                   </option>
                 ))}
               </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                style={{ color: "var(--text-muted)" }}
-                aria-hidden="true"
-              />
-            </div>
             {selectedVisibilityMeta && (
               <p className="text-xs" style={{ color: "var(--text-muted)" }}>
                 {selectedVisibilityMeta.description}

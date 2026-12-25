@@ -4,7 +4,6 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
   CheckCircle2,
-  ChevronDown,
   FileText,
   Trash2,
   Upload,
@@ -20,6 +19,7 @@ import {
   deleteOwnResumeAction,
   saveOwnResumeAction,
 } from "@/app/profile/resume-actions";
+import { useConfirmDialog } from "@/components/ui/confirm-dialog";
 
 interface ResumeUploadCardProps {
   profileId: string;
@@ -33,6 +33,7 @@ export function ResumeUploadCard({ profileId, resume }: ResumeUploadCardProps) {
     message: string;
   } | null>(null);
   const [isPending, startTransition] = React.useTransition();
+  const { confirm, dialog: confirmDialog } = useConfirmDialog();
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -44,8 +45,14 @@ export function ResumeUploadCard({ profileId, resume }: ResumeUploadCardProps) {
     });
   }
 
-  function handleDelete() {
-    if (!window.confirm("Remove your uploaded resume PDF?")) return;
+  async function handleDelete() {
+    const ok = await confirm({
+      title: "Remove Uploaded Résumé?",
+      description: "Remove your uploaded résumé PDF from the chapter book?",
+      confirmLabel: "Remove PDF",
+      tone: "danger",
+    });
+    if (!ok) return;
     startTransition(async () => {
       const res = await deleteOwnResumeAction();
       setBanner(res);
@@ -187,12 +194,11 @@ export function ResumeUploadCard({ profileId, resume }: ResumeUploadCardProps) {
             >
               Seeking
             </label>
-            <div className="relative">
-              <select
+            <select
                 id="resume-seeking"
                 name="seeking_type"
                 defaultValue={resume?.seeking_type ?? "internship"}
-                className="min-h-[44px] w-full appearance-none border px-3 pr-10 text-xs"
+                className="min-h-[44px] w-full select-clean border px-3 pr-10 text-xs"
                 style={{
                   backgroundColor: "var(--bg-canvas)",
                   borderColor: "var(--border-rule)",
@@ -205,12 +211,6 @@ export function ResumeUploadCard({ profileId, resume }: ResumeUploadCardProps) {
                   </option>
                 ))}
               </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                style={{ color: "var(--text-muted)" }}
-                aria-hidden="true"
-              />
-            </div>
           </div>
 
           <div className="space-y-1">
@@ -281,6 +281,7 @@ export function ResumeUploadCard({ profileId, resume }: ResumeUploadCardProps) {
           <span>{isPending ? "Saving..." : "Save Résumé & Preferences"}</span>
         </button>
       </form>
+      {confirmDialog}
     </div>
   );
 }

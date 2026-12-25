@@ -25,6 +25,14 @@ const openSans = localFont({
       weight: "400",
       style: "normal",
     },
+  ],
+  display: "swap",
+  preload: true,
+  variable: "--font-open-sans",
+});
+
+const openSansBold = localFont({
+  src: [
     {
       path: "../../node_modules/@fontsource/open-sans/files/open-sans-latin-600-normal.woff2",
       weight: "600",
@@ -37,16 +45,12 @@ const openSans = localFont({
     },
   ],
   display: "swap",
-  variable: "--font-open-sans",
+  preload: false,
+  variable: "--font-open-sans-bold",
 });
 
 const ibmPlexSans = localFont({
   src: [
-    {
-      path: "../../node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-500-normal.woff2",
-      weight: "500",
-      style: "normal",
-    },
     {
       path: "../../node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-600-normal.woff2",
       weight: "600",
@@ -93,14 +97,9 @@ const sourceSerif4 = localFont({
       weight: "400",
       style: "normal",
     },
-    {
-      path: "../../node_modules/@fontsource/source-serif-4/files/source-serif-4-latin-600-normal.woff2",
-      weight: "600",
-      style: "normal",
-    },
   ],
   display: "swap",
-  preload: false,
+  preload: true,
   variable: "--font-source-serif-4",
 });
 
@@ -172,7 +171,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${openSans.variable} ${ibmPlexSans.variable} ${ibmPlexMono.variable} ${sourceSerif4.variable}`}
+      className={`${openSans.variable} ${openSansBold.variable} ${ibmPlexSans.variable} ${ibmPlexMono.variable} ${sourceSerif4.variable}`}
     >
       <body className="flex min-h-dvh flex-col antialiased">
         <script

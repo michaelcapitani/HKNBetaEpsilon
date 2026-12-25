@@ -5,6 +5,7 @@ import { HairlineSection } from "@/components/ui/hairline-section";
 import { DisclosureRow } from "@/components/ui/disclosure-row";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { StatusLabel } from "@/components/ui/status-label";
+import { TripleDiamondWatermark } from "@/components/ui/triple-diamond-watermark";
 import { getSiteContentMap, getSponsors } from "@/lib/cms/queries";
 import type { SponsorTier } from "@/lib/cms/types";
 import { buildCompaniesJsonLd } from "@/lib/seo/site-url";
@@ -94,78 +95,76 @@ export default async function CompaniesPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
       />
-      <section
-        className="border-b"
-        style={{
-          backgroundColor: "var(--bg-surface)",
-          borderColor: "var(--border-rule)",
-        }}
-      >
-        <div className="mx-auto w-full px-4 py-8 sm:px-6 sm:py-10 lg:px-10 xl:px-14 space-y-4">
-          <div
-            className="font-tech text-xs font-semibold uppercase tracking-wider"
-            style={{ color: "var(--brand-ieee-blue)" }}
-          >
-            {overview?.eyebrow || "Corporate Relations"}
-          </div>
-          <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
-            {overview?.title || "Partner With Michigan EECS Top Talent"}
-          </h1>
-          <p
-            className="max-w-2xl text-sm sm:text-base leading-relaxed"
-            style={{ color: "var(--text-secondary)" }}
-          >
-            Connect directly with EE, CE, and CS scholars through tech talks,
-            recruiting mixers, and our opt-in chapter Résumé Book.
-          </p>
-          <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap">
-            <a
-              href="mailto:hkn-officers@umich.edu?subject=IEEE-HKN%20Beta%20Epsilon%20Corporate%20Event%20Inquiry"
-              className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 bg-[#002855] px-6 font-ui text-sm font-semibold text-white transition-colors hover:bg-[#001B3A] sm:w-auto sm:justify-start"
-            >
-              <Mail className="h-4 w-4 shrink-0" aria-hidden={true} />
-              <span>Host an Event With Us</span>
-            </a>
-            <a
-              href="#sponsors"
-              className="inline-flex min-h-[48px] w-full items-center justify-center border px-6 font-ui text-sm font-semibold transition-colors hover:bg-[var(--bg-canvas)] sm:w-auto sm:justify-start"
-              style={{
-                borderColor: "var(--border-rule)",
-                color: "var(--text-primary)",
-              }}
-            >
-              {sortedPartners.length > 0
-                ? "Corporate Partners"
-                : "Sponsorship Tiers"}
-            </a>
-            {packetUrl ? (
+      {/* Persuade Flagship Full-Bleed Navy Masthead (T1.1 / T2.2) */}
+      <section className="relative overflow-hidden bg-[#002855] text-white">
+        <TripleDiamondWatermark
+          variant="onNavy"
+          opacity={0.34}
+          className="absolute -right-8 -top-6 hidden h-40 w-auto lg:block"
+        />
+        <div className="relative mx-auto grid w-full gap-8 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:items-end lg:px-10 xl:px-14">
+          <div className="space-y-4 lg:col-span-8">
+            <div className="border-l-4 border-[#FFC72C] pl-3 font-tech text-xs font-semibold uppercase tracking-wider text-[#FFC72C]">
+              {overview?.eyebrow || "Corporate Relations"}
+            </div>
+            <h1 className="font-editorial text-3xl sm:text-5xl font-normal text-balance">
+              {overview?.title || "Partner With Michigan EECS Top Talent"}
+            </h1>
+            <p className="max-w-2xl text-sm sm:text-base leading-relaxed text-slate-200">
+              Connect directly with EE, CE, and CS scholars through tech talks,
+              recruiting mixers, and our opt-in chapter Résumé Book.
+            </p>
+            <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap">
               <a
-                href={packetUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 border px-6 font-ui text-sm font-semibold transition-colors hover:bg-[var(--bg-canvas)] sm:w-auto sm:justify-start"
-                style={{
-                  borderColor: "var(--border-rule)",
-                  color: "var(--text-primary)",
-                }}
+                href="mailto:hkn-officers@umich.edu?subject=IEEE-HKN%20Beta%20Epsilon%20Corporate%20Event%20Inquiry"
+                className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 bg-[#FFC72C] px-6 font-ui text-sm font-bold text-[#002855] transition-opacity hover:opacity-90 sm:w-auto sm:justify-start"
               >
-                <FileText className="h-4 w-4 shrink-0" aria-hidden={true} />
-                <span>Sponsorship Packet (PDF)</span>
+                <Mail className="h-4 w-4 shrink-0" aria-hidden={true} />
+                <span>Host an Event With Us</span>
               </a>
-            ) : (
               <a
-                href="mailto:hkn-officers@umich.edu?subject=IEEE-HKN%20Beta%20Epsilon%20Sponsorship%20Packet%20Request"
-                className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 border px-6 font-ui text-sm font-semibold transition-colors hover:bg-[var(--bg-canvas)] sm:w-auto sm:justify-start"
-                style={{
-                  borderColor: "var(--border-rule)",
-                  color: "var(--text-secondary)",
-                }}
+                href="#sponsors"
+                className="inline-flex min-h-[48px] w-full items-center justify-center border border-white/35 px-6 font-ui text-sm font-semibold text-white transition-colors hover:bg-white/10 sm:w-auto sm:justify-start"
               >
-                <FileText className="h-4 w-4 shrink-0" aria-hidden={true} />
-                <span>Sponsorship Packet (PDF · In Progress)</span>
+                {sortedPartners.length > 0
+                  ? "Corporate Partners"
+                  : "Sponsorship Tiers"}
               </a>
-            )}
+              {packetUrl ? (
+                <a
+                  href={packetUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 border border-white/35 px-6 font-ui text-sm font-semibold text-white transition-colors hover:bg-white/10 sm:w-auto sm:justify-start"
+                >
+                  <FileText className="h-4 w-4 shrink-0" aria-hidden={true} />
+                  <span>Sponsorship Packet (PDF)</span>
+                </a>
+              ) : (
+                <a
+                  href="mailto:hkn-officers@umich.edu?subject=IEEE-HKN%20Beta%20Epsilon%20Sponsorship%20Packet%20Request"
+                  className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 border border-white/30 px-6 font-ui text-sm font-semibold text-slate-200 transition-colors hover:bg-white/10 sm:w-auto sm:justify-start"
+                >
+                  <FileText className="h-4 w-4 shrink-0" aria-hidden={true} />
+                  <span>Sponsorship Packet (PDF · In Progress)</span>
+                </a>
+              )}
+            </div>
           </div>
+
+          <aside className="border-l-2 border-[#FFC72C]/70 pl-4 lg:col-span-4 lg:text-right lg:border-l-0 lg:border-r-2 lg:pl-0 lg:pr-4 space-y-1">
+            <div className="font-tech text-2xl sm:text-3xl font-bold tabular-nums text-[#FFC72C]">
+              Top 25%–33% EECS
+            </div>
+            <div className="font-ui text-xs font-semibold uppercase tracking-wider text-slate-200">
+              Opt-In Résumé Book · Typical 2-Day Response
+            </div>
+          </aside>
+        </div>
+
+        <div className="flex w-full" aria-hidden="true">
+          <div className="ieee-wedge-right h-2 w-[40%] bg-[#FFC72C]" />
+          <div className="h-2 flex-1 bg-[#001B3A]" />
         </div>
       </section>
 
@@ -283,6 +282,10 @@ export default async function CompaniesPage() {
                       <img
                         src={partner.logo_url}
                         alt={`${partner.name} logo`}
+                        width={180}
+                        height={40}
+                        loading="lazy"
+                        decoding="async"
                         className="h-10 max-w-[180px] object-contain"
                       />
                     )}

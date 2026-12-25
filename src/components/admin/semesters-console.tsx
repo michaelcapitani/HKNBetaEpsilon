@@ -27,6 +27,7 @@ import {
   type SemesterRow,
 } from "@/lib/progress/types";
 import { StatusLabel } from "@/components/ui/status-label";
+import { useConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   archiveCurrentOfficersToLeadershipAction,
   cloneSemesterRequirementsAction,
@@ -93,6 +94,7 @@ export function SemestersConsole({
   );
   const [wizardError, setWizardError] = React.useState<string | null>(null);
   const [isPending, startTransition] = React.useTransition();
+  const { confirm, dialog: confirmDialog } = useConfirmDialog();
 
   const refreshWizardData = React.useCallback(async (semesterId: string) => {
     setWizardLoading(true);
@@ -283,8 +285,14 @@ export function SemestersConsole({
     });
   }
 
-  function handleDeleteCategory(id: string, name: string) {
-    if (!window.confirm(`Remove requirement category "${name}"?`)) return;
+  async function handleDeleteCategory(id: string, name: string) {
+    const ok = await confirm({
+      title: "Remove Requirement Category?",
+      description: `Remove requirement category "${name}"?`,
+      confirmLabel: "Remove Category",
+      tone: "danger",
+    });
+    if (!ok) return;
     startTransition(async () => {
       const res = await deleteRequirementCategoryAction(id);
       setBanner(res);
@@ -486,12 +494,11 @@ export function SemestersConsole({
                 </p>
                 {semesters.length > 1 && selectedSemId ? (
                   <div className="flex flex-wrap items-center gap-2">
-                    <div className="relative flex-1 min-w-[180px]">
-                      <select
+                    <select
                         value={cloneSourceId}
                         onChange={(e) => setCloneSourceId(e.target.value)}
                         aria-label="Source semester for transition clone"
-                        className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-xs"
+                        className="min-h-[44px] flex-1 min-w-[180px] select-clean border pl-3 pr-10 text-xs"
                         style={{
                           backgroundColor: "var(--bg-surface)",
                           borderColor: "var(--border-rule)",
@@ -507,12 +514,6 @@ export function SemestersConsole({
                             </option>
                           ))}
                       </select>
-                      <ChevronDown
-                        className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                        style={{ color: "var(--text-muted)" }}
-                        aria-hidden="true"
-                      />
-                    </div>
                     <button
                       type="button"
                       disabled={isPending || !cloneSourceId}
@@ -976,12 +977,11 @@ export function SemestersConsole({
 
           {semesters.length > 1 && selectedSemId && (
             <div className="flex flex-wrap items-center gap-2">
-              <div className="relative min-w-[200px]">
-                <select
+              <select
                   value={cloneSourceId}
                   onChange={(e) => setCloneSourceId(e.target.value)}
                   aria-label="Source semester to clone rules from"
-                  className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-xs"
+                  className="min-h-[44px] w-full sm:w-auto min-w-[200px] select-clean border pl-3 pr-10 text-xs"
                   style={{
                     backgroundColor: "var(--bg-canvas)",
                     borderColor: "var(--border-rule)",
@@ -997,12 +997,6 @@ export function SemestersConsole({
                       </option>
                     ))}
                 </select>
-                <ChevronDown
-                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                  style={{ color: "var(--text-muted)" }}
-                  aria-hidden="true"
-                />
-              </div>
               <button
                 type="button"
                 disabled={isPending || !cloneSourceId}
@@ -1209,12 +1203,11 @@ export function SemestersConsole({
                           />
 
                           <div className="grid grid-cols-2 gap-2">
-                            <div className="relative">
-                              <select
+                            <select
                                 name="unit"
                                 defaultValue={cat.unit}
                                 aria-label="Requirement unit"
-                                className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-xs"
+                                className="min-h-[44px] w-full select-clean border pl-3 pr-10 text-xs"
                                 style={{
                                   backgroundColor: "var(--bg-canvas)",
                                   borderColor: "var(--border-rule)",
@@ -1226,12 +1219,6 @@ export function SemestersConsole({
                                 <option value="points">Points</option>
                                 <option value="checklist">Manual Checklist</option>
                               </select>
-                              <ChevronDown
-                                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                                style={{ color: "var(--text-muted)" }}
-                                aria-hidden="true"
-                              />
-                            </div>
 
                             <input
                               name="target_value"
@@ -1249,12 +1236,11 @@ export function SemestersConsole({
                             />
                           </div>
 
-                          <div className="relative">
-                            <select
+                          <select
                               name="track"
                               defaultValue={cat.track}
                               aria-label="Requirement track"
-                              className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-xs"
+                              className="min-h-[44px] w-full select-clean border pl-3 pr-10 text-xs"
                               style={{
                                 backgroundColor: "var(--bg-canvas)",
                                 borderColor: "var(--border-rule)",
@@ -1267,12 +1253,6 @@ export function SemestersConsole({
                                 </option>
                               ))}
                             </select>
-                            <ChevronDown
-                              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                              style={{ color: "var(--text-muted)" }}
-                              aria-hidden="true"
-                            />
-                          </div>
 
                           <input
                             name="description"
@@ -1289,12 +1269,11 @@ export function SemestersConsole({
                           />
 
                           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                            <div className="relative">
-                              <select
+                            <select
                                 name="parent_slug"
                                 defaultValue={cat.parent_slug ?? ""}
                                 aria-label="Parent requirement rollup"
-                                className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-xs"
+                                className="min-h-[44px] w-full select-clean border pl-3 pr-10 text-xs"
                                 style={{
                                   backgroundColor: "var(--bg-canvas)",
                                   borderColor: "var(--border-rule)",
@@ -1310,19 +1289,12 @@ export function SemestersConsole({
                                     </option>
                                   ))}
                               </select>
-                              <ChevronDown
-                                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                                style={{ color: "var(--text-muted)" }}
-                                aria-hidden="true"
-                              />
-                            </div>
 
-                            <div className="relative">
-                              <select
+                            <select
                                 name="feature_hook"
                                 defaultValue={cat.feature_hook ?? ""}
                                 aria-label="Page integration hook"
-                                className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-xs"
+                                className="min-h-[44px] w-full select-clean border pl-3 pr-10 text-xs"
                                 style={{
                                   backgroundColor: "var(--bg-canvas)",
                                   borderColor: "var(--border-rule)",
@@ -1333,12 +1305,6 @@ export function SemestersConsole({
                                 <option value="tutoring">Unlocks /tutoring</option>
                                 <option value="db_cafe">Unlocks /db-cafe POS</option>
                               </select>
-                              <ChevronDown
-                                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                                style={{ color: "var(--text-muted)" }}
-                                aria-hidden="true"
-                              />
-                            </div>
                           </div>
 
                           <label className="flex min-h-[44px] items-center gap-2 text-xs cursor-pointer">
@@ -1492,11 +1458,10 @@ export function SemestersConsole({
                     borderColor: "var(--border-rule)",
                   }}
                 />
-                <div className="relative">
-                  <select
+                <select
                     name="track"
                     defaultValue="electee_undergrad"
-                    className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-xs"
+                    className="min-h-[44px] w-full select-clean border pl-3 pr-10 text-xs"
                     style={{
                       backgroundColor: "var(--bg-canvas)",
                       borderColor: "var(--border-input)",
@@ -1509,18 +1474,11 @@ export function SemestersConsole({
                       </option>
                     ))}
                   </select>
-                  <ChevronDown
-                    className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                    style={{ color: "var(--text-muted)" }}
-                    aria-hidden="true"
-                  />
-                </div>
                 <div className="grid grid-cols-2 gap-2">
-                  <div className="relative">
-                    <select
+                  <select
                       name="unit"
                       defaultValue="hours"
-                      className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-xs"
+                      className="min-h-[44px] w-full select-clean border pl-3 pr-10 text-xs"
                       style={{
                         backgroundColor: "var(--bg-canvas)",
                         borderColor: "var(--border-rule)",
@@ -1532,12 +1490,6 @@ export function SemestersConsole({
                       <option value="points">Points</option>
                       <option value="checklist">Manual Checklist</option>
                     </select>
-                    <ChevronDown
-                      className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                      style={{ color: "var(--text-muted)" }}
-                      aria-hidden="true"
-                    />
-                  </div>
                   <input
                     name="target_value"
                     type="number"
@@ -1566,12 +1518,11 @@ export function SemestersConsole({
                 }}
               />
               <div className="grid gap-3 sm:grid-cols-2">
-                <div className="relative">
-                  <select
+                <select
                     name="parent_slug"
                     defaultValue=""
                     aria-label="Optional parent requirement"
-                    className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-xs"
+                    className="min-h-[44px] w-full select-clean border pl-3 pr-10 text-xs"
                     style={{
                       backgroundColor: "var(--bg-canvas)",
                       borderColor: "var(--border-rule)",
@@ -1585,18 +1536,11 @@ export function SemestersConsole({
                       </option>
                     ))}
                   </select>
-                  <ChevronDown
-                    className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                    style={{ color: "var(--text-muted)" }}
-                    aria-hidden="true"
-                  />
-                </div>
-                <div className="relative">
-                  <select
+                <select
                     name="feature_hook"
                     defaultValue=""
                     aria-label="Optional page integration hook"
-                    className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-xs"
+                    className="min-h-[44px] w-full select-clean border pl-3 pr-10 text-xs"
                     style={{
                       backgroundColor: "var(--bg-canvas)",
                       borderColor: "var(--border-rule)",
@@ -1607,12 +1551,6 @@ export function SemestersConsole({
                     <option value="tutoring">Tutoring Page (/tutoring)</option>
                     <option value="db_cafe">dB Cafe Page &amp; POS (/db-cafe)</option>
                   </select>
-                  <ChevronDown
-                    className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                    style={{ color: "var(--text-muted)" }}
-                    aria-hidden="true"
-                  />
-                </div>
               </div>
               <label className="flex min-h-[44px] items-center gap-2 text-xs cursor-pointer">
                 <input
@@ -1724,6 +1662,7 @@ export function SemestersConsole({
           </div>
         )}
       </div>
+      {confirmDialog}
     </div>
   );
 }

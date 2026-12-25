@@ -63,21 +63,26 @@ export default async function EventsPage({
 
   return (
     <div>
+      {/* Utility Open-Canvas Masthead with 2px IEEE Blue/Gold top rule (T2.2) */}
       <section
         className="border-b"
         style={{
-          backgroundColor: "var(--bg-surface)",
+          backgroundColor: "var(--bg-canvas)",
           borderColor: "var(--border-rule)",
         }}
       >
-        <div className="mx-auto w-full px-4 py-8 sm:px-6 sm:py-10 lg:px-10 xl:px-14 space-y-2">
+        <div className="flex w-full" aria-hidden="true">
+          <div className="h-[2px] w-2/3 bg-[var(--brand-ieee-blue)]" />
+          <div className="h-[2px] flex-1 bg-[#FFC72C]" />
+        </div>
+        <div className="mx-auto w-full px-4 py-6 sm:px-6 sm:py-7 lg:px-10 xl:px-14 space-y-1.5">
           <div
             className="font-tech text-xs font-semibold uppercase tracking-wider"
             style={{ color: "var(--brand-ieee-blue)" }}
           >
             Chapter Schedule
           </div>
-          <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
+          <h1 className="font-editorial text-2xl sm:text-4xl font-normal text-balance">
             Events &amp; Service Shifts
           </h1>
           <p
@@ -90,7 +95,7 @@ export default async function EventsPage({
         </div>
       </section>
 
-      <div className="mx-auto w-full px-4 py-8 sm:px-6 sm:py-10 lg:px-10 xl:px-14">
+      <div className="mx-auto w-full px-4 py-6 sm:px-6 sm:py-8 lg:px-10 xl:px-14">
         <Suspense
           fallback={<LedgerSkeleton rows={4} label="Loading chapter events" />}
         >

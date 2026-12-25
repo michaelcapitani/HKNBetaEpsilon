@@ -5,7 +5,6 @@ import {
   Archive,
   Check,
   CheckCircle2,
-  ChevronDown,
   Clock,
   Copy,
   Download,
@@ -26,6 +25,7 @@ import {
   createRecruiterLinkAction,
   revokeRecruiterLinkAction,
 } from "@/app/admin/resumes/actions";
+import { useConfirmDialog } from "@/components/ui/confirm-dialog";
 
 export interface RecruiterLinkAnalytics {
   views: number;
@@ -61,6 +61,7 @@ export function ResumesConsole({
   } | null>(null);
   const [isPending, startTransition] = React.useTransition();
   const [origin, setOrigin] = React.useState("");
+  const { confirm, dialog: confirmDialog } = useConfirmDialog();
 
   React.useEffect(() => {
     setOrigin(window.location.origin);
@@ -92,8 +93,15 @@ export function ResumesConsole({
     });
   }
 
-  function handleRevoke(linkId: string) {
-    if (!window.confirm("Revoke this recruiter link immediately?")) return;
+  async function handleRevoke(linkId: string) {
+    const ok = await confirm({
+      title: "Revoke Recruiter Link?",
+      description:
+        "Revoke this recruiter link immediately? Anyone with this URL will lose access right away.",
+      confirmLabel: "Revoke Link",
+      tone: "danger",
+    });
+    if (!ok) return;
     startTransition(async () => {
       const res = await revokeRecruiterLinkAction(linkId);
       setBanner(res);
@@ -280,12 +288,11 @@ export function ResumesConsole({
               >
                 Expires In
               </label>
-              <div className="relative">
-                <select
+              <select
                   id="rec-days"
                   name="expires_days"
                   defaultValue="30"
-                  className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                  className="min-h-[44px] w-full select-clean border pl-3 pr-10 text-sm"
                   style={{
                     backgroundColor: "var(--bg-canvas)",
                     borderColor: "var(--border-rule)",
@@ -297,12 +304,6 @@ export function ResumesConsole({
                   <option value="30">30 Days</option>
                   <option value="90">90 Days</option>
                 </select>
-                <ChevronDown
-                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                  style={{ color: "var(--text-muted)" }}
-                  aria-hidden="true"
-                />
-              </div>
             </div>
           </div>
 
@@ -589,12 +590,11 @@ export function ResumesConsole({
           </h2>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
-              <select
+            <select
                 aria-label="Filter by major"
                 value={majorFilter}
                 onChange={(e) => setMajorFilter(e.target.value)}
-                className="min-h-[44px] appearance-none border pl-3 pr-10 text-xs"
+                className="min-h-[44px] select-clean border pl-3 pr-10 text-xs"
                 style={{
                   backgroundColor: "var(--bg-canvas)",
                   borderColor: "var(--border-rule)",
@@ -608,19 +608,12 @@ export function ResumesConsole({
                   </option>
                 ))}
               </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                style={{ color: "var(--text-muted)" }}
-                aria-hidden="true"
-              />
-            </div>
 
-            <div className="relative">
-              <select
+            <select
                 aria-label="Filter by seeking type"
                 value={seekingFilter}
                 onChange={(e) => setSeekingFilter(e.target.value)}
-                className="min-h-[44px] appearance-none border pl-3 pr-10 text-xs"
+                className="min-h-[44px] select-clean border pl-3 pr-10 text-xs"
                 style={{
                   backgroundColor: "var(--bg-canvas)",
                   borderColor: "var(--border-rule)",
@@ -634,12 +627,6 @@ export function ResumesConsole({
                   </option>
                 ))}
               </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                style={{ color: "var(--text-muted)" }}
-                aria-hidden="true"
-              />
-            </div>
 
             {filteredResumes.length > 0 && (
               <>
@@ -715,6 +702,7 @@ export function ResumesConsole({
           )}
         </div>
       </div>
+      {confirmDialog}
     </div>
   );
 }

@@ -112,46 +112,48 @@ export const getActiveSemester = cache(async (): Promise<SemesterEntry> => {
   }
 });
 
-export async function getRequirementCategories(
-  track?: RequirementTrack
-): Promise<{ semester: SemesterEntry; categories: RequirementCategory[] }> {
-  const semester = await getActiveSemester();
-  const fallback = DEFAULT_REQUIREMENT_CATEGORIES.filter((c) =>
-    track ? c.track === track : true
-  );
+export const getRequirementCategories = cache(
+  async (
+    track?: RequirementTrack
+  ): Promise<{ semester: SemesterEntry; categories: RequirementCategory[] }> => {
+    const semester = await getActiveSemester();
+    const fallback = DEFAULT_REQUIREMENT_CATEGORIES.filter((c) =>
+      track ? c.track === track : true
+    );
 
-  try {
-    const supabase = createPublicSupabaseClient();
-    if (!supabase || semester.id.startsWith("default-")) {
+    try {
+      const supabase = createPublicSupabaseClient();
+      if (!supabase || semester.id.startsWith("default-")) {
+        return { semester, categories: fallback };
+      }
+
+      let query = supabase
+        .from("requirement_categories")
+        .select(REQUIREMENT_CATEGORY_COLUMNS)
+        .eq("semester_id", semester.id)
+        .order("sort_order", { ascending: true });
+
+      if (track) {
+        query = query.eq("track", track);
+      }
+
+      const { data, error } = await query;
+      if (error || !data || data.length === 0) {
+        return { semester, categories: fallback };
+      }
+
+      return {
+        semester,
+        categories: (data as RequirementCategory[]).map((row) => ({
+          ...row,
+          target_value: Number(row.target_value),
+        })),
+      };
+    } catch {
       return { semester, categories: fallback };
     }
-
-    let query = supabase
-      .from("requirement_categories")
-      .select(REQUIREMENT_CATEGORY_COLUMNS)
-      .eq("semester_id", semester.id)
-      .order("sort_order", { ascending: true });
-
-    if (track) {
-      query = query.eq("track", track);
-    }
-
-    const { data, error } = await query;
-    if (error || !data || data.length === 0) {
-      return { semester, categories: fallback };
-    }
-
-    return {
-      semester,
-      categories: (data as RequirementCategory[]).map((row) => ({
-        ...row,
-        target_value: Number(row.target_value),
-      })),
-    };
-  } catch {
-    return { semester, categories: fallback };
   }
-}
+);
 
 export const getLeadershipEntries = cache(
   async (includeInactive = false): Promise<LeadershipEntry[]> => {
@@ -267,30 +269,30 @@ export const getSponsors = cache(
   }
 );
 
-export async function getImpactMetrics(
-  includeInactive = false
-): Promise<ImpactMetric[]> {
-  try {
-    const supabase = includeInactive
-      ? await createServerSupabaseClient()
-      : createPublicSupabaseClient();
-    if (!supabase) return DEFAULT_IMPACT_METRICS;
+export const getImpactMetrics = cache(
+  async (includeInactive = false): Promise<ImpactMetric[]> => {
+    try {
+      const supabase = includeInactive
+        ? await createServerSupabaseClient()
+        : createPublicSupabaseClient();
+      if (!supabase) return DEFAULT_IMPACT_METRICS;
 
-    let query = supabase
-      .from("impact_metrics")
-      .select(IMPACT_METRIC_COLUMNS)
-      .order("sort_order", { ascending: true });
-    if (!includeInactive) {
-      query = query.eq("is_active", true);
+      let query = supabase
+        .from("impact_metrics")
+        .select(IMPACT_METRIC_COLUMNS)
+        .order("sort_order", { ascending: true });
+      if (!includeInactive) {
+        query = query.eq("is_active", true);
+      }
+
+      const { data, error } = await query;
+      if (error || !data || data.length === 0) return DEFAULT_IMPACT_METRICS;
+      return data as ImpactMetric[];
+    } catch {
+      return DEFAULT_IMPACT_METRICS;
     }
-
-    const { data, error } = await query;
-    if (error || !data || data.length === 0) return DEFAULT_IMPACT_METRICS;
-    return data as ImpactMetric[];
-  } catch {
-    return DEFAULT_IMPACT_METRICS;
   }
-}
+);
 
 export const getChapterAwards = cache(
   async (includeInactive = false): Promise<ChapterAward[]> => {

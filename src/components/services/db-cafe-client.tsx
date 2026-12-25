@@ -38,9 +38,9 @@ export function DbCafeClient({
   const { profile } = useAuthProfile();
   const [memberStatus, setMemberStatus] =
     React.useState<MemberStatusResponse | null>(null);
-  const [liveStatus, setLiveStatus] = React.useState(() =>
-    computeDbCafeLiveStatus(hours)
-  );
+  const [liveStatus, setLiveStatus] = React.useState<ReturnType<
+    typeof computeDbCafeLiveStatus
+  > | null>(null);
 
   React.useEffect(() => {
     setLiveStatus(computeDbCafeLiveStatus(hours));
@@ -98,11 +98,11 @@ export function DbCafeClient({
 
   return (
     <div>
-      <section className="bg-[#002855] text-white">
+      <section className="relative overflow-hidden bg-[#002855] text-white">
         <div className="mx-auto w-full px-4 py-10 sm:px-6 lg:px-10 xl:px-14 grid gap-8 lg:grid-cols-12 lg:items-center">
           <div className="space-y-4 lg:col-span-7">
             <div className="flex flex-wrap items-center gap-3">
-              <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
+              <div className="border-l-4 border-[#FFC72C] pl-3 font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
                 Student Services · EECS Building North Campus
               </div>
               {liveStatus && (
@@ -128,10 +128,10 @@ export function DbCafeClient({
                 </span>
               )}
             </div>
-            <h1 className="font-editorial text-3xl sm:text-4xl font-normal text-balance">
+            <h1 className="font-editorial text-3xl sm:text-5xl font-normal text-balance">
               The dB Cafe
             </h1>
-            <p className="max-w-2xl text-sm sm:text-base text-slate-200 leading-relaxed text-pretty">
+            <p className="max-w-2xl text-sm sm:text-base text-slate-200 leading-relaxed">
               Student-run snacks, drinks, and hot ramen in the EECS Building.
               We accept <strong>Cash</strong> and{" "}
               <strong className="whitespace-nowrap">
@@ -164,19 +164,29 @@ export function DbCafeClient({
             )}
           </div>
 
-          <div className="lg:col-span-5">
-            <div className="overflow-hidden border border-white/20 bg-[#001B3A]">
+          <div className="lg:col-span-5 space-y-2">
+            <div className="ieee-wedge-corner-br overflow-hidden border border-white/20 bg-[#001B3A]">
               <Image
                 src="/images/db-cafe.jpg"
                 alt="The dB Cafe counter in the EECS Building at the University of Michigan"
                 width={960}
                 height={720}
                 priority
+                fetchPriority="high"
                 sizes="(max-width: 1024px) 100vw, 42vw"
                 className="aspect-[16/10] w-full object-cover"
               />
             </div>
+            <div className="flex items-center justify-between font-tech text-xs uppercase tracking-wider text-slate-300">
+              <span>100% Proceeds Fund EECS Tutoring</span>
+              <span className="text-[#FFC72C]">Cash &amp; Venmo</span>
+            </div>
           </div>
+        </div>
+
+        <div className="flex w-full" aria-hidden="true">
+          <div className="ieee-wedge-right h-2 w-[40%] bg-[#FFC72C]" />
+          <div className="h-2 flex-1 bg-[#001B3A]" />
         </div>
       </section>
 

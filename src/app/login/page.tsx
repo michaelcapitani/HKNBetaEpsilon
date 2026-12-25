@@ -3,7 +3,6 @@
 import * as React from "react";
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { sanitizeRedirectPath } from "@/lib/auth/policy";
 import { StatusLabel } from "@/components/ui/status-label";
@@ -43,6 +42,9 @@ function LoginCard() {
     setClientError(null);
     setLoading(true);
     try {
+      const { createBrowserSupabaseClient } = await import(
+        "@/lib/supabase/client"
+      );
       const supabase = createBrowserSupabaseClient();
       const origin = window.location.origin;
       const { error } = await supabase.auth.signInWithOAuth({

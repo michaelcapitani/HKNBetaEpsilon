@@ -1,4 +1,5 @@
 import * as React from "react";
+import Image, { getImageProps } from "next/image";
 import { cn } from "@/lib/utils";
 
 interface ChapterLockupProps {
@@ -9,63 +10,77 @@ interface ChapterLockupProps {
 
 /**
  * IEEE-HKN Option 6 Chapter Lock-Up (Identity Guidelines 20-EA-337 p. 7 & p. 9):
- * Official horizontal IEEE-Eta Kappa Nu logo separated by a vertical rule from Beta Epsilon Chapter.
- * Uses CSS alpha masking over the official transparent PNG marks so the logo automatically renders
- * in IEEE-HKN Navy (light mode) and reversed White (dark mode / on-navy headers & footers).
+ * Official horizontal IEEE-Eta Kappa Nu logo separated by a vertical rule from
+ * Beta Epsilon Chapter. Uses Next.js Image Optimization (<picture> + getImageProps)
+ * so only the viewport-matched AVIF/WebP asset is fetched while keeping official
+ * black-on-light / reversed-white-on-dark contrast and exact 20-EA-337 geometry.
  */
 export function ChapterLockup({
   compact = false,
   onNavy = false,
   className,
 }: ChapterLockupProps) {
-  const logoColor = onNavy ? "#FFFFFF" : "var(--diamond-navy)";
+  const toneClass = onNavy ? "invert" : "dark:invert";
 
-  const diamondMaskStyle: React.CSSProperties = {
-    backgroundColor: logoColor,
-    maskImage: "url(/brand/ieee-hkn-diamond.png)",
-    WebkitMaskImage: "url(/brand/ieee-hkn-diamond.png)",
-    maskSize: "contain",
-    WebkitMaskSize: "contain",
-    maskRepeat: "no-repeat",
-    WebkitMaskRepeat: "no-repeat",
-    maskPosition: "center",
-    WebkitMaskPosition: "center",
-  };
+  const desktopLogo = !compact
+    ? getImageProps({
+        src: "/brand/ieee-hkn-horizontal.png",
+        alt: "",
+        width: 135,
+        height: 36,
+        quality: 90,
+        loading: "eager",
+      })
+    : null;
 
-  const horizontalMaskStyle: React.CSSProperties = {
-    backgroundColor: logoColor,
-    maskImage: "url(/brand/ieee-hkn-horizontal.png)",
-    WebkitMaskImage: "url(/brand/ieee-hkn-horizontal.png)",
-    maskSize: "contain",
-    WebkitMaskSize: "contain",
-    maskRepeat: "no-repeat",
-    WebkitMaskRepeat: "no-repeat",
-    maskPosition: "left center",
-    WebkitMaskPosition: "left center",
-  };
+  const mobileLogo = !compact
+    ? getImageProps({
+        src: "/brand/ieee-hkn-diamond.png",
+        alt: "",
+        width: 38,
+        height: 32,
+        quality: 90,
+        loading: "eager",
+      })
+    : null;
 
   return (
     <span className={cn("inline-flex items-center gap-3 select-none", className)}>
       <span className="sr-only">IEEE-Eta Kappa Nu</span>
 
-      {/* Compact / mobile official IEEE-HKN Diamond mark */}
-      <span
-        aria-hidden="true"
-        className={cn(
-          "inline-block shrink-0",
-          compact ? "h-[30px] w-[36px]" : "h-[32px] w-[38px] sm:hidden"
-        )}
-        style={diamondMaskStyle}
-      />
-
-      {/* Desktop official horizontal IEEE-Eta Kappa Nu mark */}
-      {!compact && (
+      {compact ? (
+        <Image
+          src="/brand/ieee-hkn-diamond.png"
+          alt=""
+          aria-hidden="true"
+          width={36}
+          height={30}
+          quality={90}
+          loading="eager"
+          className={cn("h-[30px] w-[36px] shrink-0 object-contain", toneClass)}
+        />
+      ) : (
         <>
-          <span
-            aria-hidden="true"
-            className="hidden sm:inline-block shrink-0 h-[36px] w-[135px]"
-            style={horizontalMaskStyle}
-          />
+          <picture className="inline-flex shrink-0 items-center">
+            {(desktopLogo?.props.srcSet || desktopLogo?.props.src) && (
+              <source
+                media="(min-width: 640px)"
+                srcSet={desktopLogo.props.srcSet || desktopLogo.props.src}
+                sizes={desktopLogo.props.sizes}
+                width={135}
+                height={36}
+              />
+            )}
+            <img
+              {...mobileLogo!.props}
+              alt=""
+              aria-hidden="true"
+              className={cn(
+                "h-[32px] w-[38px] shrink-0 object-contain sm:h-[36px] sm:w-[135px]",
+                toneClass
+              )}
+            />
+          </picture>
           <span
             className="hidden sm:inline-block h-6 w-px"
             style={{

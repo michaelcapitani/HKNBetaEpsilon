@@ -111,14 +111,15 @@
     color: #002855;
   }
 
-  h1,
-  h2,
-  h3 {
-    text-wrap: balance;
-  }
-
-  p {
-    text-wrap: pretty;
+  :is(strong, b, .font-semibold, .font-bold):not(
+    .font-ui,
+    .font-tech,
+    .font-editorial,
+    .font-ui *,
+    .font-tech *,
+    .font-editorial *
+  ) {
+    font-family: var(--font-open-sans-bold), var(--font-open-sans), "Open Sans", sans-serif;
   }
 
   /* WCAG 1.4.11: ensure form controls have >= 3:1 boundary contrast in Light & Dark modes */
@@ -149,7 +150,229 @@
 }
 
 .ieee-wedge-corner-br {
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%);
+}
+
+/* Underline tab indicator with 150ms reduced-motion-safe transition */
+.tab-underline {
+  position: relative;
+  transition: color 150ms ease, border-color 150ms ease, opacity 150ms ease;
+}
+
+.tab-underline::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background-color: var(--brand-gold);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tab-underline[aria-selected="true"]::after,
+.tab-underline[data-active="true"]::after {
+  transform: scaleX(1);
+}
+
+/* Single-DOM Pure-CSS Responsive Data Table with @container (P1 / P5 / T1.3 / T3.3) */
+.hkn-admin-main {
+  container-type: inline-size;
+  container-name: admin-main;
+}
+
+.hkn-table-container {
+  container-type: inline-size;
+  container-name: hkn-table;
+}
+
+.hkn-responsive-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.875rem;
+}
+
+.hkn-responsive-table thead {
+  border-bottom: 1px solid var(--border-rule);
+  background-color: var(--bg-surface);
+  color: var(--text-muted);
+}
+
+.hkn-responsive-table tbody tr {
+  border-bottom: 1px solid var(--border-rule);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 56px;
+}
+
+.hkn-responsive-table tbody tr:last-child {
+  border-bottom: 0;
+}
+
+@container hkn-table (min-width: 740px) {
+  .hkn-responsive-table--sticky-col tbody tr {
+    content-visibility: visible;
+    contain-intrinsic-size: none;
+  }
+}
+
+@container hkn-table (max-width: 739.98px) {
+  .hkn-responsive-table,
+  .hkn-responsive-table tbody,
+  .hkn-responsive-table tr,
+  .hkn-responsive-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .hkn-responsive-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .hkn-responsive-table tbody tr {
+    padding: 0.875rem 0.75rem;
+    border-bottom: 1px solid var(--border-rule);
+    background-color: var(--bg-canvas);
+    contain-intrinsic-size: auto 180px;
+  }
+
+  .hkn-responsive-table td {
+    padding: 0.3rem 0 !important;
+    text-align: left !important;
+    vertical-align: top;
+  }
+
+  .hkn-responsive-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 0.15rem;
+    font-family: var(--font-ibm-plex-mono), "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .hkn-responsive-table td[data-primary="true"] {
+    padding-bottom: 0.5rem !important;
+    margin-bottom: 0.35rem;
+    border-bottom: 1px solid var(--border-rule);
+  }
+
+  .hkn-responsive-table td[data-primary="true"]::before {
+    display: none;
+  }
+
+  .hkn-responsive-table td[data-actions="true"] {
+    padding-top: 0.625rem !important;
+    margin-top: 0.35rem;
+    border-top: 1px solid var(--border-rule);
+  }
+
+  .hkn-responsive-table td[data-actions="true"]::before {
+    display: none;
+  }
+
+  .hkn-responsive-table td[data-empty="true"]::before {
+    display: none;
+  }
+}
+
+/* Native HTML <dialog> right slide-over drawer styling (T3.1 / T3.2) */
+dialog.hkn-drawer {
+  margin: 0 0 0 auto;
+  height: 100dvh;
+  max-height: 100dvh;
+  width: min(100vw, 34rem);
+  max-width: 100vw;
+  border: 0;
+  border-left: 1px solid var(--border-rule);
+  border-top: 3px solid var(--brand-navy);
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  padding: 0;
+  overscroll-behavior: contain;
+  box-shadow: -16px 0 40px rgba(0, 27, 58, 0.25);
+  opacity: 1;
+  transform: translateX(0);
+  transition: opacity 160ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dark dialog.hkn-drawer {
+  border-top-color: var(--brand-gold);
+}
+
+dialog.hkn-drawer::backdrop {
+  background-color: rgba(0, 27, 58, 0.6);
+  backdrop-filter: blur(2px);
+}
+
+@starting-style {
+  dialog.hkn-drawer[open] {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+/* Progressive View Transitions (T3.3) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 140ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* Native HTML <dialog> modal styling (T1.2) */
+dialog.hkn-dialog {
+  margin: auto;
+  width: min(calc(100% - 2rem), 28rem);
+  max-width: 100%;
+  border: 1px solid var(--border-rule);
+  border-top: 3px solid var(--brand-navy);
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  padding: 0;
+  box-shadow: 0 20px 50px rgba(0, 27, 58, 0.3);
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+
+.dark dialog.hkn-dialog {
+  border-top-color: var(--brand-gold);
+}
+
+dialog.hkn-dialog[data-tone="danger"] {
+  border-top-color: var(--brand-scarlet);
+}
+
+dialog.hkn-dialog::backdrop {
+  background-color: rgba(0, 27, 58, 0.65);
+  backdrop-filter: blur(2px);
+}
+
+@starting-style {
+  dialog.hkn-dialog[open] {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }
 
 @keyframes streamReveal {
@@ -172,17 +395,36 @@
   contain-intrinsic-size: auto 420px;
 }
 
-.select-clean,
+/* Single CSS SVG chevron for <select class="select-clean"> (P7) */
+select.select-clean {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1rem 1rem;
+  padding-right: 2.5rem;
+}
+
+.dark select.select-clean {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+select.select-clean-light,
+.dark select.select-clean-light {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23002855' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
 select.appearance-none {
   appearance: none;
   -webkit-appearance: none;
   -moz-appearance: none;
-  background-image: none;
 }
 
-.select-clean::-ms-expand,
+select.select-clean::-ms-expand,
 select.appearance-none::-ms-expand,
-.select-clean::picker-icon,
+select.select-clean::picker-icon,
 select.appearance-none::picker-icon {
   display: none;
 }

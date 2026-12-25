@@ -8,6 +8,7 @@ import {
   deleteRequirementSubmissionAction,
   uploadRequirementSubmissionAction,
 } from "@/app/progress/actions";
+import { useConfirmDialog } from "@/components/ui/confirm-dialog";
 
 interface RequirementSubmissionUploadProps {
   semesterId: string;
@@ -33,6 +34,7 @@ export function RequirementSubmissionUpload({
   const router = useRouter();
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
   const [isPending, startTransition] = React.useTransition();
+  const { confirm, dialog: confirmDialog } = useConfirmDialog();
   const [status, setStatus] = React.useState<{
     ok: boolean;
     message: string;
@@ -56,8 +58,14 @@ export function RequirementSubmissionUpload({
     });
   }
 
-  function handleDelete() {
-    if (!window.confirm(`Remove your uploaded PDF for "${categoryName}"?`)) {
+  async function handleDelete() {
+    const ok = await confirm({
+      title: "Remove Uploaded PDF?",
+      description: `Remove your uploaded PDF for "${categoryName}"? You can upload a replacement later.`,
+      confirmLabel: "Remove PDF",
+      tone: "danger",
+    });
+    if (!ok) {
       return;
     }
     setStatus(null);
@@ -191,6 +199,7 @@ export function RequirementSubmissionUpload({
           {status.message}
         </div>
       )}
+      {confirmDialog}
     </div>
   );
 }

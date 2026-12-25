@@ -63,35 +63,66 @@ export function DualProgressBar({
         </div>
       </div>
 
-      <div
-        className="flex h-3 w-full overflow-hidden"
-        style={{ backgroundColor: "var(--border-rule)" }}
-        role="progressbar"
-        aria-valuenow={Math.round(approvedPct)}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-label={ariaLabel}
-      >
-        {approvedPct > 0 && (
-          <div
-            className="h-full transition-[width] duration-200"
-            style={{ width: `${approvedPct}%`, backgroundColor: "var(--bar-approved)" }}
-          />
-        )}
-        {projectedPct > 0 && (
-          <div
-            className="h-full transition-[width] duration-200"
-            style={{ width: `${projectedPct}%`, background: "var(--bar-projected)" }}
-          />
-        )}
+      <div className="relative">
+        <div
+          className="flex h-3 w-full overflow-hidden"
+          style={{ backgroundColor: "var(--border-rule)" }}
+          role="progressbar"
+          aria-valuenow={Math.round(approvedPct)}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label={ariaLabel}
+        >
+          {approvedPct > 0 && (
+            <div
+              className="h-full transition-[width] duration-200"
+              style={{
+                width: `${approvedPct}%`,
+                backgroundColor: "var(--bar-approved)",
+              }}
+            />
+          )}
+          {projectedPct > 0 && (
+            <div
+              className="h-full transition-[width] duration-200"
+              style={{
+                width: `${projectedPct}%`,
+                background: "var(--bar-projected)",
+              }}
+            />
+          )}
+        </div>
+        {/* Crisp 100% target tick mark (T2.4) */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-0.5 right-0 h-4 w-[2px]"
+          style={{
+            backgroundColor: isComplete
+              ? "var(--status-approved)"
+              : "var(--text-muted)",
+          }}
+        />
       </div>
 
-      {(helperText || action) && (
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          {helperText && (
-            <span style={{ color: "var(--text-muted)" }}>{helperText}</span>
-          )}
-          {action}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span
+          className="font-tech tabular-nums"
+          style={{ color: "var(--text-muted)" }}
+        >
+          {Math.round(approvedPct)}% approved
+          {projected > 0
+            ? ` · ${Math.min(100, Math.round(approvedPct + projectedPct))}% projected`
+            : ""}
+          {!isComplete && target > approved
+            ? ` · ${Math.max(0, Number((target - approved).toFixed(2)))} ${unit} left`
+            : ""}
+        </span>
+        {action}
+      </div>
+
+      {helperText && (
+        <div className="text-xs" style={{ color: "var(--text-muted)" }}>
+          {helperText}
         </div>
       )}
     </div>

@@ -63,8 +63,12 @@ export function AuthProfileProvider({
     }
   }, []);
 
-  // Fetch once on initial mount
+  // Fetch once on initial mount only when a Supabase session cookie is present (P8)
   React.useEffect(() => {
+    if (typeof document !== "undefined" && !document.cookie.includes("sb-")) {
+      setLoaded(true);
+      return;
+    }
     void refreshProfile();
   }, [refreshProfile]);
 

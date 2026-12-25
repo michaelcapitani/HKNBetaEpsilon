@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Award } from "lucide-react";
+import { Award, CheckCircle2, FileUp, Sparkles } from "lucide-react";
 import { getCurrentProfile } from "@/lib/supabase/server";
 import {
   formatMembershipStatus,
@@ -233,47 +233,278 @@ async function ProgressDetailsStream({
   const completedCategories = progress.categories.filter((c) => c.isComplete);
   const anyAwardEarned = awardTracksProgress.some((a) => a.earned);
 
+  // Aggregate 4-stat KPI metrics & urgency-first next action (T2.4)
+  const totalTarget = progress.categories.reduce(
+    (sum, c) => sum + Math.max(c.target, 0),
+    0
+  );
+  const totalApproved = progress.categories.reduce(
+    (sum, c) => sum + Math.min(c.approved, Math.max(c.target, 0)),
+    0
+  );
+  const totalProjected = progress.categories.reduce(
+    (sum, c) =>
+      sum +
+      Math.min(
+        c.projected,
+        Math.max(0, Math.max(c.target, 0) - c.approved)
+      ),
+    0
+  );
+  const overallApprovedPct =
+    totalTarget > 0 ? Math.min(100, Math.round((totalApproved / totalTarget) * 100)) : 0;
+  const overallProjectedPct =
+    totalTarget > 0
+      ? Math.min(100, Math.round(((totalApproved + totalProjected) / totalTarget) * 100))
+      : 0;
+
+  const nextActionCategory = (() => {
+    if (pendingCategories.length === 0) return null;
+    // 1. Prioritize missing required PDF submission
+    const missingPdf = pendingCategories.find(
+      (c) =>
+        (c.category.requires_pdf_upload ||
+          (c.category.unit === "checklist" && /exam/i.test(c.category.name))) &&
+        !c.submission &&
+        !c.manualChecked
+    );
+    if (missingPdf) {
+      return { summary: missingPdf, kind: "pdf" as const };
+    }
+    // 2. Otherwise surface the incomplete category closest to completion
+    const sorted = [...pendingCategories].sort((a, b) => {
+      const ratioA = (a.approved + a.projected) / Math.max(a.target, 1);
+      const ratioB = (b.approved + b.projected) / Math.max(b.target, 1);
+      return ratioB - ratioA;
+    });
+    return { summary: sorted[0], kind: "closest" as const };
+  })();
+
   return (
     <div className="stream-reveal space-y-8">
-      {/* Standing Summary Banner */}
-      <div
-        className="flex flex-wrap items-center justify-between gap-4 border-l-4 p-4"
-        style={{
-          backgroundColor: "var(--bg-surface)",
-          borderColor: progress.allComplete
-            ? "var(--status-approved)"
-            : "var(--brand-gold)",
-        }}
-      >
-        <div className="space-y-0.5">
-          <div className="font-tech text-xs font-bold uppercase tracking-wider">
-            Standing ({formatRequirementTrack(track)})
+      {/* Earned IEEE-HKN Gold Completion Seal when allComplete (T2.4) */}
+      {progress.allComplete ? (
+        <div
+          className="border-2 bg-[#002855] p-6 text-white space-y-3"
+          style={{ borderColor: "#FFC72C" }}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center border border-[#FFC72C] bg-[#FFC72C]/15 text-[#FFC72C]">
+                <Award className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div>
+                <div className="font-tech text-xs font-bold uppercase tracking-widest text-[#FFC72C]">
+                  IEEE-HKN Beta Epsilon · Requirement Seal Earned
+                </div>
+                <h2 className="font-editorial text-2xl font-normal text-white">
+                  All {formatRequirementTrack(track)} Requirements Complete
+                </h2>
+              </div>
+            </div>
+            <span className="inline-flex items-center gap-1.5 border border-[#FFC72C] bg-[#FFC72C] px-3 py-1.5 font-tech text-xs font-bold uppercase tracking-wider text-[#002855]">
+              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Standing Verified</span>
+            </span>
           </div>
-          <div className="font-ui text-sm font-bold tabular-nums">
-            {progress.allComplete
-              ? "All semester requirements complete"
-              : progress.allProjectedComplete
+          <p className="max-w-[75ch] text-sm text-slate-200 leading-relaxed">
+            Every required category ({progress.completedCount} of{" "}
+            {progress.totalCategories}) is approved for this semester.{" "}
+            {track === "active_member"
+              ? "Your Active Member standing is complete for the term."
+              : "You have fulfilled all initiation requirements for Beta Epsilon."}
+          </p>
+        </div>
+      ) : (
+        /* Standing Summary Banner */
+        <div
+          className="flex flex-wrap items-center justify-between gap-4 border-l-4 p-4"
+          style={{
+            backgroundColor: "var(--bg-surface)",
+            borderColor: progress.allProjectedComplete
+              ? "var(--status-approved)"
+              : "var(--brand-gold)",
+          }}
+        >
+          <div className="space-y-0.5">
+            <div className="font-tech text-xs font-bold uppercase tracking-wider">
+              Standing ({formatRequirementTrack(track)})
+            </div>
+            <div className="font-ui text-sm font-bold tabular-nums">
+              {progress.allProjectedComplete
                 ? "On track with signed-up shifts"
                 : `${progress.completedCount} of ${progress.totalCategories} categories complete`}
+            </div>
+          </div>
+          <StatusLabel
+            tone={progress.allProjectedComplete ? "pending" : "info"}
+            label={progress.allProjectedComplete ? "On Track" : "In Progress"}
+          />
+        </div>
+      )}
+
+      {/* 4-Stat Completion Strip + Visual Bar Legend (T2.4) */}
+      <div className="space-y-3">
+        <div
+          className="grid grid-cols-2 gap-px border lg:grid-cols-4"
+          style={{
+            borderColor: "var(--border-rule)",
+            backgroundColor: "var(--border-rule)",
+          }}
+        >
+          <div
+            className="p-4 space-y-1"
+            style={{ backgroundColor: "var(--bg-canvas)" }}
+          >
+            <div
+              className="font-tech text-xs font-bold uppercase tracking-wider"
+              style={{ color: "var(--text-muted)" }}
+            >
+              Approved
+            </div>
+            <div
+              className="font-tech text-2xl sm:text-3xl font-bold tabular-nums"
+              style={{ color: "var(--status-approved)" }}
+            >
+              {overallApprovedPct}%
+            </div>
+          </div>
+          <div
+            className="p-4 space-y-1"
+            style={{ backgroundColor: "var(--bg-canvas)" }}
+          >
+            <div
+              className="font-tech text-xs font-bold uppercase tracking-wider"
+              style={{ color: "var(--text-muted)" }}
+            >
+              Projected Total
+            </div>
+            <div
+              className="font-tech text-2xl sm:text-3xl font-bold tabular-nums"
+              style={{ color: "var(--brand-gold-ink)" }}
+            >
+              {overallProjectedPct}%
+            </div>
+          </div>
+          <div
+            className="p-4 space-y-1"
+            style={{ backgroundColor: "var(--bg-canvas)" }}
+          >
+            <div
+              className="font-tech text-xs font-bold uppercase tracking-wider"
+              style={{ color: "var(--text-muted)" }}
+            >
+              Categories Done
+            </div>
+            <div className="font-tech text-2xl sm:text-3xl font-bold tabular-nums">
+              {progress.completedCount} / {progress.totalCategories}
+            </div>
+          </div>
+          <div
+            className="p-4 space-y-1"
+            style={{ backgroundColor: "var(--bg-canvas)" }}
+          >
+            <div
+              className="font-tech text-xs font-bold uppercase tracking-wider"
+              style={{ color: "var(--text-muted)" }}
+            >
+              Remaining
+            </div>
+            <div className="font-tech text-2xl sm:text-3xl font-bold tabular-nums">
+              {pendingCategories.length}
+            </div>
           </div>
         </div>
-        <StatusLabel
-          tone={
-            progress.allComplete
-              ? "approved"
-              : progress.allProjectedComplete
-                ? "pending"
-                : "info"
-          }
-          label={
-            progress.allComplete
-              ? "Complete"
-              : progress.allProjectedComplete
-                ? "On Track"
-                : "In Progress"
-          }
-        />
+
+        {/* Concise Visual Bar Legend */}
+        <div
+          className="flex flex-wrap items-center gap-x-5 gap-y-1.5 font-tech text-xs"
+          style={{ color: "var(--text-muted)" }}
+        >
+          <span className="inline-flex items-center gap-2">
+            <span
+              className="inline-block h-2.5 w-5"
+              style={{ backgroundColor: "var(--bar-approved)" }}
+              aria-hidden="true"
+            />
+            <span>Approved Credit</span>
+          </span>
+          <span className="inline-flex items-center gap-2">
+            <span
+              className="inline-block h-2.5 w-5"
+              style={{ background: "var(--bar-projected)" }}
+              aria-hidden="true"
+            />
+            <span>Signed Up (Projected)</span>
+          </span>
+          <span className="inline-flex items-center gap-2">
+            <span
+              className="inline-block h-3 w-[2px]"
+              style={{ backgroundColor: "var(--text-muted)" }}
+              aria-hidden="true"
+            />
+            <span>100% Target</span>
+          </span>
+        </div>
       </div>
+
+      {/* Urgency-First Next Best Action Callout (T2.4) */}
+      {nextActionCategory && (
+        <div
+          className="flex flex-wrap items-center justify-between gap-4 border border-t-2 p-4"
+          style={{
+            borderColor: "var(--border-rule)",
+            borderTopColor: "var(--brand-ieee-blue)",
+            backgroundColor: "var(--bg-surface)",
+          }}
+        >
+          <div className="flex items-start gap-3">
+            {nextActionCategory.kind === "pdf" ? (
+              <FileUp
+                className="mt-0.5 h-4 w-4 shrink-0"
+                style={{ color: "var(--brand-ieee-blue)" }}
+                aria-hidden="true"
+              />
+            ) : (
+              <Sparkles
+                className="mt-0.5 h-4 w-4 shrink-0"
+                style={{ color: "var(--brand-gold-ink)" }}
+                aria-hidden="true"
+              />
+            )}
+            <div className="space-y-0.5">
+              <div
+                className="font-tech text-xs font-bold uppercase tracking-wider"
+                style={{ color: "var(--brand-ieee-blue)" }}
+              >
+                {nextActionCategory.kind === "pdf"
+                  ? "Action Needed · PDF Upload"
+                  : "Closest to Completing"}
+              </div>
+              <div className="font-ui text-sm font-bold">
+                {nextActionCategory.summary.category.name}
+              </div>
+              <div
+                className="font-tech text-xs tabular-nums"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                {nextActionCategory.kind === "pdf"
+                  ? "Upload your required verification PDF below for officer review."
+                  : `${nextActionCategory.summary.approved} / ${nextActionCategory.summary.target} ${nextActionCategory.summary.category.unit === "checklist" ? "check" : nextActionCategory.summary.category.unit} approved${nextActionCategory.summary.projected > 0 ? ` (+${nextActionCategory.summary.projected} signed up)` : ""}`}
+              </div>
+            </div>
+          </div>
+
+          {nextActionCategory.summary.category.unit !== "checklist" && (
+            <Link
+              href={getCategoryEventsHref(nextActionCategory.summary.category)}
+              className="inline-flex min-h-[44px] shrink-0 items-center bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] dark:bg-[#FFC72C] dark:text-[#002855]"
+            >
+              Find Next Shift →
+            </Link>
+          )}
+        </div>
+      )}
 
       {/* Incomplete / Active Categories ("Up Next") */}
       {progress.categories.length > 0 ? (

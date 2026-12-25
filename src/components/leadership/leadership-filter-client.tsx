@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { runViewTransition } from "@/lib/ui/view-transition";
 
 export type LeadershipFilterKey =
   | "all"
@@ -8,19 +9,61 @@ export type LeadershipFilterKey =
   | "committee_chairs"
   | "faculty_advisors";
 
-interface LeadershipGroupSection {
+export interface LeadershipGroupSection {
   key: Exclude<LeadershipFilterKey, "all">;
   label: string;
   count: number;
   node: React.ReactNode;
 }
 
-export function LeadershipFilterClient({
-  sections,
-}: {
+export interface LeadershipSemesterView {
+  id: string;
+  slug: string;
+  name: string;
+  isActive: boolean;
   sections: LeadershipGroupSection[];
+}
+
+export function LeadershipFilterClient({
+  semesterViews,
+  defaultSemesterSlug,
+}: {
+  semesterViews: LeadershipSemesterView[];
+  defaultSemesterSlug: string;
 }) {
+  const [selectedSlug, setSelectedSlug] = React.useState(defaultSemesterSlug);
   const [filter, setFilter] = React.useState<LeadershipFilterKey>("all");
+
+  // Read ?semester= client-side so /leadership remains static ISR (P3)
+  React.useEffect(() => {
+    const slug = new URLSearchParams(window.location.search).get("semester");
+    if (slug && semesterViews.some((s) => s.slug === slug)) {
+      setSelectedSlug(slug);
+    }
+  }, [semesterViews]);
+
+  const selectSemester = React.useCallback((slug: string) => {
+    runViewTransition(() => {
+      setSelectedSlug(slug);
+      setFilter("all");
+    });
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      url.searchParams.set("semester", slug);
+      window.history.replaceState(null, "", url.toString());
+    }
+  }, []);
+
+  const activeView = React.useMemo(
+    () =>
+      semesterViews.find((s) => s.slug === selectedSlug) ?? semesterViews[0],
+    [semesterViews, selectedSlug]
+  );
+
+  const sections = React.useMemo(
+    () => activeView?.sections ?? [],
+    [activeView]
+  );
 
   const visibleSections = React.useMemo(
     () =>
@@ -37,6 +80,49 @@ export function LeadershipFilterClient({
 
   return (
     <div>
+      {semesterViews.length > 1 && (
+        <div
+          className="border-b"
+          style={{
+            backgroundColor: "var(--bg-surface)",
+            borderColor: "var(--border-rule)",
+          }}
+        >
+          <div className="mx-auto flex w-full flex-wrap items-center gap-2 px-4 py-3 sm:px-6 lg:px-10 xl:px-14">
+            <span
+              className="mr-1 font-tech text-xs font-semibold uppercase tracking-wider"
+              style={{ color: "var(--text-muted)" }}
+            >
+              Term:
+            </span>
+            {semesterViews.map((sem) => {
+              const isSelected = sem.slug === activeView?.slug;
+              return (
+                <button
+                  key={sem.id}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => selectSemester(sem.slug)}
+                  className="inline-flex min-h-[44px] items-center border px-3.5 font-ui text-xs font-semibold transition-colors"
+                  style={{
+                    borderColor: isSelected
+                      ? "var(--brand-ieee-blue)"
+                      : "var(--border-rule)",
+                    backgroundColor: isSelected
+                      ? "#002855"
+                      : "var(--bg-canvas)",
+                    color: isSelected ? "#FFFFFF" : "var(--text-primary)",
+                  }}
+                >
+                  {sem.name}
+                  {sem.isActive ? " · Current" : ""}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {sections.length > 1 && (
         <div
           className="border-b"
@@ -54,11 +140,9 @@ export function LeadershipFilterClient({
               type="button"
               role="tab"
               aria-selected={filter === "all"}
-              onClick={() => setFilter("all")}
-              className="-mb-px inline-flex min-h-[48px] min-w-[44px] shrink-0 items-center justify-center gap-2 whitespace-nowrap border-b-2 px-1.5 font-ui text-sm font-semibold transition-colors hover:opacity-80"
+              onClick={() => runViewTransition(() => setFilter("all"))}
+              className="tab-underline -mb-px inline-flex min-h-[48px] min-w-[44px] shrink-0 items-center justify-center gap-2 whitespace-nowrap px-1.5 font-ui text-sm font-semibold hover:opacity-80"
               style={{
-                borderColor:
-                  filter === "all" ? "var(--brand-gold)" : "transparent",
                 color:
                   filter === "all"
                     ? "var(--text-primary)"
@@ -82,10 +166,9 @@ export function LeadershipFilterClient({
                   type="button"
                   role="tab"
                   aria-selected={active}
-                  onClick={() => setFilter(section.key)}
-                  className="-mb-px inline-flex min-h-[48px] min-w-[44px] shrink-0 items-center justify-center gap-2 whitespace-nowrap border-b-2 px-1.5 font-ui text-sm font-semibold transition-colors hover:opacity-80"
+                  onClick={() => runViewTransition(() => setFilter(section.key))}
+                  className="tab-underline -mb-px inline-flex min-h-[48px] min-w-[44px] shrink-0 items-center justify-center gap-2 whitespace-nowrap px-1.5 font-ui text-sm font-semibold hover:opacity-80"
                   style={{
-                    borderColor: active ? "var(--brand-gold)" : "transparent",
                     color: active
                       ? "var(--text-primary)"
                       : "var(--text-muted)",
@@ -105,7 +188,7 @@ export function LeadershipFilterClient({
         </div>
       )}
 
-      <div key={filter} className="stream-reveal">
+      <div key={`${activeView?.slug ?? "default"}-${filter}`} className="stream-reveal">
         {visibleSections.map((section) => (
           <React.Fragment key={section.key}>{section.node}</React.Fragment>
         ))}

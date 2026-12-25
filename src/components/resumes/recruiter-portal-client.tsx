@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ChevronDown, Download, ExternalLink, Mail, Search } from "lucide-react";
+import { Download, ExternalLink, Mail, Search } from "lucide-react";
 import {
   SEEKING_LABELS,
   type PublicRecruiterResumeEntry,
@@ -78,12 +78,11 @@ export function RecruiterPortalClient({
 
         <div className="flex flex-wrap items-center gap-2">
           {majors.length > 0 && (
-            <div className="relative w-full sm:w-auto">
-              <select
+            <select
                 aria-label="Filter by major"
                 value={majorFilter}
                 onChange={(e) => setMajorFilter(e.target.value)}
-                className="min-h-[44px] w-full appearance-none border px-3 pr-10 text-xs sm:w-auto"
+                className="min-h-[44px] w-full select-clean border px-3 pr-10 text-xs sm:w-auto"
                 style={{
                   backgroundColor: "var(--bg-canvas)",
                   borderColor: "var(--border-rule)",
@@ -97,20 +96,13 @@ export function RecruiterPortalClient({
                   </option>
                 ))}
               </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                style={{ color: "var(--text-muted)" }}
-                aria-hidden="true"
-              />
-            </div>
           )}
 
-          <div className="relative w-full sm:w-auto">
-            <select
+          <select
               aria-label="Filter by seeking type"
               value={seekingFilter}
               onChange={(e) => setSeekingFilter(e.target.value)}
-              className="min-h-[44px] w-full appearance-none border px-3 pr-10 text-xs sm:w-auto"
+              className="min-h-[44px] w-full select-clean border px-3 pr-10 text-xs sm:w-auto"
               style={{
                 backgroundColor: "var(--bg-canvas)",
                 borderColor: "var(--border-rule)",
@@ -124,20 +116,13 @@ export function RecruiterPortalClient({
                 </option>
               ))}
             </select>
-            <ChevronDown
-              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-              style={{ color: "var(--text-muted)" }}
-              aria-hidden="true"
-            />
-          </div>
 
           {gradTerms.length > 0 && (
-            <div className="relative w-full sm:w-auto">
-              <select
+            <select
                 aria-label="Filter by graduation term"
                 value={gradFilter}
                 onChange={(e) => setGradFilter(e.target.value)}
-                className="min-h-[44px] w-full appearance-none border px-3 pr-10 text-xs tabular-nums sm:w-auto"
+                className="min-h-[44px] w-full select-clean border px-3 pr-10 text-xs tabular-nums sm:w-auto"
                 style={{
                   backgroundColor: "var(--bg-canvas)",
                   borderColor: "var(--border-rule)",
@@ -151,12 +136,6 @@ export function RecruiterPortalClient({
                   </option>
                 ))}
               </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                style={{ color: "var(--text-muted)" }}
-                aria-hidden="true"
-              />
-            </div>
           )}
 
           {filtered.length > 0 && (

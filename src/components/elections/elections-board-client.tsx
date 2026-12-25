@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { CheckCircle2, ChevronDown, Lock, UserPlus, Vote, XCircle } from "lucide-react";
+import { CheckCircle2, Lock, UserPlus, Vote, XCircle } from "lucide-react";
 import type {
   ElectionNominationRow,
   ElectionPositionRow,
@@ -378,12 +378,11 @@ export function ElectionsBoardClient({
               }}
             >
               <input type="hidden" name="election_id" value={election.id} />
-              <div className="relative">
-                <select
+              <select
                   name="position_id"
                   required
                   aria-label="Position to nominate for"
-                  className="min-h-[44px] appearance-none border pl-3 pr-10 text-xs"
+                  className="min-h-[44px] select-clean border pl-3 pr-10 text-xs"
                   style={{
                     backgroundColor: "var(--bg-canvas)",
                     borderColor: "var(--border-rule)",
@@ -397,19 +396,12 @@ export function ElectionsBoardClient({
                     </option>
                   ))}
                 </select>
-                <ChevronDown
-                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                  style={{ color: "var(--text-muted)" }}
-                  aria-hidden="true"
-                />
-              </div>
 
-              <div className="relative">
-                <select
+              <select
                   name="nominee_profile_id"
                   required
                   aria-label="Member to nominate"
-                  className="min-h-[44px] appearance-none border pl-3 pr-10 text-xs"
+                  className="min-h-[44px] select-clean border pl-3 pr-10 text-xs"
                   style={{
                     backgroundColor: "var(--bg-canvas)",
                     borderColor: "var(--border-rule)",
@@ -423,12 +415,6 @@ export function ElectionsBoardClient({
                     </option>
                   ))}
                 </select>
-                <ChevronDown
-                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                  style={{ color: "var(--text-muted)" }}
-                  aria-hidden="true"
-                />
-              </div>
 
               <button
                 type="submit"

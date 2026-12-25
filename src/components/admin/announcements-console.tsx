@@ -1,13 +1,14 @@
 "use client";
 
 import * as React from "react";
-import { AlertTriangle, CheckCircle2, ChevronDown, Mail, Send, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Mail, Send, XCircle } from "lucide-react";
 import { StatusLabel } from "@/components/ui/status-label";
 import type { MailerConfigSummary } from "@/lib/email/mailer";
 import {
   sendTargetedAnnouncementAction,
   type AudienceKey,
 } from "@/app/admin/announcements/actions";
+import { useConfirmDialog } from "@/components/ui/confirm-dialog";
 
 interface EventOption {
   id: string;
@@ -43,6 +44,7 @@ export function AnnouncementsConsole({
     message: string;
   } | null>(null);
   const [isPending, startTransition] = React.useTransition();
+  const { confirm, dialog: confirmDialog } = useConfirmDialog();
 
   const estimatedRecipients =
     audience === "event_registrants"
@@ -61,7 +63,7 @@ export function AnnouncementsConsole({
     typeof remainingDailyQuota === "number" &&
     estimatedQuotaCost > remainingDailyQuota;
 
-  function submitEmail(testOnly: boolean) {
+  async function submitEmail(testOnly: boolean) {
     if (!subject.trim() || !body.trim()) {
       setBanner({
         ok: false,
@@ -70,13 +72,14 @@ export function AnnouncementsConsole({
       return;
     }
 
-    if (
-      !testOnly &&
-      !window.confirm(
-        `Send "${subject.trim()}" via BCC to ${estimatedRecipients} recipient(s)?`
-      )
-    ) {
-      return;
+    if (!testOnly) {
+      const ok = await confirm({
+        title: "Send Chapter Announcement?",
+        description: `Send "${subject.trim()}" via BCC to ${estimatedRecipients} recipient(s)?`,
+        confirmLabel: "Send Announcement",
+        tone: "default",
+      });
+      if (!ok) return;
     }
 
     const fd = new FormData();
@@ -219,12 +222,11 @@ export function AnnouncementsConsole({
               >
                 Target Audience
               </label>
-              <div className="relative">
-                <select
+              <select
                   id="ann-audience"
                   value={audience}
                   onChange={(e) => setAudience(e.target.value as AudienceKey)}
-                  className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                  className="min-h-[44px] w-full select-clean border pl-3 pr-10 text-sm"
                   style={{
                     backgroundColor: "var(--bg-canvas)",
                     borderColor: "var(--border-rule)",
@@ -253,12 +255,6 @@ export function AnnouncementsConsole({
                     Event Registrants (Pick Event)
                   </option>
                 </select>
-                <ChevronDown
-                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                  style={{ color: "var(--text-muted)" }}
-                  aria-hidden="true"
-                />
-              </div>
             </div>
 
             {audience === "event_registrants" && (
@@ -270,12 +266,11 @@ export function AnnouncementsConsole({
                 >
                   Select Event
                 </label>
-                <div className="relative">
-                  <select
+                <select
                     id="ann-event"
                     value={eventId}
                     onChange={(e) => setEventId(e.target.value)}
-                    className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                    className="min-h-[44px] w-full select-clean border pl-3 pr-10 text-sm"
                     style={{
                       backgroundColor: "var(--bg-canvas)",
                       borderColor: "var(--border-rule)",
@@ -288,12 +283,6 @@ export function AnnouncementsConsole({
                       </option>
                     ))}
                   </select>
-                  <ChevronDown
-                    className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                    style={{ color: "var(--text-muted)" }}
-                    aria-hidden="true"
-                  />
-                </div>
               </div>
             )}
           </div>
@@ -485,6 +474,7 @@ export function AnnouncementsConsole({
           </div>
         </aside>
       </div>
+      {confirmDialog}
     </div>
   );
 }

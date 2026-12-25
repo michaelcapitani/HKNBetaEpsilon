@@ -62,9 +62,8 @@ export function ProfileTabsClient({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setTab(item.key)}
-                className="-mb-px inline-flex min-h-[48px] items-center border-b-2 px-2 font-ui text-sm font-semibold transition-colors hover:opacity-80 sm:px-0"
+                className="tab-underline -mb-px inline-flex min-h-[48px] items-center px-2 font-ui text-sm font-semibold hover:opacity-80 sm:px-0"
                 style={{
-                  borderColor: active ? "var(--brand-gold)" : "transparent",
                   color: active ? "var(--text-primary)" : "var(--text-muted)",
                 }}
               >

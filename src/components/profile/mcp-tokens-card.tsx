@@ -451,12 +451,11 @@ export function McpTokensCard({
             >
               Expiration
             </label>
-            <div className="relative">
-              <select
+            <select
                 id="mcp-token-expiry"
                 value={expiryValue}
                 onChange={(e) => setExpiryValue(e.target.value)}
-                className="min-h-[44px] w-full appearance-none border px-3 pr-10 text-sm"
+                className="min-h-[44px] w-full select-clean border px-3 pr-10 text-sm"
                 style={{
                   backgroundColor: "var(--bg-canvas)",
                   borderColor: "var(--border-rule)",
@@ -469,12 +468,6 @@ export function McpTokensCard({
                   </option>
                 ))}
               </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                style={{ color: "var(--text-muted)" }}
-                aria-hidden="true"
-              />
-            </div>
           </div>
         </div>
 

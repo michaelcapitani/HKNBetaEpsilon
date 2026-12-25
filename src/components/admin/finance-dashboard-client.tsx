@@ -1,19 +1,16 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
-  AlertTriangle,
-  CalendarCheck,
   Check,
   CheckCircle2,
-  ChevronDown,
   Coffee,
   Download,
   ExternalLink,
   Plus,
   Receipt,
-  XCircle,
 } from "lucide-react";
 import {
   confirmEventFinancialsAction,
@@ -23,6 +20,27 @@ import {
   upsertCategoryBudgetAction,
 } from "@/app/admin/finance/actions";
 import { StatusLabel } from "@/components/ui/status-label";
+import { ResponsiveDataTable } from "@/components/ui/responsive-data-table";
+import { ConsoleBanner } from "@/components/ui/console-banner";
+import { SlideOverDrawer } from "@/components/ui/slide-over-drawer";
+import { runViewTransition } from "@/lib/ui/view-transition";
+
+// Code-split Budgets & Events tabs so initial Reimbursements/Ledger load stays lean (T3.2)
+const FinanceBudgetsTab = dynamic(
+  () =>
+    import("@/components/admin/finance-budgets-events-tabs").then(
+      (mod) => mod.FinanceBudgetsTab
+    ),
+  { ssr: false }
+);
+
+const FinanceEventsTab = dynamic(
+  () =>
+    import("@/components/admin/finance-budgets-events-tabs").then(
+      (mod) => mod.FinanceEventsTab
+    ),
+  { ssr: false }
+);
 import {
   buildFinanceLedgerCsv,
   computeCategoryBudgetRollup,
@@ -89,6 +107,9 @@ export function FinanceDashboardClient({
     "all" | "pending" | ReimbursementStatus
   >("all");
   const [notesById, setNotesById] = React.useState<Record<string, string>>({});
+  const [reviewingReimbId, setReviewingReimbId] = React.useState<string | null>(
+    null
+  );
 
   // Ledger tab state
   const [ledgerTypeFilter, setLedgerTypeFilter] = React.useState<
@@ -347,8 +368,7 @@ export function FinanceDashboardClient({
           >
             Semester:
           </label>
-          <div className="relative">
-            <select
+          <select
               id="finance-semester-select"
               value={data.activeSemester?.id ?? ""}
               onChange={(e) => {
@@ -359,7 +379,7 @@ export function FinanceDashboardClient({
                     : "/admin/finance"
                 );
               }}
-              className="min-h-[44px] appearance-none border pl-3 pr-10 font-ui text-sm font-semibold"
+              className="min-h-[44px] select-clean border pl-3 pr-10 font-ui text-sm font-semibold"
               style={{
                 backgroundColor: "var(--bg-canvas)",
                 borderColor: "var(--border-rule)",
@@ -373,12 +393,6 @@ export function FinanceDashboardClient({
                 </option>
               ))}
             </select>
-            <ChevronDown
-              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-              style={{ color: "var(--text-muted)" }}
-              aria-hidden={true}
-            />
-          </div>
         </div>
 
         <button
@@ -393,40 +407,11 @@ export function FinanceDashboardClient({
       </div>
 
       {banner && (
-        <div
-          role="status"
-          className="flex items-center justify-between gap-3 border-l-4 px-4 py-3 text-sm"
-          style={{
-            backgroundColor: "var(--bg-surface)",
-            borderColor: banner.ok
-              ? "var(--status-approved)"
-              : "var(--brand-scarlet)",
-          }}
-        >
-          <span className="flex items-center gap-2">
-            {banner.ok ? (
-              <CheckCircle2
-                className="h-4 w-4 shrink-0"
-                style={{ color: "var(--status-approved)" }}
-                aria-hidden={true}
-              />
-            ) : (
-              <XCircle
-                className="h-4 w-4 shrink-0"
-                style={{ color: "var(--brand-scarlet)" }}
-                aria-hidden={true}
-              />
-            )}
-            <span>{banner.message}</span>
-          </span>
-          <button
-            type="button"
-            onClick={() => setBanner(null)}
-            className="min-h-[44px] px-3 font-tech text-xs uppercase underline"
-          >
-            Dismiss
-          </button>
-        </div>
+        <ConsoleBanner
+          tone={banner.ok ? "success" : "error"}
+          message={banner.message}
+          onDismiss={() => setBanner(null)}
+        />
       )}
 
       {/* KPI Summary Strip */}
@@ -607,7 +592,7 @@ export function FinanceDashboardClient({
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => setActiveTab(tab.key)}
+              onClick={() => runViewTransition(() => setActiveTab(tab.key))}
               className="inline-flex min-h-[44px] items-center gap-2 border px-4 font-ui text-xs font-bold uppercase tracking-wider transition-colors"
               style={{
                 borderColor: active
@@ -770,6 +755,18 @@ export function FinanceDashboardClient({
                     style={{ borderColor: "var(--border-rule)" }}
                   >
                     <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setReviewingReimbId(req.id)}
+                        className="inline-flex min-h-[44px] items-center gap-1.5 border px-3 font-ui text-xs font-bold uppercase tracking-wider transition-colors hover:bg-[var(--bg-canvas)]"
+                        style={{
+                          borderColor: "var(--brand-ieee-blue)",
+                          color: "var(--brand-ieee-blue)",
+                        }}
+                      >
+                        <Receipt className="h-3.5 w-3.5" aria-hidden={true} />
+                        <span>Inspect Details →</span>
+                      </button>
                       {req.receipt_signed_url ? (
                         <a
                           href={req.receipt_signed_url}
@@ -781,8 +778,7 @@ export function FinanceDashboardClient({
                             color: "var(--brand-ieee-blue)",
                           }}
                         >
-                          <Receipt className="h-3.5 w-3.5" aria-hidden={true} />
-                          <span>View Receipt</span>
+                          <span>Open Receipt</span>
                           <ExternalLink className="h-3 w-3" aria-hidden={true} />
                         </a>
                       ) : (
@@ -898,14 +894,13 @@ export function FinanceDashboardClient({
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
-              <div className="relative">
-                <select
+              <select
                   aria-label="Filter by type"
                   value={ledgerTypeFilter}
                   onChange={(e) =>
                     setLedgerTypeFilter(e.target.value as "all" | FinanceTxType)
                   }
-                  className="min-h-[44px] appearance-none border pl-3 pr-10 text-xs font-semibold"
+                  className="min-h-[44px] select-clean border pl-3 pr-10 text-xs font-semibold"
                   style={{
                     backgroundColor: "var(--bg-canvas)",
                     borderColor: "var(--border-rule)",
@@ -916,15 +911,8 @@ export function FinanceDashboardClient({
                   <option value="revenue">Revenue</option>
                   <option value="expense">Expense</option>
                 </select>
-                <ChevronDown
-                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                  style={{ color: "var(--text-muted)" }}
-                  aria-hidden={true}
-                />
-              </div>
 
-              <div className="relative">
-                <select
+              <select
                   aria-label="Filter by status"
                   value={ledgerStatusFilter}
                   onChange={(e) =>
@@ -932,7 +920,7 @@ export function FinanceDashboardClient({
                       e.target.value as "all" | FinanceTxStatus
                     )
                   }
-                  className="min-h-[44px] appearance-none border pl-3 pr-10 text-xs font-semibold"
+                  className="min-h-[44px] select-clean border pl-3 pr-10 text-xs font-semibold"
                   style={{
                     backgroundColor: "var(--bg-canvas)",
                     borderColor: "var(--border-rule)",
@@ -944,19 +932,12 @@ export function FinanceDashboardClient({
                   <option value="projected">Projected</option>
                   <option value="void">Void</option>
                 </select>
-                <ChevronDown
-                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                  style={{ color: "var(--text-muted)" }}
-                  aria-hidden={true}
-                />
-              </div>
 
-              <div className="relative">
-                <select
+              <select
                   aria-label="Filter by category"
                   value={ledgerCategoryFilter}
                   onChange={(e) => setLedgerCategoryFilter(e.target.value)}
-                  className="min-h-[44px] appearance-none border pl-3 pr-10 text-xs font-semibold"
+                  className="min-h-[44px] select-clean border pl-3 pr-10 text-xs font-semibold"
                   style={{
                     backgroundColor: "var(--bg-canvas)",
                     borderColor: "var(--border-rule)",
@@ -970,12 +951,6 @@ export function FinanceDashboardClient({
                     </option>
                   ))}
                 </select>
-                <ChevronDown
-                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                  style={{ color: "var(--text-muted)" }}
-                  aria-hidden={true}
-                />
-              </div>
             </div>
 
             <button
@@ -1005,13 +980,12 @@ export function FinanceDashboardClient({
                   <span className="block font-tech text-xs font-bold uppercase">
                     Type
                   </span>
-                  <div className="relative">
-                    <select
+                  <select
                       value={manualType}
                       onChange={(e) =>
                         setManualType(e.target.value as FinanceTxType)
                       }
-                      className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                      className="min-h-[44px] w-full select-clean border pl-3 pr-10 text-sm"
                       style={{
                         backgroundColor: "var(--bg-canvas)",
                         borderColor: "var(--border-rule)",
@@ -1021,27 +995,20 @@ export function FinanceDashboardClient({
                       <option value="revenue">Revenue (+)</option>
                       <option value="expense">Expense (−)</option>
                     </select>
-                    <ChevronDown
-                      className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                      style={{ color: "var(--text-muted)" }}
-                      aria-hidden={true}
-                    />
-                  </div>
                 </label>
 
                 <label className="space-y-1">
                   <span className="block font-tech text-xs font-bold uppercase">
                     Status
                   </span>
-                  <div className="relative">
-                    <select
+                  <select
                       value={manualStatus}
                       onChange={(e) =>
                         setManualStatus(
                           e.target.value as "projected" | "confirmed"
                         )
                       }
-                      className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                      className="min-h-[44px] w-full select-clean border pl-3 pr-10 text-sm"
                       style={{
                         backgroundColor: "var(--bg-canvas)",
                         borderColor: "var(--border-rule)",
@@ -1051,23 +1018,16 @@ export function FinanceDashboardClient({
                       <option value="confirmed">Confirmed</option>
                       <option value="projected">Projected</option>
                     </select>
-                    <ChevronDown
-                      className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                      style={{ color: "var(--text-muted)" }}
-                      aria-hidden={true}
-                    />
-                  </div>
                 </label>
 
                 <label className="space-y-1">
                   <span className="block font-tech text-xs font-bold uppercase">
                     Category
                   </span>
-                  <div className="relative">
-                    <select
+                  <select
                       value={manualCategory}
                       onChange={(e) => setManualCategory(e.target.value)}
-                      className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                      className="min-h-[44px] w-full select-clean border pl-3 pr-10 text-sm"
                       style={{
                         backgroundColor: "var(--bg-canvas)",
                         borderColor: "var(--border-rule)",
@@ -1080,12 +1040,6 @@ export function FinanceDashboardClient({
                         </option>
                       ))}
                     </select>
-                    <ChevronDown
-                      className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                      style={{ color: "var(--text-muted)" }}
-                      aria-hidden={true}
-                    />
-                  </div>
                 </label>
 
                 <label className="space-y-1">
@@ -1193,177 +1147,72 @@ export function FinanceDashboardClient({
             </div>
           </div>
 
-          <div
-            role="region"
-            tabIndex={0}
-            aria-label="Semester ledger transactions"
-            className="hidden overflow-x-auto border md:block"
-            style={{ borderColor: "var(--border-rule)" }}
-          >
-            <table className="w-full min-w-[680px] border-collapse text-left text-sm">
-              <thead>
-                <tr
-                  className="border-b font-tech text-xs uppercase tracking-wider"
-                  style={{
-                    borderColor: "var(--border-rule)",
-                    backgroundColor: "var(--bg-surface)",
-                    color: "var(--text-muted)",
-                  }}
-                >
-                  <th className="px-4 py-3">Date</th>
-                  <th className="px-4 py-3">Description</th>
-                  <th className="px-4 py-3">Category</th>
-                  <th className="px-4 py-3">Source</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3 text-right">Amount</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
+          <ResponsiveDataTable caption="Semester ledger transactions">
+            <thead className="font-tech text-xs uppercase tracking-wider">
+              <tr>
+                <th className="px-4 py-3">Date</th>
+                <th className="px-4 py-3">Description</th>
+                <th className="px-4 py-3">Category</th>
+                <th className="px-4 py-3">Source</th>
+                <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3 text-right">Amount</th>
+                <th className="px-4 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredTransactions.length === 0 ? (
+                <tr>
+                  <td
+                    data-empty="true"
+                    colSpan={7}
+                    className="px-4 py-8 text-center text-xs"
+                    style={{ color: "var(--text-muted)" }}
+                  >
+                    No ledger transactions match the current filters.
+                  </td>
                 </tr>
-              </thead>
-              <tbody
-                className="divide-y divide-[var(--border-rule)]"
-              >
-                {filteredTransactions.length === 0 ? (
-                  <tr>
+              ) : (
+                filteredTransactions.map((tx) => (
+                  <tr
+                    key={tx.id}
+                    style={{
+                      opacity: tx.status === "void" ? 0.55 : 1,
+                    }}
+                  >
                     <td
-                      colSpan={7}
-                      className="px-4 py-8 text-center text-xs"
-                      style={{ color: "var(--text-muted)" }}
+                      data-label="Date"
+                      className="px-4 py-3 font-tech text-xs tabular-nums whitespace-nowrap"
                     >
-                      No ledger transactions match the current filters.
+                      {tx.occurred_on}
                     </td>
-                  </tr>
-                ) : (
-                  filteredTransactions.map((tx) => (
-                    <tr
-                      key={tx.id}
-                      style={{
-                        opacity: tx.status === "void" ? 0.55 : 1,
-                      }}
-                    >
-                      <td className="px-4 py-3 font-tech text-xs tabular-nums whitespace-nowrap">
-                        {tx.occurred_on}
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="font-ui font-semibold">
-                          {tx.description}
-                        </div>
-                        {tx.event_title && (
-                          <div
-                            className="text-xs"
-                            style={{ color: "var(--text-muted)" }}
-                          >
-                            Event: {tx.event_title}
-                          </div>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-xs">{tx.category}</td>
-                      <td className="px-4 py-3 font-tech text-xs">
-                        {FINANCE_TX_SOURCE_LABELS[tx.source]}
-                      </td>
-                      <td className="px-4 py-3">
-                        <StatusLabel
-                          tone={txTone(tx.status)}
-                          label={FINANCE_TX_STATUS_LABELS[tx.status]}
-                        />
-                      </td>
-                      <td
-                        className="px-4 py-3 text-right font-tech font-bold tabular-nums whitespace-nowrap"
-                        style={{
-                          color:
-                            tx.status === "void"
-                              ? "var(--text-muted)"
-                              : tx.tx_type === "revenue"
-                                ? "var(--status-approved)"
-                                : "var(--brand-scarlet)",
-                        }}
-                      >
-                        {tx.tx_type === "revenue" ? "+" : "−"}
-                        {formatCents(tx.amount_cents)}
-                      </td>
-                      <td className="px-4 py-3 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1.5">
-                          {tx.status === "projected" && (
-                            <button
-                              type="button"
-                              disabled={isPending}
-                              onClick={() => handleTxStatus(tx.id, "confirmed")}
-                              className="min-h-[44px] border px-3 font-tech text-xs font-bold uppercase"
-                              style={{
-                                borderColor: "var(--status-approved)",
-                                color: "var(--status-approved)",
-                              }}
-                            >
-                              Confirm
-                            </button>
-                          )}
-                          {tx.status !== "void" && (
-                            <button
-                              type="button"
-                              disabled={isPending}
-                              onClick={() => handleTxStatus(tx.id, "void")}
-                              className="min-h-[44px] border px-3 font-tech text-xs uppercase"
-                              style={{
-                                borderColor: "var(--border-rule)",
-                                color: "var(--text-muted)",
-                              }}
-                            >
-                              Void
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          <div
-            className="divide-y divide-[var(--border-rule)] border md:hidden"
-            style={{ borderColor: "var(--border-rule)" }}
-          >
-            {filteredTransactions.length === 0 ? (
-              <div
-                className="px-4 py-8 text-center text-xs"
-                style={{ color: "var(--text-muted)" }}
-              >
-                No ledger transactions match the current filters.
-              </div>
-            ) : (
-              filteredTransactions.map((tx) => (
-                <article
-                  key={tx.id}
-                  className="space-y-3 p-4"
-                  style={{ opacity: tx.status === "void" ? 0.55 : 1 }}
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0 space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <StatusLabel
-                          tone={txTone(tx.status)}
-                          label={FINANCE_TX_STATUS_LABELS[tx.status]}
-                        />
-                        <span
-                          className="font-tech text-xs tabular-nums"
-                          style={{ color: "var(--text-muted)" }}
-                        >
-                          {tx.occurred_on}
-                        </span>
-                      </div>
-                      <div className="font-ui text-sm font-semibold">
+                    <td data-primary="true" data-label="Description" className="px-4 py-3">
+                      <div className="font-ui font-semibold">
                         {tx.description}
                       </div>
-                      <div
-                        className="text-xs"
-                        style={{ color: "var(--text-secondary)" }}
-                      >
-                        {tx.category} · {FINANCE_TX_SOURCE_LABELS[tx.source]}
-                        {tx.event_title ? ` · Event: ${tx.event_title}` : ""}
-                      </div>
-                    </div>
-                    <div
-                      className="shrink-0 font-tech text-sm font-bold tabular-nums"
+                      {tx.event_title && (
+                        <div
+                          className="text-xs"
+                          style={{ color: "var(--text-muted)" }}
+                        >
+                          Event: {tx.event_title}
+                        </div>
+                      )}
+                    </td>
+                    <td data-label="Category" className="px-4 py-3 text-xs">
+                      {tx.category}
+                    </td>
+                    <td data-label="Source" className="px-4 py-3 font-tech text-xs">
+                      {FINANCE_TX_SOURCE_LABELS[tx.source]}
+                    </td>
+                    <td data-label="Status" className="px-4 py-3">
+                      <StatusLabel
+                        tone={txTone(tx.status)}
+                        label={FINANCE_TX_STATUS_LABELS[tx.status]}
+                      />
+                    </td>
+                    <td
+                      data-label="Amount"
+                      className="px-4 py-3 text-right font-tech font-bold tabular-nums whitespace-nowrap"
                       style={{
                         color:
                           tx.status === "void"
@@ -1375,427 +1224,336 @@ export function FinanceDashboardClient({
                     >
                       {tx.tx_type === "revenue" ? "+" : "−"}
                       {formatCents(tx.amount_cents)}
-                    </div>
-                  </div>
-                  {tx.status !== "void" && (
-                    <div className="flex flex-wrap gap-2">
-                      {tx.status === "projected" && (
-                        <button
-                          type="button"
-                          disabled={isPending}
-                          onClick={() => handleTxStatus(tx.id, "confirmed")}
-                          className="min-h-[44px] border px-3 font-tech text-xs font-bold uppercase"
-                          style={{
-                            borderColor: "var(--status-approved)",
-                            color: "var(--status-approved)",
-                          }}
-                        >
-                          Confirm
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        disabled={isPending}
-                        onClick={() => handleTxStatus(tx.id, "void")}
-                        className="min-h-[44px] border px-3 font-tech text-xs uppercase"
-                        style={{
-                          borderColor: "var(--border-rule)",
-                          color: "var(--text-muted)",
-                        }}
-                      >
-                        Void
-                      </button>
-                    </div>
-                  )}
-                </article>
-              ))
-            )}
-          </div>
+                    </td>
+                    <td
+                      data-actions="true"
+                      data-label="Actions"
+                      className="px-4 py-3 text-right md:whitespace-nowrap"
+                    >
+                      <div className="inline-flex flex-wrap items-center gap-1.5">
+                        {tx.status === "projected" && (
+                          <button
+                            type="button"
+                            disabled={isPending}
+                            onClick={() => handleTxStatus(tx.id, "confirmed")}
+                            className="min-h-[44px] border px-3 font-tech text-xs font-bold uppercase"
+                            style={{
+                              borderColor: "var(--status-approved)",
+                              color: "var(--status-approved)",
+                            }}
+                          >
+                            Confirm
+                          </button>
+                        )}
+                        {tx.status !== "void" && (
+                          <button
+                            type="button"
+                            disabled={isPending}
+                            onClick={() => handleTxStatus(tx.id, "void")}
+                            className="min-h-[44px] border px-3 font-tech text-xs uppercase"
+                            style={{
+                              borderColor: "var(--border-rule)",
+                              color: "var(--text-muted)",
+                            }}
+                          >
+                            Void
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </ResponsiveDataTable>
         </div>
       )}
 
-      {/* TAB 3: CATEGORY BUDGETS */}
+      {/* TAB 3: CATEGORY BUDGETS (code-split, T3.2) */}
       {activeTab === "budgets" && (
-        <div className="grid gap-6 lg:grid-cols-12">
-          <form
-            onSubmit={handleSaveBudget}
-            className="lg:col-span-4 border p-5 space-y-4 self-start"
-            style={{
-              borderColor: "var(--border-rule)",
-              backgroundColor: "var(--bg-surface)",
-            }}
-          >
-            <h3 className="font-editorial text-xl">Set Category Budget</h3>
-            <label className="block space-y-1">
-              <span className="font-tech text-xs font-bold uppercase">
-                Category
-              </span>
-              <div className="relative">
-                <select
-                  value={budgetCategory}
-                  onChange={(e) => setBudgetCategory(e.target.value)}
-                  className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
-                  style={{
-                    backgroundColor: "var(--bg-canvas)",
-                    borderColor: "var(--border-rule)",
-                    color: "var(--text-primary)",
-                  }}
-                >
-                  {FINANCE_CATEGORIES.map((cat) => (
-                    <option key={cat} value={cat}>
-                      {cat}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown
-                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                  style={{ color: "var(--text-muted)" }}
-                  aria-hidden={true}
-                />
-              </div>
-            </label>
-
-            <label className="block space-y-1">
-              <span className="font-tech text-xs font-bold uppercase">
-                Allocated Budget ($)
-              </span>
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                required
-                placeholder="500.00"
-                value={budgetAmount}
-                onChange={(e) => setBudgetAmount(e.target.value)}
-                className="min-h-[44px] w-full border px-3 font-tech text-sm tabular-nums"
-                style={{
-                  backgroundColor: "var(--bg-canvas)",
-                  borderColor: "var(--border-rule)",
-                  color: "var(--text-primary)",
-                }}
-              />
-            </label>
-
-            <label className="block space-y-1">
-              <span className="font-tech text-xs font-bold uppercase">
-                Notes (Optional)
-              </span>
-              <input
-                type="text"
-                placeholder="e.g., Food + supplies for 3 socials"
-                value={budgetNotes}
-                onChange={(e) => setBudgetNotes(e.target.value)}
-                className="min-h-[44px] w-full border px-3 text-sm"
-                style={{
-                  backgroundColor: "var(--bg-canvas)",
-                  borderColor: "var(--border-rule)",
-                  color: "var(--text-primary)",
-                }}
-              />
-            </label>
-
-            <button
-              type="submit"
-              disabled={isPending || !data.activeSemester}
-              className="inline-flex min-h-[44px] w-full items-center justify-center bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
-            >
-              {isPending ? "Saving..." : "Save Category Budget"}
-            </button>
-          </form>
-
-          <div className="lg:col-span-8 space-y-3">
-            {budgetRollup.length === 0 ? (
-              <div
-                className="border p-8 text-center text-sm"
-                style={{
-                  borderColor: "var(--border-rule)",
-                  color: "var(--text-muted)",
-                }}
-              >
-                No category budgets configured for this semester yet.
-              </div>
-            ) : (
-              budgetRollup.map((row) => {
-                const overBudget = row.remainingCents < 0;
-                const clampedPct = Math.min(100, Math.max(0, row.percentUsed));
-                return (
-                  <div
-                    key={row.category}
-                    className="border p-4 space-y-2.5"
-                    style={{
-                      borderColor: "var(--border-rule)",
-                      backgroundColor: "var(--bg-surface)",
-                    }}
-                  >
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <div>
-                        <span className="font-ui text-sm font-bold">
-                          {row.category}
-                        </span>
-                        {row.notes && (
-                          <span
-                            className="ml-2 text-xs"
-                            style={{ color: "var(--text-muted)" }}
-                          >
-                            · {row.notes}
-                          </span>
-                        )}
-                      </div>
-                      <div className="font-tech text-xs font-bold tabular-nums">
-                        {formatCents(row.totalCommittedCents)} /{" "}
-                        {formatCents(row.allocatedCents)}{" "}
-                        <span
-                          style={{
-                            color: overBudget
-                              ? "var(--brand-scarlet)"
-                              : "var(--text-muted)",
-                          }}
-                        >
-                          ({row.percentUsed.toFixed(0)}%)
-                        </span>
-                      </div>
-                    </div>
-
-                    <div
-                      className="h-2.5 w-full overflow-hidden"
-                      style={{ backgroundColor: "var(--bg-canvas)" }}
-                    >
-                      <div
-                        className="h-full transition-all"
-                        style={{
-                          width: `${clampedPct}%`,
-                          backgroundColor: overBudget
-                            ? "var(--brand-scarlet)"
-                            : "var(--brand-ieee-blue)",
-                        }}
-                      />
-                    </div>
-
-                    <div
-                      className="flex flex-wrap items-center justify-between gap-2 font-tech text-xs tabular-nums"
-                      style={{ color: "var(--text-secondary)" }}
-                    >
-                      <span>
-                        Confirmed: {formatCents(row.confirmedSpentCents)} ·
-                        Projected: {formatCents(row.projectedSpentCents)}
-                      </span>
-                      <span
-                        style={{
-                          color: overBudget
-                            ? "var(--brand-scarlet)"
-                            : "var(--status-approved)",
-                        }}
-                      >
-                        {overBudget
-                          ? `Over by ${formatCents(Math.abs(row.remainingCents))}`
-                          : `${formatCents(row.remainingCents)} remaining`}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </div>
+        <FinanceBudgetsTab
+          budgetCategory={budgetCategory}
+          setBudgetCategory={setBudgetCategory}
+          budgetAmount={budgetAmount}
+          setBudgetAmount={setBudgetAmount}
+          budgetNotes={budgetNotes}
+          setBudgetNotes={setBudgetNotes}
+          budgetRollup={budgetRollup}
+          isPending={isPending}
+          hasActiveSemester={Boolean(data.activeSemester)}
+          onSaveBudget={handleSaveBudget}
+        />
       )}
 
-      {/* TAB 4: EVENT FINANCIALS */}
+      {/* TAB 4: EVENT FINANCIALS (code-split, T3.2) */}
       {activeTab === "events" && (
-        <div className="space-y-3">
-          {data.events.length === 0 ? (
-            <div
-              className="border p-8 text-center text-sm"
-              style={{
-                borderColor: "var(--border-rule)",
-                color: "var(--text-muted)",
-              }}
-            >
-              No events found for this semester.
-            </div>
-          ) : (
-            data.events.map((evt) => {
-              const refTime = evt.latest_end_time ?? evt.earliest_start_time;
-              const isPast = refTime
-                ? new Date(refTime).getTime() < nowMs
-                : false;
-              const needsConfirmation = isPast && !evt.finance_confirmed_at;
-              const draft = getEventDraft(evt);
+        <FinanceEventsTab
+          events={data.events}
+          nowMs={nowMs}
+          getEventDraft={getEventDraft}
+          onUpdateDraft={(eventId, draft) =>
+            setEventDrafts((prev) => ({ ...prev, [eventId]: draft }))
+          }
+          onConfirmEvent={handleConfirmEvent}
+          isPending={isPending}
+        />
+      )}
 
-              return (
-                <article
-                  key={evt.id}
-                  className="border p-4 sm:p-5 space-y-3"
-                  style={{
-                    borderColor: needsConfirmation
-                      ? "#FFC72C"
-                      : "var(--border-rule)",
-                    backgroundColor: "var(--bg-surface)",
-                    borderLeft: needsConfirmation
-                      ? "4px solid #FFC72C"
-                      : undefined,
-                  }}
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        {evt.finance_confirmed_at ? (
-                          <StatusLabel tone="approved" label="Confirmed" />
-                        ) : needsConfirmation ? (
-                          <span className="inline-flex items-center gap-1 bg-[#FFC72C] px-2 py-0.5 font-tech text-xs font-bold uppercase text-[#002855]">
-                            <AlertTriangle
-                              className="h-3 w-3"
-                              aria-hidden={true}
-                            />
-                            Needs Confirmation
-                          </span>
-                        ) : (
-                          <StatusLabel tone="pending" label="Upcoming" />
-                        )}
-                        <span
-                          className="font-tech text-xs uppercase"
-                          style={{ color: "var(--text-muted)" }}
-                        >
-                          {evt.event_type}
-                        </span>
-                        {refTime && (
-                          <span
-                            className="font-tech text-xs tabular-nums"
-                            style={{ color: "var(--text-muted)" }}
-                          >
-                            ·{" "}
-                            {new Date(refTime).toLocaleDateString("en-US", {
-                              timeZone: "America/Detroit",
-                            })}
-                          </span>
-                        )}
-                      </div>
-                      <h3 className="font-editorial text-lg">{evt.title}</h3>
-                    </div>
-
-                    <div
-                      className="flex flex-wrap gap-4 font-tech text-xs tabular-nums"
-                      style={{ color: "var(--text-secondary)" }}
-                    >
-                      <div>
-                        <div className="text-xs uppercase opacity-70">
-                          Expected Rev
-                        </div>
-                        <div className="font-bold">
-                          {formatCents(evt.expected_revenue_cents)}
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-xs uppercase opacity-70">
-                          Expected Cost
-                        </div>
-                        <div className="font-bold">
-                          {formatCents(evt.expected_cost_cents)}
-                        </div>
-                      </div>
-                      {evt.finance_confirmed_at && (
-                        <>
-                          <div>
-                            <div className="text-xs uppercase opacity-70">
-                              Actual Rev
-                            </div>
-                            <div
-                              className="font-bold"
-                              style={{ color: "var(--status-approved)" }}
-                            >
-                              {formatCents(evt.actual_revenue_cents)}
-                            </div>
-                          </div>
-                          <div>
-                            <div className="text-xs uppercase opacity-70">
-                              Actual Cost
-                            </div>
-                            <div
-                              className="font-bold"
-                              style={{ color: "var(--brand-scarlet)" }}
-                            >
-                              {formatCents(evt.actual_cost_cents)}
-                            </div>
-                          </div>
-                        </>
-                      )}
-                    </div>
-                  </div>
-
-                  <div
-                    className="flex flex-wrap items-end gap-3 border-t pt-3"
-                    style={{ borderColor: "var(--border-rule)" }}
-                  >
-                    <label className="space-y-1">
-                      <span className="block font-tech text-xs font-bold uppercase">
-                        Actual Revenue ($)
-                      </span>
-                      <input
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        value={draft.revenue}
-                        onChange={(e) =>
-                          setEventDrafts((prev) => ({
-                            ...prev,
-                            [evt.id]: { ...draft, revenue: e.target.value },
-                          }))
-                        }
-                        className="min-h-[44px] w-36 border px-3 font-tech text-sm tabular-nums"
-                        style={{
-                          backgroundColor: "var(--bg-canvas)",
-                          borderColor: "var(--border-rule)",
-                          color: "var(--text-primary)",
-                        }}
-                      />
-                    </label>
-
-                    <label className="space-y-1">
-                      <span className="block font-tech text-xs font-bold uppercase">
-                        Actual Cost ($)
-                      </span>
-                      <input
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        value={draft.cost}
-                        onChange={(e) =>
-                          setEventDrafts((prev) => ({
-                            ...prev,
-                            [evt.id]: { ...draft, cost: e.target.value },
-                          }))
-                        }
-                        className="min-h-[44px] w-36 border px-3 font-tech text-sm tabular-nums"
-                        style={{
-                          backgroundColor: "var(--bg-canvas)",
-                          borderColor: "var(--border-rule)",
-                          color: "var(--text-primary)",
-                        }}
-                      />
-                    </label>
-
+      {/* Slide-Over Reimbursement Review Drawer (preserves scroll position, T3.2) */}
+      {(() => {
+        const req = reviewingReimbId
+          ? data.reimbursements.find((r) => r.id === reviewingReimbId) ?? null
+          : null;
+        const canAction =
+          req !== null &&
+          req.status !== "paid" &&
+          req.status !== "rejected" &&
+          req.status !== "withdrawn";
+        return (
+          <SlideOverDrawer
+            open={Boolean(req)}
+            onClose={() => setReviewingReimbId(null)}
+            eyebrow={
+              req
+                ? `${req.category} · ${req.purchase_date}`
+                : "Reimbursement Review"
+            }
+            title={req?.title || "Reimbursement"}
+            subtitle={
+              req
+                ? `${req.requester_name || req.requester_email || "Member"} · ${formatCents(req.amount_cents)}`
+                : undefined
+            }
+            footer={
+              req && canAction ? (
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  {req.status === "submitted" && (
                     <button
                       type="button"
                       disabled={isPending}
-                      onClick={() => handleConfirmEvent(evt)}
-                      className="inline-flex min-h-[44px] items-center gap-1.5 bg-[#002855] px-4 font-ui text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
+                      onClick={() => {
+                        handleReviewReimbursement(req.id, "approved");
+                        setReviewingReimbId(null);
+                      }}
+                      className="inline-flex min-h-[44px] items-center gap-1.5 border px-3.5 font-ui text-xs font-bold uppercase disabled:opacity-50"
+                      style={{
+                        borderColor: "var(--brand-ieee-blue)",
+                        color: "var(--brand-ieee-blue)",
+                      }}
                     >
-                      <CalendarCheck
-                        className="h-4 w-4"
-                        aria-hidden={true}
-                      />
-                      <span>
-                        {evt.finance_confirmed_at
-                          ? "Update Actuals"
-                          : "Confirm Actuals"}
-                      </span>
+                      <Check className="h-3.5 w-3.5" aria-hidden={true} />
+                      <span>Approve</span>
                     </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    onClick={() => {
+                      handleReviewReimbursement(req.id, "paid");
+                      setReviewingReimbId(null);
+                    }}
+                    className="inline-flex min-h-[44px] items-center gap-1.5 bg-[#002855] px-4 font-ui text-xs font-bold uppercase text-white transition-colors hover:bg-[#001B3A] disabled:opacity-50"
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden={true} />
+                    <span>Mark Paid</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    onClick={() => {
+                      handleReviewReimbursement(req.id, "rejected");
+                      setReviewingReimbId(null);
+                    }}
+                    className="inline-flex min-h-[44px] items-center gap-1.5 border px-3 font-ui text-xs font-bold uppercase disabled:opacity-50"
+                    style={{
+                      borderColor: "var(--brand-scarlet)",
+                      color: "var(--brand-scarlet)",
+                    }}
+                  >
+                    <span>Reject</span>
+                  </button>
+                </div>
+              ) : undefined
+            }
+          >
+            {req && (
+              <div className="space-y-5 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <StatusLabel
+                    tone={reimbursementTone(req.status)}
+                    label={REIMBURSEMENT_STATUS_LABELS[req.status]}
+                  />
+                  <span className="font-tech text-2xl font-bold tabular-nums">
+                    {formatCents(req.amount_cents)}
+                  </span>
+                </div>
+
+                <dl
+                  className="grid grid-cols-2 gap-3 border-y py-4 text-xs"
+                  style={{ borderColor: "var(--border-rule)" }}
+                >
+                  <div>
+                    <dt
+                      className="font-tech uppercase"
+                      style={{ color: "var(--text-muted)" }}
+                    >
+                      Requester
+                    </dt>
+                    <dd className="font-semibold mt-0.5">
+                      {req.requester_name || req.requester_email || "Member"}
+                    </dd>
                   </div>
-                </article>
-              );
-            })
-          )}
-        </div>
-      )}
+                  <div>
+                    <dt
+                      className="font-tech uppercase"
+                      style={{ color: "var(--text-muted)" }}
+                    >
+                      Payment Method
+                    </dt>
+                    <dd className="font-tech font-semibold mt-0.5">
+                      {PAYMENT_METHOD_LABELS[req.payment_method]}
+                      {req.payment_handle ? `: ${req.payment_handle}` : ""}
+                    </dd>
+                  </div>
+                  {req.vendor && (
+                    <div>
+                      <dt
+                        className="font-tech uppercase"
+                        style={{ color: "var(--text-muted)" }}
+                      >
+                        Vendor
+                      </dt>
+                      <dd className="mt-0.5">{req.vendor}</dd>
+                    </div>
+                  )}
+                  {req.event_title && (
+                    <div>
+                      <dt
+                        className="font-tech uppercase"
+                        style={{ color: "var(--text-muted)" }}
+                      >
+                        Linked Event
+                      </dt>
+                      <dd className="mt-0.5">{req.event_title}</dd>
+                    </div>
+                  )}
+                </dl>
+
+                {req.notes && (
+                  <div className="space-y-1">
+                    <div
+                      className="font-tech text-xs font-bold uppercase tracking-wider"
+                      style={{ color: "var(--text-muted)" }}
+                    >
+                      Requester Notes
+                    </div>
+                    <p
+                      className="border-l-2 pl-3 text-xs leading-relaxed"
+                      style={{
+                        borderColor: "var(--border-rule)",
+                        color: "var(--text-secondary)",
+                      }}
+                    >
+                      {req.notes}
+                    </p>
+                  </div>
+                )}
+
+                {req.reviewer_notes && (
+                  <div className="space-y-1">
+                    <div
+                      className="font-tech text-xs font-bold uppercase tracking-wider"
+                      style={{ color: "var(--text-muted)" }}
+                    >
+                      Recorded Treasurer Note
+                    </div>
+                    <p
+                      className="text-xs leading-relaxed"
+                      style={{ color: "var(--text-secondary)" }}
+                    >
+                      {req.reviewer_notes}
+                    </p>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap gap-2">
+                  {req.receipt_signed_url ? (
+                    <a
+                      href={req.receipt_signed_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 border px-3.5 font-ui text-xs font-bold uppercase tracking-wider hover:bg-[var(--bg-surface)]"
+                      style={{
+                        borderColor: "var(--brand-ieee-blue)",
+                        color: "var(--brand-ieee-blue)",
+                      }}
+                    >
+                      <Receipt className="h-4 w-4" aria-hidden={true} />
+                      <span>Open Signed Receipt</span>
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden={true} />
+                    </a>
+                  ) : (
+                    <span
+                      className="font-tech text-xs"
+                      style={{ color: "var(--text-muted)" }}
+                    >
+                      No receipt uploaded for this request.
+                    </span>
+                  )}
+
+                  {canAction &&
+                    req.payment_method === "venmo" &&
+                    req.payment_handle?.trim() && (
+                      <a
+                        href={`https://venmo.com/${encodeURIComponent(
+                          req.payment_handle.trim().replace(/^@/, "")
+                        )}?txn=pay&amount=${(req.amount_cents / 100).toFixed(
+                          2
+                        )}&note=${encodeURIComponent(
+                          "IEEE-HKN Reimbursement: " + req.title
+                        )}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-[44px] items-center gap-1.5 bg-[#FFC72C] px-3.5 font-ui text-xs font-bold uppercase text-[#002855]"
+                      >
+                        <span>Pay on Venmo</span>
+                        <ExternalLink className="h-3.5 w-3.5" aria-hidden={true} />
+                      </a>
+                    )}
+                </div>
+
+                {canAction && (
+                  <label className="block space-y-1.5">
+                    <span
+                      className="block font-tech text-xs font-bold uppercase tracking-wider"
+                      style={{ color: "var(--text-muted)" }}
+                    >
+                      Treasurer Review Note
+                    </span>
+                    <textarea
+                      rows={3}
+                      placeholder="Optional note (e.g., Venmo transaction ref, partial adjustment reason)..."
+                      value={notesById[req.id] ?? ""}
+                      onChange={(e) =>
+                        setNotesById((prev) => ({
+                          ...prev,
+                          [req.id]: e.target.value,
+                        }))
+                      }
+                      className="min-h-[44px] w-full border p-3 text-xs"
+                      style={{
+                        borderColor: "var(--border-rule)",
+                        backgroundColor: "var(--bg-canvas)",
+                        color: "var(--text-primary)",
+                      }}
+                    />
+                  </label>
+                )}
+              </div>
+            )}
+          </SlideOverDrawer>
+        );
+      })()}
     </div>
   );
 }

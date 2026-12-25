@@ -3,7 +3,6 @@
 import * as React from "react";
 import Link from "next/link";
 import {
-  ChevronDown,
   ExternalLink,
   Github,
   Globe,
@@ -221,9 +220,8 @@ export function MemberDirectoryClient({
               role="tab"
               aria-selected={active}
               onClick={() => setSegment(tab.key)}
-              className="inline-flex min-h-[48px] items-center gap-2 border-b-2 font-ui text-xs font-bold uppercase tracking-wider transition-colors"
+              className="tab-underline -mb-px inline-flex min-h-[48px] items-center gap-2 font-ui text-xs font-bold uppercase tracking-wider"
               style={{
-                borderColor: active ? "var(--brand-gold)" : "transparent",
                 color: active ? "var(--text-primary)" : "var(--text-muted)",
               }}
             >
@@ -269,12 +267,11 @@ export function MemberDirectoryClient({
         {isFullDirectory && (
           <div className="flex flex-wrap items-center gap-3">
             {initiationTerms.length > 0 && (
-              <div className="relative w-full sm:w-auto">
-                <select
+              <select
                   aria-label="Filter by initiation semester"
                   value={termFilter}
                   onChange={(e) => setTermFilter(e.target.value)}
-                  className="min-h-[44px] w-full appearance-none border px-3 pr-10 text-xs font-medium sm:w-auto"
+                  className="min-h-[44px] w-full select-clean border px-3 pr-10 text-xs font-medium sm:w-auto"
                   style={{
                     backgroundColor: "var(--bg-canvas)",
                     borderColor: "var(--border-rule)",
@@ -288,21 +285,14 @@ export function MemberDirectoryClient({
                     </option>
                   ))}
                 </select>
-                <ChevronDown
-                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                  style={{ color: "var(--text-muted)" }}
-                  aria-hidden="true"
-                />
-              </div>
             )}
 
             {majors.length > 0 && (
-              <div className="relative w-full sm:w-auto">
-                <select
+              <select
                   aria-label="Filter by field of study"
                   value={majorFilter}
                   onChange={(e) => setMajorFilter(e.target.value)}
-                  className="min-h-[44px] w-full appearance-none border px-3 pr-10 text-xs font-medium sm:w-auto"
+                  className="min-h-[44px] w-full select-clean border px-3 pr-10 text-xs font-medium sm:w-auto"
                   style={{
                     backgroundColor: "var(--bg-canvas)",
                     borderColor: "var(--border-rule)",
@@ -316,21 +306,14 @@ export function MemberDirectoryClient({
                     </option>
                   ))}
                 </select>
-                <ChevronDown
-                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                  style={{ color: "var(--text-muted)" }}
-                  aria-hidden="true"
-                />
-              </div>
             )}
 
             {eecsCourses.length > 0 && (
-              <div className="relative w-full sm:w-auto">
-                <select
+              <select
                   aria-label="Filter by EECS class taken"
                   value={courseFilter}
                   onChange={(e) => setCourseFilter(e.target.value)}
-                  className="min-h-[44px] w-full appearance-none border px-3 pr-10 font-tech text-xs font-medium tabular-nums sm:w-auto"
+                  className="min-h-[44px] w-full select-clean border px-3 pr-10 font-tech text-xs font-medium tabular-nums sm:w-auto"
                   style={{
                     backgroundColor: "var(--bg-canvas)",
                     borderColor: "var(--border-rule)",
@@ -344,12 +327,6 @@ export function MemberDirectoryClient({
                     </option>
                   ))}
                 </select>
-                <ChevronDown
-                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                  style={{ color: "var(--text-muted)" }}
-                  aria-hidden="true"
-                />
-              </div>
             )}
 
             <label

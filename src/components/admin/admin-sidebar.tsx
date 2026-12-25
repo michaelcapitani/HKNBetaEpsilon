@@ -9,7 +9,6 @@ import {
   Briefcase,
   Calendar,
   Camera,
-  ChevronDown,
   Coffee,
   DollarSign,
   Eye,
@@ -374,13 +373,12 @@ export function AdminSidebar({
               <Eye className="h-3.5 w-3.5" aria-hidden={true} />
               <span>View Site As</span>
             </label>
-            <div className="relative">
-              <select
+            <select
                 id="admin-sidebar-view-as"
                 value={viewAs ?? ""}
                 disabled={viewAsPending}
                 onChange={(e) => void handleViewAsChange(e.target.value)}
-                className="min-h-[44px] w-full appearance-none border pl-3 pr-10 font-ui text-xs font-semibold disabled:opacity-60"
+                className="min-h-[44px] w-full select-clean border pl-3 pr-10 font-ui text-xs font-semibold disabled:opacity-60"
                 style={{
                   borderColor: "var(--border-rule)",
                   backgroundColor: "var(--bg-canvas)",
@@ -396,12 +394,6 @@ export function AdminSidebar({
                   </option>
                 ))}
               </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                style={{ color: "var(--text-muted)" }}
-                aria-hidden={true}
-              />
-            </div>
           </div>
         )}
       </div>

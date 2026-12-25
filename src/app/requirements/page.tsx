@@ -1,13 +1,7 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { MarkdownContent } from "@/components/ui/markdown-content";
-import { LedgerSkeleton } from "@/components/ui/section-skeleton";
+import { RequirementsHubClient } from "@/components/requirements/requirements-hub-client";
 import {
-  RequirementsHubClient,
-  type RequirementsTabKey,
-} from "@/components/requirements/requirements-hub-client";
-import {
-  getActiveSemester,
   getRequirementCategories,
   getSiteContentMap,
 } from "@/lib/cms/queries";
@@ -71,49 +65,21 @@ const REQUIREMENTS_FAQ_JSON_LD = {
   ],
 };
 
-function parseTab(raw?: string): RequirementsTabKey {
-  if (raw === "electing" || raw === "active" || raw === "invitation") {
-    return raw;
-  }
-  return "invitation";
-}
-
-async function RequirementsHubStream({
-  initialTab,
-}: {
-  initialTab: RequirementsTabKey;
-}) {
-  const [content, undergradResult, gradResult, activeResult] = await Promise.all([
+export default async function RequirementsHubPage() {
+  // Single consolidated requirement categories query + content map for static ISR (P3)
+  const [content, allCategoriesResult] = await Promise.all([
     getSiteContentMap(["req_invitation", "req_electing", "req_active"]),
-    getRequirementCategories("electee_undergrad"),
-    getRequirementCategories("electee_grad"),
-    getRequirementCategories("active_member"),
+    getRequirementCategories(),
   ]);
 
-  return (
-    <RequirementsHubClient
-      initialTab={initialTab}
-      semesterName={undergradResult.semester.name}
-      undergradCategories={undergradResult.categories}
-      gradCategories={gradResult.categories}
-      activeCategories={activeResult.categories}
-      invitationHtml={<MarkdownContent source={content.req_invitation?.body_md || ""} />}
-      electingNotesHtml={<MarkdownContent source={content.req_electing?.body_md || ""} />}
-      activeNotesHtml={<MarkdownContent source={content.req_active?.body_md || ""} />}
-    />
+  const { semester, categories } = allCategoriesResult;
+  const undergradCategories = categories.filter(
+    (c) => c.track === "electee_undergrad"
   );
-}
-
-export default async function RequirementsHubPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ tab?: string }>;
-}) {
-  const [{ tab }, semester] = await Promise.all([
-    searchParams,
-    getActiveSemester(),
-  ]);
-  const initialTab = parseTab(tab);
+  const gradCategories = categories.filter((c) => c.track === "electee_grad");
+  const activeCategories = categories.filter(
+    (c) => c.track === "active_member"
+  );
 
   return (
     <div>
@@ -123,21 +89,27 @@ export default async function RequirementsHubPage({
           __html: safeJsonLd(REQUIREMENTS_FAQ_JSON_LD),
         }}
       />
+
+      {/* Utility Open-Canvas Masthead with 2px IEEE Blue/Gold top rule (T2.2) */}
       <section
         className="border-b"
         style={{
-          backgroundColor: "var(--bg-surface)",
+          backgroundColor: "var(--bg-canvas)",
           borderColor: "var(--border-rule)",
         }}
       >
-        <div className="mx-auto w-full px-4 py-8 sm:px-6 sm:py-10 lg:px-10 xl:px-14 space-y-2">
+        <div className="flex w-full" aria-hidden="true">
+          <div className="h-[2px] w-2/3 bg-[var(--brand-ieee-blue)]" />
+          <div className="h-[2px] flex-1 bg-[#FFC72C]" />
+        </div>
+        <div className="mx-auto w-full px-4 py-6 sm:px-6 sm:py-7 lg:px-10 xl:px-14 space-y-1.5">
           <div
             className="font-tech text-xs font-semibold uppercase tracking-wider"
             style={{ color: "var(--brand-ieee-blue)" }}
           >
             Membership Pathways · {semester.name}
           </div>
-          <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
+          <h1 className="font-editorial text-2xl sm:text-4xl font-normal text-balance">
             IEEE-Eta Kappa Nu Requirements
           </h1>
           <p
@@ -150,15 +122,21 @@ export default async function RequirementsHubPage({
         </div>
       </section>
 
-      <Suspense
-        fallback={
-          <div className="mx-auto w-full px-4 py-10 sm:px-6 lg:px-10 xl:px-14">
-            <LedgerSkeleton rows={5} label="Loading requirements" />
-          </div>
+      <RequirementsHubClient
+        semesterName={semester.name}
+        undergradCategories={undergradCategories}
+        gradCategories={gradCategories}
+        activeCategories={activeCategories}
+        invitationHtml={
+          <MarkdownContent source={content.req_invitation?.body_md || ""} />
         }
-      >
-        <RequirementsHubStream initialTab={initialTab} />
-      </Suspense>
+        electingNotesHtml={
+          <MarkdownContent source={content.req_electing?.body_md || ""} />
+        }
+        activeNotesHtml={
+          <MarkdownContent source={content.req_active?.body_md || ""} />
+        }
+      />
     </div>
   );
 }

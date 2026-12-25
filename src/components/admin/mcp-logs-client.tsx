@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ArrowDownWideNarrow, ChevronDown, Search, Terminal, X } from "lucide-react";
+import { ArrowDownWideNarrow, Search, Terminal, X } from "lucide-react";
 import { StatusLabel, type StatusTone } from "@/components/ui/status-label";
 
 export interface AdminMcpLogRow {
@@ -307,12 +307,11 @@ export function McpLogsClient({ logs }: { logs: AdminMcpLogRow[] }) {
             >
               Filter by Tool
             </label>
-            <div className="relative">
-              <select
+            <select
                 id="mcp-filter-tool-select"
                 value={selectedTool}
                 onChange={(e) => setSelectedTool(e.target.value)}
-                className="min-h-[44px] w-full appearance-none border pl-3 pr-10 font-tech text-xs focus:outline-none"
+                className="min-h-[44px] w-full select-clean border pl-3 pr-10 font-tech text-xs focus:outline-none"
                 style={{
                   borderColor: "var(--border-rule)",
                   backgroundColor: "var(--bg-canvas)",
@@ -326,12 +325,6 @@ export function McpLogsClient({ logs }: { logs: AdminMcpLogRow[] }) {
                   </option>
                 ))}
               </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                style={{ color: "var(--text-muted)" }}
-                aria-hidden={true}
-              />
-            </div>
           </div>
         </div>
 

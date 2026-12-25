@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { Award, ExternalLink, GraduationCap, Users } from "lucide-react";
+import { Award, ExternalLink, Users } from "lucide-react";
 import { HairlineSection } from "@/components/ui/hairline-section";
-import { DisclosureRow } from "@/components/ui/disclosure-row";
 import { MarkdownContent } from "@/components/ui/markdown-content";
+import { TripleDiamondWatermark } from "@/components/ui/triple-diamond-watermark";
+import { ProfArchiveClient } from "@/components/awards/prof-archive-client";
 import { getChapterAwards, getSiteContentMap } from "@/lib/cms/queries";
 import { createPublicSupabaseClient } from "@/lib/supabase/server";
 import type { ChapterAward } from "@/lib/cms/types";
@@ -361,54 +362,6 @@ async function getChapterAwardsWithStory(): Promise<ChapterAwardWithStory[]> {
   return getChapterAwards();
 }
 
-function ProfAwardLink({
-  entry,
-  prefix,
-}: {
-  entry?: ProfAwardEntry;
-  prefix?: string;
-}) {
-  if (!entry) {
-    return (
-      <span className="text-xs" style={{ color: "var(--text-muted)" }}>
-        —
-      </span>
-    );
-  }
-  const label = prefix ? `${prefix}: ${entry.professor_name}` : entry.professor_name;
-  return (
-    <div className="space-y-0.5">
-      {entry.story_url ? (
-        <a
-          href={entry.story_url}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex min-h-[44px] items-center gap-1.5 font-ui text-sm font-semibold hover:underline"
-          style={{ color: "var(--brand-ieee-blue)" }}
-        >
-          <GraduationCap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span>{label}</span>
-          <ExternalLink className="h-3 w-3 opacity-70" aria-hidden="true" />
-        </a>
-      ) : (
-        <span className="inline-flex min-h-[44px] items-center gap-1.5 font-ui text-sm font-semibold">
-          <GraduationCap
-            className="h-3.5 w-3.5 shrink-0"
-            style={{ color: "var(--brand-ieee-blue)" }}
-            aria-hidden="true"
-          />
-          <span>{label}</span>
-        </span>
-      )}
-      {entry.citation && (
-        <p className="text-xs leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-          {entry.citation}
-        </p>
-      )}
-    </div>
-  );
-}
-
 function ensureIeeeHknProfPrefix(text: string): string {
   return text.replace(
     /(?:IEEE-)?\bHKN Professor of the Year\b/g,
@@ -426,36 +379,49 @@ export default async function AwardsAndTraditionsPage() {
   const mixer = content.awards_faculty_mixer;
   const profIntro = content.awards_prof_of_year;
   const groupedProfRows = groupProfessorAwardsByYear(profEntries);
-  const recentProfRows = groupedProfRows.slice(0, 3);
-  const earlierProfRows = groupedProfRows.slice(3);
   const keyAward = awards.find((a) => a.title.toLowerCase().includes("key"));
   const outstandingAward = awards.find((a) =>
     a.title.toLowerCase().includes("outstanding")
   );
-  const earliestYear =
-    earlierProfRows.length > 0
-      ? earlierProfRows[earlierProfRows.length - 1]?.year
-      : undefined;
-  const latestEarlierYear =
-    earlierProfRows.length > 0 ? earlierProfRows[0]?.year : undefined;
 
   return (
     <div>
-      {/* Hero */}
-      <section className="bg-[#002855] text-white">
-        <div className="mx-auto w-full px-4 py-12 sm:px-6 lg:px-10 xl:px-14 space-y-3">
-          <div className="font-tech text-xs font-semibold uppercase tracking-wider text-[#FFC72C]">
-            Beta Epsilon Chapter · Recognition &amp; Community
+      {/* Persuade Flagship Full-Bleed Navy Masthead (T1.1 / T2.2) */}
+      <section className="relative overflow-hidden bg-[#002855] text-white">
+        <TripleDiamondWatermark
+          variant="onNavy"
+          opacity={0.34}
+          className="absolute -right-8 -top-6 hidden h-40 w-auto lg:block"
+        />
+        <div className="relative mx-auto grid w-full gap-8 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:items-end lg:px-10 xl:px-14">
+          <div className="space-y-3 lg:col-span-8">
+            <div className="border-l-4 border-[#FFC72C] pl-3 font-tech text-xs font-semibold uppercase tracking-wider text-[#FFC72C]">
+              Beta Epsilon Chapter · Recognition &amp; Community
+            </div>
+            <h1 className="font-editorial text-3xl sm:text-5xl font-normal text-balance">
+              Chapter Awards &amp; EECS Traditions
+            </h1>
+            <p className="max-w-3xl text-sm sm:text-base text-slate-200 leading-relaxed">
+              Celebrating Beta Epsilon&apos;s national IEEE-HKN Key &amp;
+              Outstanding Chapter honors, our annual student-voted IEEE-HKN
+              Professor of the Year Awards in ECE and CSE, and the IEEE-HKN
+              Student-Faculty Mixer.
+            </p>
           </div>
-          <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
-            Chapter Awards &amp; EECS Traditions
-          </h1>
-          <p className="max-w-3xl text-sm sm:text-base text-slate-200 leading-relaxed">
-            Celebrating Beta Epsilon&apos;s national IEEE-HKN Key &amp;
-            Outstanding Chapter honors, our annual student-voted IEEE-HKN
-            Professor of the Year Awards in ECE and CSE, and the IEEE-HKN
-            Student-Faculty Mixer.
-          </p>
+
+          <aside className="border-l-2 border-[#FFC72C]/70 pl-4 lg:col-span-4 lg:text-right lg:border-l-0 lg:border-r-2 lg:pl-0 lg:pr-4 space-y-1">
+            <div className="font-tech text-2xl sm:text-3xl font-bold tabular-nums text-[#FFC72C]">
+              10× Key · 6× Outstanding
+            </div>
+            <div className="font-ui text-xs font-semibold uppercase tracking-wider text-slate-200">
+              Consecutive National Distinction · 2014–2025
+            </div>
+          </aside>
+        </div>
+
+        <div className="flex w-full" aria-hidden="true">
+          <div className="ieee-wedge-right h-2 w-[40%] bg-[#FFC72C]" />
+          <div className="h-2 flex-1 bg-[#001B3A]" />
         </div>
       </section>
 
@@ -664,171 +630,8 @@ export default async function AwardsAndTraditionsPage() {
             />
           </div>
 
-          <div className="lg:col-span-8 space-y-5">
-            {/* Mobile Stacked Recent Recipients */}
-            <div
-              className="divide-y border-t border-b md:hidden"
-              style={{ borderColor: "var(--border-rule)" }}
-            >
-              {recentProfRows.map((row) => (
-                <div
-                  key={row.year}
-                  className="py-4 space-y-2"
-                  style={{ borderColor: "var(--border-rule)" }}
-                >
-                  <div className="font-tech text-xs font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
-                    {row.year}
-                  </div>
-                  <div className="space-y-1">
-                    <div className="text-xs" style={{ color: "var(--text-muted)" }}>
-                      ECE Professor of the Year
-                    </div>
-                    <ProfAwardLink entry={row.ece} />
-                  </div>
-                  <div className="space-y-1">
-                    <div className="text-xs" style={{ color: "var(--text-muted)" }}>
-                      CSE Professor of the Year
-                    </div>
-                    <ProfAwardLink entry={row.cse} />
-                  </div>
-                  {row.others.map((other) => (
-                    <div key={other.id} className="space-y-1">
-                      <div className="text-xs" style={{ color: "var(--text-muted)" }}>
-                        {other.department || "EECS"} Professor of the Year
-                      </div>
-                      <ProfAwardLink entry={other} />
-                    </div>
-                  ))}
-                </div>
-              ))}
-            </div>
-
-            {/* Desktop Tabular Recent Recipients */}
-            <div
-              className="hidden md:block border"
-              style={{ borderColor: "var(--border-rule)" }}
-            >
-              <table className="w-full text-left text-sm">
-                <thead
-                  className="border-b font-tech text-xs uppercase tracking-wider"
-                  style={{
-                    borderColor: "var(--border-rule)",
-                    backgroundColor: "var(--bg-surface)",
-                    color: "var(--text-muted)",
-                  }}
-                >
-                  <tr>
-                    <th className="px-4 py-3">Year</th>
-                    <th className="px-4 py-3">ECE Professor of the Year</th>
-                    <th className="px-4 py-3">CSE Professor of the Year</th>
-                  </tr>
-                </thead>
-                <tbody
-                  className="divide-y"
-                  style={{ borderColor: "var(--border-rule)" }}
-                >
-                  {recentProfRows.map((row) => (
-                    <tr key={row.year}>
-                      <td className="px-4 py-3 font-tech font-bold tabular-nums align-top">
-                        {row.year}
-                      </td>
-                      <td className="px-4 py-3 align-top">
-                        <ProfAwardLink entry={row.ece} />
-                      </td>
-                      <td className="px-4 py-3 align-top">
-                        <ProfAwardLink entry={row.cse} />
-                        {row.others.map((other) => (
-                          <div key={other.id} className="mt-1">
-                            <ProfAwardLink
-                              entry={other}
-                              prefix={other.department || undefined}
-                            />
-                          </div>
-                        ))}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Progressive Disclosure: Earlier Recipients */}
-            {earlierProfRows.length > 0 && (
-              <DisclosureRow
-                label={
-                  earliestYear && latestEarlierYear
-                    ? `View Earlier Recipients (${earliestYear}–${latestEarlierYear})`
-                    : "View Earlier Recipients"
-                }
-                badge={`${earlierProfRows.length} years`}
-              >
-                <div className="divide-y md:hidden" style={{ borderColor: "var(--border-rule)" }}>
-                  {earlierProfRows.map((row) => (
-                    <div
-                      key={row.year}
-                      className="py-3 first:pt-0 last:pb-0 space-y-1.5"
-                      style={{ borderColor: "var(--border-rule)" }}
-                    >
-                      <div className="font-tech text-xs font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
-                        {row.year}
-                      </div>
-                      <div className="flex flex-col gap-1">
-                        {row.ece && <ProfAwardLink entry={row.ece} prefix="ECE" />}
-                        {row.cse && <ProfAwardLink entry={row.cse} prefix="CSE" />}
-                        {row.others.map((other) => (
-                          <ProfAwardLink
-                            key={other.id}
-                            entry={other}
-                            prefix={other.department || "EECS"}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="hidden md:block">
-                  <table className="w-full text-left text-sm">
-                    <thead
-                      className="border-b font-tech text-xs uppercase tracking-wider"
-                      style={{
-                        borderColor: "var(--border-rule)",
-                        color: "var(--text-muted)",
-                      }}
-                    >
-                      <tr>
-                        <th className="py-2 pr-4">Year</th>
-                        <th className="py-2 px-4">ECE Professor of the Year</th>
-                        <th className="py-2 pl-4">CSE Professor of the Year</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y" style={{ borderColor: "var(--border-rule)" }}>
-                      {earlierProfRows.map((row) => (
-                        <tr key={row.year}>
-                          <td className="py-2.5 pr-4 font-tech font-bold tabular-nums align-top">
-                            {row.year}
-                          </td>
-                          <td className="py-2.5 px-4 align-top">
-                            <ProfAwardLink entry={row.ece} />
-                          </td>
-                          <td className="py-2.5 pl-4 align-top">
-                            <ProfAwardLink entry={row.cse} />
-                            {row.others.map((other) => (
-                              <div key={other.id} className="mt-1">
-                                <ProfAwardLink
-                                  entry={other}
-                                  prefix={other.department || undefined}
-                                />
-                              </div>
-                            ))}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </DisclosureRow>
-            )}
+          <div className="lg:col-span-8">
+            <ProfArchiveClient years={groupedProfRows} />
           </div>
         </div>
       </HairlineSection>

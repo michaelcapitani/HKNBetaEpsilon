@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Award, Briefcase, ChevronDown, Plus, Trash2 } from "lucide-react";
+import { Award, Briefcase, Plus, Trash2 } from "lucide-react";
 import type { UserProfile } from "@/lib/auth/policy";
 import { StatusLabel } from "@/components/ui/status-label";
 import {
@@ -140,13 +140,12 @@ export function MemberRecognitionManager({
               <span>Grant Member Award</span>
             </div>
 
-            <div className="relative">
-              <select
+            <select
                 name="profile_id"
                 required
                 disabled={!canEdit}
                 defaultValue=""
-                className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                className="min-h-[44px] w-full select-clean border pl-3 pr-10 text-sm"
                 style={{
                   borderColor: "var(--border-input)",
                   backgroundColor: "var(--bg-canvas)",
@@ -162,12 +161,6 @@ export function MemberRecognitionManager({
                   </option>
                 ))}
               </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                style={{ color: "var(--text-muted)" }}
-                aria-hidden="true"
-              />
-            </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
               <input
@@ -278,13 +271,12 @@ export function MemberRecognitionManager({
               the Leadership table.
             </p>
 
-            <div className="relative">
-              <select
+            <select
                 name="profile_id"
                 required
                 disabled={!canEdit}
                 defaultValue=""
-                className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                className="min-h-[44px] w-full select-clean border pl-3 pr-10 text-sm"
                 style={{
                   borderColor: "var(--border-input)",
                   backgroundColor: "var(--bg-canvas)",
@@ -300,12 +292,6 @@ export function MemberRecognitionManager({
                   </option>
                 ))}
               </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                style={{ color: "var(--text-muted)" }}
-                aria-hidden="true"
-              />
-            </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
               <input

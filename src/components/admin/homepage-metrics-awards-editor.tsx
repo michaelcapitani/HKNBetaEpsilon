@@ -6,7 +6,6 @@ import {
   Award,
   BarChart3,
   CheckCircle2,
-  ChevronDown,
   GraduationCap,
   Plus,
   Save,
@@ -25,6 +24,7 @@ import {
   type ProfessorAwardRow,
 } from "@/app/admin/content/awards-actions";
 import type { ChapterAward, ImpactMetric } from "@/lib/cms/types";
+import { useConfirmDialog } from "@/components/ui/confirm-dialog";
 
 interface HomepageMetricsAwardsEditorProps {
   metrics: ImpactMetric[];
@@ -50,6 +50,7 @@ export function HomepageMetricsAwardsEditor({
     message: string;
   } | null>(null);
   const [isPending, startTransition] = React.useTransition();
+  const { confirm, dialog: confirmDialog } = useConfirmDialog();
 
   // New metric form
   const [newMetricLabel, setNewMetricLabel] = React.useState("");
@@ -108,8 +109,14 @@ export function HomepageMetricsAwardsEditor({
     });
   }
 
-  function handleDeleteMetric(metric: ImpactMetric) {
-    if (!window.confirm(`Delete metric "${metric.label}"?`)) return;
+  async function handleDeleteMetric(metric: ImpactMetric) {
+    const ok = await confirm({
+      title: "Delete Impact Metric?",
+      description: `Delete metric "${metric.label}" from the homepage impact strip?`,
+      confirmLabel: "Delete Metric",
+      tone: "danger",
+    });
+    if (!ok) return;
     startTransition(async () => {
       const res = await deleteImpactMetricAction(metric.id);
       setBanner(res);
@@ -159,8 +166,14 @@ export function HomepageMetricsAwardsEditor({
     });
   }
 
-  function handleDeleteAward(award: ChapterAward) {
-    if (!window.confirm(`Delete award "${award.title}"?`)) return;
+  async function handleDeleteAward(award: ChapterAward) {
+    const ok = await confirm({
+      title: "Delete Chapter Award?",
+      description: `Delete award "${award.title}"?`,
+      confirmLabel: "Delete Award",
+      tone: "danger",
+    });
+    if (!ok) return;
     startTransition(async () => {
       const res = await deleteChapterAwardAction(award.id);
       setBanner(res);
@@ -214,12 +227,14 @@ export function HomepageMetricsAwardsEditor({
     });
   }
 
-  function handleDeleteProfAward(entry: ProfessorAwardRow) {
-    if (
-      !window.confirm(
-        `Delete ${entry.academic_year} Professor of the Year entry for "${entry.professor_name}"?`
-      )
-    ) {
+  async function handleDeleteProfAward(entry: ProfessorAwardRow) {
+    const ok = await confirm({
+      title: "Delete Professor of the Year Entry?",
+      description: `Delete ${entry.academic_year} Professor of the Year entry for "${entry.professor_name}"?`,
+      confirmLabel: "Delete Entry",
+      tone: "danger",
+    });
+    if (!ok) {
       return;
     }
     startTransition(async () => {
@@ -830,12 +845,11 @@ export function HomepageMetricsAwardsEditor({
               >
                 Department
               </label>
-              <div className="relative">
-                <select
+              <select
                   id="new-prof-dept"
                   value={newProfDept}
                   onChange={(e) => setNewProfDept(e.target.value)}
-                  className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                  className="min-h-[44px] w-full select-clean border pl-3 pr-10 text-sm"
                   style={{
                     backgroundColor: "var(--bg-canvas)",
                     borderColor: "var(--border-rule)",
@@ -846,12 +860,6 @@ export function HomepageMetricsAwardsEditor({
                   <option value="CSE">CSE</option>
                   <option value="EECS">EECS</option>
                 </select>
-                <ChevronDown
-                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                  style={{ color: "var(--text-muted)" }}
-                  aria-hidden="true"
-                />
-              </div>
             </div>
             <div className="space-y-1">
               <label
@@ -1084,6 +1092,7 @@ export function HomepageMetricsAwardsEditor({
           </div>
         )}
       </div>
+      {confirmDialog}
     </div>
   );
 }

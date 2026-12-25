@@ -7,7 +7,6 @@ import {
   Calendar,
   Check,
   CheckCircle2,
-  ChevronDown,
   ChevronUp,
   Pencil,
   Plus,
@@ -27,6 +26,7 @@ import {
 import { DEFAULT_TUTORING_LOCATION } from "@/lib/events/tutoring-shared";
 import { formatShiftTimeRange } from "@/lib/events/calendar";
 import type { RequirementFeatureHook } from "@/lib/progress/types";
+import { useConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   createEventWithShiftsAction,
   deleteEventAction,
@@ -133,6 +133,7 @@ export function EventsAdminConsole({
   attendanceStatsByEventId = {},
 }: EventsAdminConsoleProps) {
   const router = useRouter();
+  const { confirm, dialog: confirmDialog } = useConfirmDialog();
   const activeSemesterId =
     semesters.find((s) => s.is_active)?.id ?? semesters[0]?.id ?? "";
 
@@ -428,8 +429,14 @@ export function EventsAdminConsole({
     });
   }
 
-  function handleDelete(eventId: string, eventTitle: string) {
-    if (!window.confirm(`Delete "${eventTitle}" and all its shifts/RSVPs?`)) {
+  async function handleDelete(eventId: string, eventTitle: string) {
+    const ok = await confirm({
+      title: "Delete Event?",
+      description: `Delete "${eventTitle}" and all its shifts and RSVPs? This cannot be undone.`,
+      confirmLabel: "Delete Event",
+      tone: "danger",
+    });
+    if (!ok) {
       return;
     }
     startTransition(async () => {
@@ -680,8 +687,7 @@ export function EventsAdminConsole({
                 >
                   Event Type
                 </label>
-                <div className="relative">
-                  <select
+                <select
                     id="evt-type"
                     value={eventType}
                     onChange={(e) => {
@@ -693,7 +699,7 @@ export function EventsAdminConsole({
                         setLocation("EECS 1222 · The dB Cafe");
                       }
                     }}
-                    className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                    className="min-h-[44px] w-full select-clean border pl-3 pr-10 text-sm"
                     style={{
                       backgroundColor: "var(--bg-canvas)",
                       borderColor: "var(--border-rule)",
@@ -706,12 +712,6 @@ export function EventsAdminConsole({
                       </option>
                     ))}
                   </select>
-                  <ChevronDown
-                    className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                    style={{ color: "var(--text-muted)" }}
-                    aria-hidden="true"
-                  />
-                </div>
               </div>
 
               <div className="space-y-1">
@@ -721,14 +721,13 @@ export function EventsAdminConsole({
                 >
                   Visibility
                 </label>
-                <div className="relative">
-                  <select
+                <select
                     id="evt-visibility"
                     value={visibility}
                     onChange={(e) =>
                       setVisibility(e.target.value as EventVisibility)
                     }
-                    className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                    className="min-h-[44px] w-full select-clean border pl-3 pr-10 text-sm"
                     style={{
                       backgroundColor: "var(--bg-canvas)",
                       borderColor: "var(--border-rule)",
@@ -743,12 +742,6 @@ export function EventsAdminConsole({
                       )
                     )}
                   </select>
-                  <ChevronDown
-                    className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                    style={{ color: "var(--text-muted)" }}
-                    aria-hidden="true"
-                  />
-                </div>
               </div>
 
               <div className="space-y-1">
@@ -758,12 +751,11 @@ export function EventsAdminConsole({
                 >
                   Semester
                 </label>
-                <div className="relative">
-                  <select
+                <select
                     id="evt-semester"
                     value={semesterId}
                     onChange={(e) => setSemesterId(e.target.value)}
-                    className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                    className="min-h-[44px] w-full select-clean border pl-3 pr-10 text-sm"
                     style={{
                       backgroundColor: "var(--bg-canvas)",
                       borderColor: "var(--border-rule)",
@@ -778,12 +770,6 @@ export function EventsAdminConsole({
                       </option>
                     ))}
                   </select>
-                  <ChevronDown
-                    className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                    style={{ color: "var(--text-muted)" }}
-                    aria-hidden="true"
-                  />
-                </div>
               </div>
 
               <div className="space-y-1">
@@ -1572,6 +1558,7 @@ export function EventsAdminConsole({
           </div>
         )}
       </section>
+      {confirmDialog}
     </div>
   );
 }

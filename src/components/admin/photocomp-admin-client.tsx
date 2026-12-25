@@ -6,7 +6,6 @@ import {
   Archive,
   Award,
   CheckCircle2,
-  ChevronDown,
   Download,
   Eye,
   EyeOff,
@@ -25,6 +24,7 @@ import {
   moderatePhotocompSubmissionAction,
   updatePhotocompRoundStatusAction,
 } from "@/app/photocomp/actions";
+import { useConfirmDialog } from "@/components/ui/confirm-dialog";
 
 interface SemesterOption {
   id: string;
@@ -58,6 +58,7 @@ export function PhotocompAdminClient({
     message: string;
   } | null>(null);
   const [isPending, startTransition] = React.useTransition();
+  const { confirm, dialog: confirmDialog } = useConfirmDialog();
 
   const activeRound =
     rounds.find((r) => r.id === activeRoundId) ?? rounds[0] ?? null;
@@ -123,8 +124,14 @@ export function PhotocompAdminClient({
     });
   }
 
-  function handleDelete(sub: PhotocompSubmissionRow) {
-    if (!window.confirm(`Permanently delete "${sub.file_name}"?`)) return;
+  async function handleDelete(sub: PhotocompSubmissionRow) {
+    const ok = await confirm({
+      title: "Delete Photocomp Submission?",
+      description: `Permanently delete "${sub.file_name}"? This cannot be undone.`,
+      confirmLabel: "Delete Photo",
+      tone: "danger",
+    });
+    if (!ok) return;
     startTransition(async () => {
       const res = await deletePhotocompSubmissionAction(sub.id);
       setBanner(res);
@@ -223,12 +230,11 @@ export function PhotocompAdminClient({
             >
               Semester
             </label>
-            <div className="relative">
-              <select
+            <select
                 id="pcr-semester"
                 value={semesterId}
                 onChange={(e) => setSemesterId(e.target.value)}
-                className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                className="min-h-[44px] w-full select-clean border pl-3 pr-10 text-sm"
                 style={{
                   backgroundColor: "var(--bg-canvas)",
                   borderColor: "var(--border-rule)",
@@ -242,12 +248,6 @@ export function PhotocompAdminClient({
                   </option>
                 ))}
               </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                style={{ color: "var(--text-muted)" }}
-                aria-hidden="true"
-              />
-            </div>
           </div>
         </div>
 
@@ -282,14 +282,13 @@ export function PhotocompAdminClient({
             >
               Initial Status
             </label>
-            <div className="relative">
-              <select
+            <select
                 id="pcr-status"
                 value={status}
                 onChange={(e) =>
                   setStatus(e.target.value as PhotocompRoundStatus)
                 }
-                className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                className="min-h-[44px] w-full select-clean border pl-3 pr-10 text-sm"
                 style={{
                   backgroundColor: "var(--bg-canvas)",
                   borderColor: "var(--border-rule)",
@@ -300,12 +299,6 @@ export function PhotocompAdminClient({
                 <option value="draft">Draft (Hidden)</option>
                 <option value="closed">Closed (Gallery Only)</option>
               </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                style={{ color: "var(--text-muted)" }}
-                aria-hidden="true"
-              />
-            </div>
           </div>
         </div>
 
@@ -347,8 +340,7 @@ export function PhotocompAdminClient({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <div className="relative">
-                <select
+              <select
                   aria-label="Update round status"
                   value={activeRound.status}
                   disabled={isPending}
@@ -358,7 +350,7 @@ export function PhotocompAdminClient({
                       e.target.value as PhotocompRoundStatus
                     )
                   }
-                  className="min-h-[44px] appearance-none border pl-3 pr-10 font-tech text-xs font-bold uppercase"
+                  className="min-h-[44px] select-clean border pl-3 pr-10 font-tech text-xs font-bold uppercase"
                   style={{
                     backgroundColor: "var(--bg-canvas)",
                     borderColor: "var(--border-rule)",
@@ -370,12 +362,6 @@ export function PhotocompAdminClient({
                   <option value="closed">Closed</option>
                   <option value="archived">Archived</option>
                 </select>
-                <ChevronDown
-                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                  style={{ color: "var(--text-muted)" }}
-                  aria-hidden="true"
-                />
-              </div>
 
               <a
                 href={`/api/photocomp/zip?roundId=${encodeURIComponent(activeRound.id)}`}
@@ -504,6 +490,7 @@ export function PhotocompAdminClient({
           )}
         </div>
       )}
+      {confirmDialog}
     </div>
   );
 }

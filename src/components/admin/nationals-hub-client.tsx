@@ -6,13 +6,11 @@ import {
   AlertTriangle,
   ArrowDownToLine,
   CheckCircle2,
-  ChevronDown,
   ClipboardCheck,
   Copy,
   ExternalLink,
   FileText,
   Users,
-  XCircle,
 } from "lucide-react";
 import { EVENT_TYPE_LABELS, type EventType } from "@/lib/events/types";
 import {
@@ -26,6 +24,9 @@ import {
   markEventNationalsReportedAction,
   toggleNationalsMilestoneAction,
 } from "@/app/admin/nationals/actions";
+import { ResponsiveDataTable } from "@/components/ui/responsive-data-table";
+import { ConsoleBanner } from "@/components/ui/console-banner";
+import { Select } from "@/components/ui/select";
 
 type HubTab = "activities" | "annual" | "induction" | "officers";
 
@@ -323,32 +324,20 @@ export function NationalsHubClient({ data }: { data: NationalsHubData }) {
           </div>
 
           {data.semesters.length > 0 && (
-            <div className="relative">
-              <select
-                aria-label="Select semester"
-                value={data.selectedSemesterId}
-                onChange={(e) =>
-                  router.push(`/admin/nationals?semester=${e.target.value}`)
-                }
-                className="min-h-[44px] appearance-none border pl-3 pr-10 font-tech text-xs font-bold uppercase"
-                style={{
-                  backgroundColor: "var(--bg-canvas)",
-                  borderColor: "var(--border-rule)",
-                  color: "var(--text-primary)",
-                }}
-              >
-                {data.semesters.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name} {s.is_active ? "(Active)" : ""}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                style={{ color: "var(--text-muted)" }}
-                aria-hidden="true"
-              />
-            </div>
+            <Select
+              aria-label="Select semester"
+              value={data.selectedSemesterId}
+              onChange={(e) =>
+                router.push(`/admin/nationals?semester=${e.target.value}`)
+              }
+              className="font-tech text-xs font-bold uppercase"
+            >
+              {data.semesters.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name} {s.is_active ? "(Active)" : ""}
+                </option>
+              ))}
+            </Select>
           )}
         </div>
 
@@ -418,41 +407,11 @@ export function NationalsHubClient({ data }: { data: NationalsHubData }) {
       </section>
 
       {banner && (
-        <div
-          role="status"
-          className="flex items-center justify-between gap-4 border-l-4 px-4 py-3 text-sm"
-          style={{
-            backgroundColor: "var(--bg-surface)",
-            borderColor: banner.ok
-              ? "var(--status-approved)"
-              : "var(--brand-scarlet)",
-          }}
-        >
-          <div className="flex items-center gap-2">
-            {banner.ok ? (
-              <CheckCircle2
-                className="h-4 w-4 shrink-0"
-                style={{ color: "var(--status-approved)" }}
-                aria-hidden="true"
-              />
-            ) : (
-              <XCircle
-                className="h-4 w-4 shrink-0"
-                style={{ color: "var(--brand-scarlet)" }}
-                aria-hidden="true"
-              />
-            )}
-            <span>{banner.message}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setBanner(null)}
-            className="min-h-[44px] px-3 font-tech text-xs font-bold uppercase underline"
-            style={{ color: "var(--text-muted)" }}
-          >
-            Dismiss
-          </button>
-        </div>
+        <ConsoleBanner
+          tone={banner.ok ? "success" : "error"}
+          message={banner.message}
+          onDismiss={() => setBanner(null)}
+        />
       )}
 
       {/* Main Operations Tabs */}
@@ -536,152 +495,29 @@ export function NationalsHubClient({ data }: { data: NationalsHubData }) {
               No events recorded for {data.selectedSemesterName} yet.
             </p>
           ) : (
-            <>
-              <div
-                role="region"
-                tabIndex={0}
-                aria-label="Chapter activity reports"
-                className="hidden overflow-x-auto border md:block"
-                style={{ borderColor: "var(--border-rule)" }}
-              >
-                <table className="w-full text-left text-xs">
-                  <thead
-                    className="border-b font-tech text-xs uppercase tracking-wider"
-                    style={{
-                      borderColor: "var(--border-rule)",
-                      backgroundColor: "var(--bg-surface)",
-                      color: "var(--text-muted)",
-                    }}
-                  >
-                    <tr>
-                      <th className="px-4 py-3">Event</th>
-                      <th className="px-4 py-3">Date</th>
-                      <th className="px-4 py-3">Attendance</th>
-                      <th className="px-4 py-3">Hours</th>
-                      <th className="px-4 py-3">Nationals Status</th>
-                      <th className="px-4 py-3 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[var(--border-rule)]">
-                    {data.events.map((evt) => {
-                      const isOverdue =
-                        !evt.nationals_reported_at &&
-                        evt.days_since_event !== null &&
-                        evt.days_since_event >= 14;
-                      return (
-                        <tr key={evt.id}>
-                          <td className="px-4 py-3">
-                            <div className="font-ui text-sm font-bold">
-                              {evt.title}
-                            </div>
-                            <div
-                              className="font-tech text-xs uppercase"
-                              style={{ color: "var(--brand-ieee-blue)" }}
-                            >
-                              {EVENT_TYPE_LABELS[evt.event_type] ?? evt.event_type}
-                              {evt.location ? ` · ${evt.location}` : ""}
-                            </div>
-                          </td>
-                          <td className="px-4 py-3 whitespace-nowrap font-tech tabular-nums">
-                            {formatShortDate(evt.start_time)}
-                          </td>
-                          <td className="px-4 py-3 font-tech tabular-nums">
-                            <div>{evt.total_attendees} total</div>
-                            <div
-                              className="text-xs"
-                              style={{ color: "var(--text-muted)" }}
-                            >
-                              {evt.hkn_member_count} IEEE-HKN · {evt.electee_count}{" "}
-                              Electees · {evt.guest_count} Guests
-                            </div>
-                          </td>
-                          <td className="px-4 py-3 font-tech font-bold tabular-nums">
-                            {evt.total_volunteer_hours}h
-                          </td>
-                          <td className="px-4 py-3 whitespace-nowrap font-tech tabular-nums">
-                            {evt.nationals_reported_at ? (
-                              <span
-                                className="inline-flex items-center gap-1"
-                                style={{ color: "var(--status-approved)" }}
-                              >
-                                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                                Reported {formatShortDate(evt.nationals_reported_at)}
-                              </span>
-                            ) : isOverdue ? (
-                              <span
-                                className="inline-flex items-center gap-1 font-bold"
-                                style={{ color: "var(--brand-scarlet)" }}
-                              >
-                                <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-                                Overdue ({evt.days_since_event}d ago)
-                              </span>
-                            ) : (
-                              <span style={{ color: "var(--text-muted)" }}>
-                                Not Reported
-                              </span>
-                            )}
-                          </td>
-                          <td className="px-4 py-3 text-right whitespace-nowrap">
-                            <div className="inline-flex items-center gap-2">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  copyText(
-                                    evt.id,
-                                    buildEventReportText(
-                                      evt,
-                                      data.selectedSemesterName
-                                    )
-                                  )
-                                }
-                                className="inline-flex min-h-[44px] items-center gap-1 border px-3 font-tech text-xs font-bold uppercase hover:bg-[var(--bg-surface)]"
-                                style={{ borderColor: "var(--border-rule)" }}
-                              >
-                                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                                <span>
-                                  {copiedId === evt.id ? "Copied!" : "Copy Report"}
-                                </span>
-                              </button>
-
-                              <button
-                                type="button"
-                                disabled={isPending}
-                                onClick={() => handleToggleReported(evt)}
-                                className="min-h-[44px] border px-3 font-tech text-xs font-bold uppercase"
-                                style={{
-                                  borderColor: evt.nationals_reported_at
-                                    ? "var(--border-rule)"
-                                    : "var(--status-approved)",
-                                  color: evt.nationals_reported_at
-                                    ? "var(--text-muted)"
-                                    : "var(--status-approved)",
-                                }}
-                              >
-                                {evt.nationals_reported_at
-                                  ? "Unmark"
-                                  : "Mark Reported"}
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-
-              <div
-                className="divide-y divide-[var(--border-rule)] border md:hidden"
-                style={{ borderColor: "var(--border-rule)" }}
-              >
+            <ResponsiveDataTable
+              caption="Chapter activity reports"
+              tableClassName="text-xs"
+            >
+              <thead className="font-tech text-xs uppercase tracking-wider">
+                <tr>
+                  <th className="px-4 py-3">Event</th>
+                  <th className="px-4 py-3">Date</th>
+                  <th className="px-4 py-3">Attendance</th>
+                  <th className="px-4 py-3">Hours</th>
+                  <th className="px-4 py-3">Nationals Status</th>
+                  <th className="px-4 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
                 {data.events.map((evt) => {
                   const isOverdue =
                     !evt.nationals_reported_at &&
                     evt.days_since_event !== null &&
                     evt.days_since_event >= 14;
                   return (
-                    <article key={evt.id} className="space-y-3 p-4">
-                      <div className="space-y-1">
+                    <tr key={evt.id}>
+                      <td data-primary="true" data-label="Event" className="px-4 py-3">
                         <div className="font-ui text-sm font-bold">
                           {evt.title}
                         </div>
@@ -692,80 +528,103 @@ export function NationalsHubClient({ data }: { data: NationalsHubData }) {
                           {EVENT_TYPE_LABELS[evt.event_type] ?? evt.event_type}
                           {evt.location ? ` · ${evt.location}` : ""}
                         </div>
+                      </td>
+                      <td
+                        data-label="Date"
+                        className="px-4 py-3 whitespace-nowrap font-tech tabular-nums"
+                      >
+                        {formatShortDate(evt.start_time)}
+                      </td>
+                      <td data-label="Attendance" className="px-4 py-3 font-tech tabular-nums">
+                        <div>{evt.total_attendees} total</div>
                         <div
-                          className="font-tech text-xs tabular-nums"
-                          style={{ color: "var(--text-secondary)" }}
+                          className="text-xs"
+                          style={{ color: "var(--text-muted)" }}
                         >
-                          {formatShortDate(evt.start_time)} ·{" "}
-                          {evt.total_volunteer_hours}h · {evt.total_attendees}{" "}
-                          total ({evt.hkn_member_count} IEEE-HKN,{" "}
-                          {evt.electee_count} Electees, {evt.guest_count} Guests)
+                          {evt.hkn_member_count} IEEE-HKN · {evt.electee_count}{" "}
+                          Electees · {evt.guest_count} Guests
                         </div>
-                        <div className="font-tech text-xs tabular-nums">
-                          {evt.nationals_reported_at ? (
-                            <span
-                              className="inline-flex items-center gap-1"
-                              style={{ color: "var(--status-approved)" }}
-                            >
-                              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                              Reported {formatShortDate(evt.nationals_reported_at)}
-                            </span>
-                          ) : isOverdue ? (
-                            <span
-                              className="inline-flex items-center gap-1 font-bold"
-                              style={{ color: "var(--brand-scarlet)" }}
-                            >
-                              <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-                              Overdue ({evt.days_since_event}d ago)
-                            </span>
-                          ) : (
-                            <span style={{ color: "var(--text-muted)" }}>
-                              Not Reported
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            copyText(
-                              evt.id,
-                              buildEventReportText(evt, data.selectedSemesterName)
-                            )
-                          }
-                          className="inline-flex min-h-[44px] items-center gap-1 border px-3 font-tech text-xs font-bold uppercase hover:bg-[var(--bg-surface)]"
-                          style={{ borderColor: "var(--border-rule)" }}
-                        >
-                          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>
-                            {copiedId === evt.id ? "Copied!" : "Copy Report"}
+                      </td>
+                      <td data-label="Hours" className="px-4 py-3 font-tech font-bold tabular-nums">
+                        {evt.total_volunteer_hours}h
+                      </td>
+                      <td
+                        data-label="Nationals Status"
+                        className="px-4 py-3 whitespace-nowrap font-tech tabular-nums"
+                      >
+                        {evt.nationals_reported_at ? (
+                          <span
+                            className="inline-flex items-center gap-1"
+                            style={{ color: "var(--status-approved)" }}
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            Reported {formatShortDate(evt.nationals_reported_at)}
                           </span>
-                        </button>
-                        <button
-                          type="button"
-                          disabled={isPending}
-                          onClick={() => handleToggleReported(evt)}
-                          className="min-h-[44px] border px-3 font-tech text-xs font-bold uppercase"
-                          style={{
-                            borderColor: evt.nationals_reported_at
-                              ? "var(--border-rule)"
-                              : "var(--status-approved)",
-                            color: evt.nationals_reported_at
-                              ? "var(--text-muted)"
-                              : "var(--status-approved)",
-                          }}
-                        >
-                          {evt.nationals_reported_at
-                            ? "Unmark"
-                            : "Mark Reported"}
-                        </button>
-                      </div>
-                    </article>
+                        ) : isOverdue ? (
+                          <span
+                            className="inline-flex items-center gap-1 font-bold"
+                            style={{ color: "var(--brand-scarlet)" }}
+                          >
+                            <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                            Overdue ({evt.days_since_event}d ago)
+                          </span>
+                        ) : (
+                          <span style={{ color: "var(--text-muted)" }}>
+                            Not Reported
+                          </span>
+                        )}
+                      </td>
+                      <td
+                        data-actions="true"
+                        data-label="Actions"
+                        className="px-4 py-3 text-right md:whitespace-nowrap"
+                      >
+                        <div className="inline-flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              copyText(
+                                evt.id,
+                                buildEventReportText(
+                                  evt,
+                                  data.selectedSemesterName
+                                )
+                              )
+                            }
+                            className="inline-flex min-h-[44px] items-center gap-1 border px-3 font-tech text-xs font-bold uppercase hover:bg-[var(--bg-surface)]"
+                            style={{ borderColor: "var(--border-rule)" }}
+                          >
+                            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>
+                              {copiedId === evt.id ? "Copied!" : "Copy Report"}
+                            </span>
+                          </button>
+
+                          <button
+                            type="button"
+                            disabled={isPending}
+                            onClick={() => handleToggleReported(evt)}
+                            className="min-h-[44px] border px-3 font-tech text-xs font-bold uppercase"
+                            style={{
+                              borderColor: evt.nationals_reported_at
+                                ? "var(--border-rule)"
+                                : "var(--status-approved)",
+                              color: evt.nationals_reported_at
+                                ? "var(--text-muted)"
+                                : "var(--status-approved)",
+                            }}
+                          >
+                            {evt.nationals_reported_at
+                              ? "Unmark"
+                              : "Mark Reported"}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
                   );
                 })}
-              </div>
-            </>
+              </tbody>
+            </ResponsiveDataTable>
           )}
         </div>
       )}
@@ -828,73 +687,48 @@ export function NationalsHubClient({ data }: { data: NationalsHubData }) {
             </button>
           </div>
 
-          <div
-            role="region"
-            tabIndex={0}
-            aria-label="Annual report rollup by activity category"
-            className="hidden overflow-x-auto border md:block"
-            style={{ borderColor: "var(--border-rule)" }}
+          <ResponsiveDataTable
+            caption="Annual report rollup by activity category"
+            tableClassName="text-xs"
           >
-            <table className="w-full text-left text-xs">
-              <thead
-                className="border-b font-tech text-xs uppercase tracking-wider"
-                style={{
-                  borderColor: "var(--border-rule)",
-                  backgroundColor: "var(--bg-surface)",
-                  color: "var(--text-muted)",
-                }}
-              >
-                <tr>
-                  <th className="px-4 py-3">Activity Category</th>
-                  <th className="px-4 py-3">Events</th>
-                  <th className="px-4 py-3">Total Attendees</th>
-                  <th className="px-4 py-3">Total Volunteer Hours</th>
-                  <th className="px-4 py-3">Reported</th>
+            <thead className="font-tech text-xs uppercase tracking-wider">
+              <tr>
+                <th className="px-4 py-3">Activity Category</th>
+                <th className="px-4 py-3">Events</th>
+                <th className="px-4 py-3">Total Attendees</th>
+                <th className="px-4 py-3">Total Volunteer Hours</th>
+                <th className="px-4 py-3">Reported</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rollupByType.map(([type, stats]) => (
+                <tr key={type}>
+                  <td
+                    data-primary="true"
+                    data-label="Activity Category"
+                    className="px-4 py-3 font-ui text-sm font-bold"
+                  >
+                    {EVENT_TYPE_LABELS[type] ?? type}
+                  </td>
+                  <td data-label="Events" className="px-4 py-3 font-tech tabular-nums">
+                    {stats.count}
+                  </td>
+                  <td data-label="Total Attendees" className="px-4 py-3 font-tech tabular-nums">
+                    {stats.attendees}
+                  </td>
+                  <td
+                    data-label="Total Volunteer Hours"
+                    className="px-4 py-3 font-tech font-bold tabular-nums"
+                  >
+                    {stats.hours}h
+                  </td>
+                  <td data-label="Reported" className="px-4 py-3 font-tech tabular-nums">
+                    {stats.reported} / {stats.count}
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--border-rule)]">
-                {rollupByType.map(([type, stats]) => (
-                  <tr key={type}>
-                    <td className="px-4 py-3 font-ui text-sm font-bold">
-                      {EVENT_TYPE_LABELS[type] ?? type}
-                    </td>
-                    <td className="px-4 py-3 font-tech tabular-nums">{stats.count}</td>
-                    <td className="px-4 py-3 font-tech tabular-nums">{stats.attendees}</td>
-                    <td className="px-4 py-3 font-tech font-bold tabular-nums">
-                      {stats.hours}h
-                    </td>
-                    <td className="px-4 py-3 font-tech tabular-nums">
-                      {stats.reported} / {stats.count}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          <div
-            className="divide-y divide-[var(--border-rule)] border md:hidden"
-            style={{ borderColor: "var(--border-rule)" }}
-          >
-            {rollupByType.map(([type, stats]) => (
-              <div key={type} className="space-y-1.5 p-4">
-                <div className="font-ui text-sm font-bold">
-                  {EVENT_TYPE_LABELS[type] ?? type}
-                </div>
-                <div
-                  className="grid grid-cols-2 gap-2 font-tech text-xs tabular-nums"
-                  style={{ color: "var(--text-secondary)" }}
-                >
-                  <div>Events: {stats.count}</div>
-                  <div>Attendees: {stats.attendees}</div>
-                  <div className="font-bold">Hours: {stats.hours}h</div>
-                  <div>
-                    Reported: {stats.reported} / {stats.count}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </tbody>
+          </ResponsiveDataTable>
         </div>
       )}
 
@@ -916,108 +750,72 @@ export function NationalsHubClient({ data }: { data: NationalsHubData }) {
             </button>
           </div>
 
-          <div
-            role="region"
-            tabIndex={0}
-            aria-label="Induction portal roster"
-            className="hidden overflow-x-auto border md:block"
-            style={{ borderColor: "var(--border-rule)" }}
+          <ResponsiveDataTable
+            caption="Induction portal roster"
+            tableClassName="text-xs"
           >
-            <table className="w-full text-left text-xs">
-              <thead
-                className="border-b font-tech text-xs uppercase tracking-wider"
-                style={{
-                  borderColor: "var(--border-rule)",
-                  backgroundColor: "var(--bg-surface)",
-                  color: "var(--text-muted)",
-                }}
-              >
+            <thead className="font-tech text-xs uppercase tracking-wider">
+              <tr>
+                <th className="px-4 py-3">Name</th>
+                <th className="px-4 py-3">Email</th>
+                <th className="px-4 py-3">Level / Major</th>
+                <th className="px-4 py-3">Grad Term</th>
+                <th className="px-4 py-3">IEEE Member #</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.electees.length === 0 ? (
                 <tr>
-                  <th className="px-4 py-3">Name</th>
-                  <th className="px-4 py-3">Email</th>
-                  <th className="px-4 py-3">Level / Major</th>
-                  <th className="px-4 py-3">Grad Term</th>
-                  <th className="px-4 py-3">IEEE Member #</th>
+                  <td
+                    data-empty="true"
+                    colSpan={5}
+                    className="px-4 py-6 text-center"
+                    style={{ color: "var(--text-muted)" }}
+                  >
+                    No current electees found.
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--border-rule)]">
-                {data.electees.length === 0 ? (
-                  <tr>
+              ) : (
+                data.electees.map((el) => (
+                  <tr key={el.id}>
                     <td
-                      colSpan={5}
-                      className="px-4 py-6 text-center"
-                      style={{ color: "var(--text-muted)" }}
+                      data-primary="true"
+                      data-label="Name"
+                      className="px-4 py-3 font-ui text-sm font-bold"
                     >
-                      No current electees found.
+                      {el.full_name}
+                    </td>
+                    <td data-label="Email" className="px-4 py-3 break-all font-tech">
+                      {el.email}
+                    </td>
+                    <td data-label="Level / Major" className="px-4 py-3">
+                      {el.electee_level || "—"} · {el.major || "—"}
+                    </td>
+                    <td
+                      data-label="Grad Term"
+                      className="px-4 py-3 font-tech tabular-nums"
+                    >
+                      {el.grad_term || "—"}
+                    </td>
+                    <td
+                      data-label="IEEE Member #"
+                      className="px-4 py-3 font-tech tabular-nums"
+                    >
+                      {el.ieee_member_number ? (
+                        <span className="font-bold">
+                          {el.ieee_member_number}
+                        </span>
+                      ) : (
+                        <span style={{ color: "var(--text-muted)" }}>
+                          Not set
+                        </span>
+                      )}
                     </td>
                   </tr>
-                ) : (
-                  data.electees.map((el) => (
-                    <tr key={el.id}>
-                      <td className="px-4 py-3 font-ui text-sm font-bold">
-                        {el.full_name}
-                      </td>
-                      <td className="px-4 py-3 font-tech">{el.email}</td>
-                      <td className="px-4 py-3">
-                        {el.electee_level || "—"} · {el.major || "—"}
-                      </td>
-                      <td className="px-4 py-3 font-tech tabular-nums">
-                        {el.grad_term || "—"}
-                      </td>
-                      <td className="px-4 py-3 font-tech tabular-nums">
-                        {el.ieee_member_number ? (
-                          <span className="font-bold">
-                            {el.ieee_member_number}
-                          </span>
-                        ) : (
-                          <span style={{ color: "var(--text-muted)" }}>
-                            Not set
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          <div
-            className="divide-y divide-[var(--border-rule)] border md:hidden"
-            style={{ borderColor: "var(--border-rule)" }}
-          >
-            {data.electees.length === 0 ? (
-              <div
-                className="px-4 py-6 text-center text-xs"
-                style={{ color: "var(--text-muted)" }}
-              >
-                No current electees found.
-              </div>
-            ) : (
-              data.electees.map((el) => (
-                <div key={el.id} className="space-y-1 p-4">
-                  <div className="font-ui text-sm font-bold">{el.full_name}</div>
-                  <div
-                    className="break-all font-tech text-xs"
-                    style={{ color: "var(--text-secondary)" }}
-                  >
-                    {el.email}
-                  </div>
-                  <div className="text-xs" style={{ color: "var(--text-secondary)" }}>
-                    {el.electee_level || "—"} · {el.major || "—"}
-                  </div>
-                  <div className="font-tech text-xs tabular-nums">
-                    Grad: {el.grad_term || "—"} · IEEE #{" "}
-                    {el.ieee_member_number ? (
-                      <span className="font-bold">{el.ieee_member_number}</span>
-                    ) : (
-                      <span style={{ color: "var(--text-muted)" }}>Not set</span>
-                    )}
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
+                ))
+              )}
+            </tbody>
+          </ResponsiveDataTable>
         </div>
       )}
 
@@ -1051,69 +849,41 @@ export function NationalsHubClient({ data }: { data: NationalsHubData }) {
             </div>
           </div>
 
-          <div
-            role="region"
-            tabIndex={0}
-            aria-label="IEEE vTools officer roster"
-            className="hidden overflow-x-auto border md:block"
-            style={{ borderColor: "var(--border-rule)" }}
+          <ResponsiveDataTable
+            caption="IEEE vTools officer roster"
+            tableClassName="text-xs"
           >
-            <table className="w-full text-left text-xs">
-              <thead
-                className="border-b font-tech text-xs uppercase tracking-wider"
-                style={{
-                  borderColor: "var(--border-rule)",
-                  backgroundColor: "var(--bg-surface)",
-                  color: "var(--text-muted)",
-                }}
-              >
-                <tr>
-                  <th className="px-4 py-3">Officer / Advisor</th>
-                  <th className="px-4 py-3">Position Title</th>
-                  <th className="px-4 py-3">Group</th>
-                  <th className="px-4 py-3">Email</th>
+            <thead className="font-tech text-xs uppercase tracking-wider">
+              <tr>
+                <th className="px-4 py-3">Officer / Advisor</th>
+                <th className="px-4 py-3">Position Title</th>
+                <th className="px-4 py-3">Group</th>
+                <th className="px-4 py-3">Email</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.officers.map((off) => (
+                <tr key={off.id}>
+                  <td
+                    data-primary="true"
+                    data-label="Officer / Advisor"
+                    className="px-4 py-3 font-ui text-sm font-bold"
+                  >
+                    {off.full_name}
+                  </td>
+                  <td data-label="Position Title" className="px-4 py-3 font-semibold">
+                    {off.role_title}
+                  </td>
+                  <td data-label="Group" className="px-4 py-3 font-tech uppercase">
+                    {off.role_group}
+                  </td>
+                  <td data-label="Email" className="px-4 py-3 break-all font-tech">
+                    {off.email || "—"}
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--border-rule)]">
-                {data.officers.map((off) => (
-                  <tr key={off.id}>
-                    <td className="px-4 py-3 font-ui text-sm font-bold">
-                      {off.full_name}
-                    </td>
-                    <td className="px-4 py-3 font-semibold">{off.role_title}</td>
-                    <td className="px-4 py-3 font-tech uppercase">
-                      {off.role_group}
-                    </td>
-                    <td className="px-4 py-3 font-tech">{off.email || "—"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          <div
-            className="divide-y divide-[var(--border-rule)] border md:hidden"
-            style={{ borderColor: "var(--border-rule)" }}
-          >
-            {data.officers.map((off) => (
-              <div key={off.id} className="space-y-1 p-4">
-                <div className="font-ui text-sm font-bold">{off.full_name}</div>
-                <div className="text-xs font-semibold">{off.role_title}</div>
-                <div
-                  className="font-tech text-xs uppercase"
-                  style={{ color: "var(--text-muted)" }}
-                >
-                  {off.role_group}
-                </div>
-                <div
-                  className="break-all font-tech text-xs"
-                  style={{ color: "var(--text-secondary)" }}
-                >
-                  {off.email || "—"}
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </tbody>
+          </ResponsiveDataTable>
         </div>
       )}
     </div>

@@ -4,7 +4,11 @@ import { BookOpen, ExternalLink, Mail } from "lucide-react";
 import { HairlineSection } from "@/components/ui/hairline-section";
 import { DisclosureRow } from "@/components/ui/disclosure-row";
 import { MarkdownContent } from "@/components/ui/markdown-content";
-import { LeadershipFilterClient } from "@/components/leadership/leadership-filter-client";
+import {
+  LeadershipFilterClient,
+  type LeadershipGroupSection,
+  type LeadershipSemesterView,
+} from "@/components/leadership/leadership-filter-client";
 import { getLeadershipEntries, getSiteContentMap } from "@/lib/cms/queries";
 import { DEFAULT_ACTIVE_SEMESTER } from "@/lib/cms/defaults";
 import { loadSemesters } from "@/lib/progress/queries";
@@ -105,6 +109,10 @@ function LeadershipCard({
             <img
               src={photoUrl}
               alt={entry.full_name}
+              width={56}
+              height={56}
+              loading="lazy"
+              decoding="async"
               referrerPolicy="no-referrer"
               className="h-14 w-14 shrink-0 border object-cover"
               style={{ borderColor: "var(--border-rule)" }}
@@ -217,42 +225,10 @@ function SubgroupBlock({ subgroup }: { subgroup: LeadershipSubgroup }) {
   );
 }
 
-export default async function LeadershipPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ semester?: string }>;
-}) {
-  const [{ semester: semesterSlug }, semesters, allEntries, content] =
-    await Promise.all([
-      searchParams,
-      loadSemesters(),
-      getLeadershipEntries(),
-      getSiteContentMap(["services_bylaws"]),
-    ]);
-
-  const activeSemester =
-    semesters.find((s) => s.is_active) ?? semesters[0] ?? DEFAULT_ACTIVE_SEMESTER;
-
-  const selectedSemester =
-    semesters.find((s) => s.slug === semesterSlug) ?? activeSemester;
-
-  const semestersWithOfficers = semesters.filter((s) =>
-    allEntries.some((e) => e.semester_id === s.id)
-  );
-
-  const semesterLinked = allEntries.filter(
-    (e) => e.semester_id === selectedSemester.id
-  );
-  const entries =
-    semesterLinked.length > 0
-      ? allEntries.filter(
-          (e) => e.semester_id === selectedSemester.id || !e.semester_id
-        )
-      : allEntries;
-
-  const bylaws = content.services_bylaws;
-
-  const sections = LEADERSHIP_GROUP_META.map((group) => {
+function buildLeadershipSections(
+  entries: LeadershipEntry[]
+): LeadershipGroupSection[] {
+  return LEADERSHIP_GROUP_META.map((group): LeadershipGroupSection | null => {
     if (group.key === "committee_chairs") {
       const committees = groupCommitteeChairs(entries);
       if (committees.length === 0) return null;
@@ -440,27 +416,72 @@ export default async function LeadershipPage({
         </HairlineSection>
       ),
     };
-  }).filter((s): s is NonNullable<typeof s> => Boolean(s));
+  }).filter((s): s is LeadershipGroupSection => Boolean(s));
+}
+
+export default async function LeadershipPage() {
+  const [semesters, allEntries, content] = await Promise.all([
+    loadSemesters(),
+    getLeadershipEntries(),
+    getSiteContentMap(["services_bylaws"]),
+  ]);
+
+  const activeSemester =
+    semesters.find((s) => s.is_active) ?? semesters[0] ?? DEFAULT_ACTIVE_SEMESTER;
+
+  const semestersWithOfficers = semesters.filter((s) =>
+    allEntries.some((e) => e.semester_id === s.id)
+  );
+
+  const targetSemesters =
+    semestersWithOfficers.length > 0 ? semestersWithOfficers : [activeSemester];
+
+  const semesterViews: LeadershipSemesterView[] = targetSemesters.map((sem) => {
+    const semesterLinked = allEntries.filter((e) => e.semester_id === sem.id);
+    const entries =
+      semesterLinked.length > 0
+        ? allEntries.filter((e) => e.semester_id === sem.id || !e.semester_id)
+        : allEntries;
+    return {
+      id: sem.id,
+      slug: sem.slug,
+      name: sem.name,
+      isActive: sem.is_active,
+      sections: buildLeadershipSections(entries),
+    };
+  });
+
+  const defaultSemesterSlug =
+    semesterViews.find((s) => s.id === activeSemester.id)?.slug ??
+    semesterViews[0]?.slug ??
+    activeSemester.slug;
+
+  const bylaws = content.services_bylaws;
 
   return (
     <div>
+      {/* Utility Open-Canvas Masthead with 2px IEEE Blue/Gold top rule (T2.2) */}
       <section
         className="border-b"
         style={{
-          backgroundColor: "var(--bg-surface)",
+          backgroundColor: "var(--bg-canvas)",
           borderColor: "var(--border-rule)",
         }}
       >
-        <div className="mx-auto w-full px-4 py-8 sm:px-6 sm:py-10 lg:px-10 xl:px-14 space-y-4">
-          <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-            <div className="space-y-3">
+        <div className="flex w-full" aria-hidden="true">
+          <div className="h-[2px] w-2/3 bg-[var(--brand-ieee-blue)]" />
+          <div className="h-[2px] flex-1 bg-[#FFC72C]" />
+        </div>
+        <div className="mx-auto w-full px-4 py-6 sm:px-6 sm:py-7 lg:px-10 xl:px-14">
+          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+            <div className="space-y-1.5">
               <div
                 className="font-tech text-xs font-semibold uppercase tracking-wider"
                 style={{ color: "var(--brand-ieee-blue)" }}
               >
-                Chapter Leadership · {selectedSemester.name}
+                Chapter Leadership · {activeSemester.name}
               </div>
-              <h1 className="font-editorial text-3xl sm:text-4xl font-normal">
+              <h1 className="font-editorial text-2xl sm:text-4xl font-normal text-balance">
                 Officers, Advisors &amp; Bylaws
               </h1>
               <p
@@ -475,37 +496,13 @@ export default async function LeadershipPage({
               <SharedEmailBadge email="hkn-officers@umich.edu" />
             </div>
           </div>
-
-          {semestersWithOfficers.length > 1 && (
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              {semestersWithOfficers.map((sem) => {
-                const isSelected = sem.id === selectedSemester.id;
-                return (
-                  <Link
-                    key={sem.id}
-                    href={`/leadership?semester=${sem.slug}`}
-                    className="inline-flex min-h-[44px] items-center border px-3.5 font-ui text-xs font-semibold transition-colors"
-                    style={{
-                      borderColor: isSelected
-                        ? "var(--brand-ieee-blue)"
-                        : "var(--border-rule)",
-                      backgroundColor: isSelected
-                        ? "#002855"
-                        : "var(--bg-canvas)",
-                      color: isSelected ? "#FFFFFF" : "var(--text-primary)",
-                    }}
-                  >
-                    {sem.name}
-                    {sem.is_active ? " · Current" : ""}
-                  </Link>
-                );
-              })}
-            </div>
-          )}
         </div>
       </section>
 
-      <LeadershipFilterClient sections={sections} />
+      <LeadershipFilterClient
+        semesterViews={semesterViews}
+        defaultSemesterSlug={defaultSemesterSlug}
+      />
 
       {/* Consolidated Chapter Governance & Bylaws */}
       <HairlineSection

@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { CheckCircle2, ChevronDown, Plus, Trash2, XCircle } from "lucide-react";
+import { CheckCircle2, Plus, Trash2, XCircle } from "lucide-react";
 import {
   POLL_ELIGIBILITY_LABELS,
   POLL_RESULTS_VISIBILITY_LABELS,
@@ -21,6 +21,7 @@ import {
   updatePollDisplayAction,
   updatePollStatusAction,
 } from "@/app/admin/elections/actions";
+import { useConfirmDialog } from "@/components/ui/confirm-dialog";
 
 interface PollsAdminConsoleProps {
   polls: PollRow[];
@@ -37,6 +38,7 @@ export function PollsAdminConsole({
     null
   );
   const [isPending, startTransition] = React.useTransition();
+  const { confirm, dialog: confirmDialog } = useConfirmDialog();
 
   function handleCreate(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -67,10 +69,13 @@ export function PollsAdminConsole({
     });
   }
 
-  function handleDelete(poll: PollRow) {
-    const ok = window.confirm(
-      `Permanently delete poll "${poll.title}" and all its ballots? This cannot be undone.`
-    );
+  async function handleDelete(poll: PollRow) {
+    const ok = await confirm({
+      title: "Delete Poll Permanently?",
+      description: `Permanently delete poll "${poll.title}" and all its ballots? This cannot be undone.`,
+      confirmLabel: "Delete Poll",
+      tone: "danger",
+    });
     if (!ok) return;
     startTransition(async () => {
       const res = await deletePollAction(poll.id);
@@ -169,11 +174,10 @@ export function PollsAdminConsole({
 
           <label className="block space-y-1">
             <span className="font-tech text-xs font-bold uppercase">Category</span>
-            <div className="relative">
-              <select
+            <select
                 name="poll_type"
                 defaultValue="bylaws"
-                className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                className="min-h-[44px] w-full select-clean border pl-3 pr-10 text-sm"
                 style={{
                   backgroundColor: "var(--bg-canvas)",
                   borderColor: "var(--border-input)",
@@ -186,23 +190,16 @@ export function PollsAdminConsole({
                   </option>
                 ))}
               </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                style={{ color: "var(--text-muted)" }}
-                aria-hidden="true"
-              />
-            </div>
           </label>
 
           <label className="block space-y-1">
             <span className="font-tech text-xs font-bold uppercase">
               Eligible Voters
             </span>
-            <div className="relative">
-              <select
+            <select
                 name="eligibility"
                 defaultValue="active_members"
-                className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                className="min-h-[44px] w-full select-clean border pl-3 pr-10 text-sm"
                 style={{
                   backgroundColor: "var(--bg-canvas)",
                   borderColor: "var(--border-input)",
@@ -217,23 +214,16 @@ export function PollsAdminConsole({
                   )
                 )}
               </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                style={{ color: "var(--text-muted)" }}
-                aria-hidden="true"
-              />
-            </div>
           </label>
 
           <label className="block space-y-1">
             <span className="font-tech text-xs font-bold uppercase">
               Results Display Mode
             </span>
-            <div className="relative">
-              <select
+            <select
                 name="results_visibility"
                 defaultValue="percentages_and_counts"
-                className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                className="min-h-[44px] w-full select-clean border pl-3 pr-10 text-sm"
                 style={{
                   backgroundColor: "var(--bg-canvas)",
                   borderColor: "var(--border-input)",
@@ -250,23 +240,16 @@ export function PollsAdminConsole({
                   </option>
                 ))}
               </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                style={{ color: "var(--text-muted)" }}
-                aria-hidden="true"
-              />
-            </div>
           </label>
 
           <label className="block space-y-1">
             <span className="font-tech text-xs font-bold uppercase">
               Initial Status
             </span>
-            <div className="relative">
-              <select
+            <select
                 name="status"
                 defaultValue="open"
-                className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-sm"
+                className="min-h-[44px] w-full select-clean border pl-3 pr-10 text-sm"
                 style={{
                   backgroundColor: "var(--bg-canvas)",
                   borderColor: "var(--border-input)",
@@ -276,12 +259,6 @@ export function PollsAdminConsole({
                 <option value="open">Open Immediately</option>
                 <option value="draft">Save as Draft</option>
               </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                style={{ color: "var(--text-muted)" }}
-                aria-hidden="true"
-              />
-            </div>
           </label>
 
           <label className="block space-y-1 sm:col-span-2">
@@ -436,8 +413,7 @@ export function PollsAdminConsole({
                     <div className="font-tech text-xs font-bold uppercase tracking-wider">
                       Member Result Display
                     </div>
-                    <div className="relative">
-                      <select
+                    <select
                         aria-label="Results display mode"
                         disabled={isPending}
                         value={poll.results_visibility}
@@ -448,7 +424,7 @@ export function PollsAdminConsole({
                             poll.show_results_while_open
                           )
                         }
-                        className="min-h-[44px] w-full appearance-none border pl-3 pr-10 text-xs"
+                        className="min-h-[44px] w-full select-clean border pl-3 pr-10 text-xs"
                         style={{
                           backgroundColor: "var(--bg-canvas)",
                           borderColor: "var(--border-input)",
@@ -465,12 +441,6 @@ export function PollsAdminConsole({
                           </option>
                         ))}
                       </select>
-                      <ChevronDown
-                        className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                        style={{ color: "var(--text-muted)" }}
-                        aria-hidden="true"
-                      />
-                    </div>
                     <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-xs">
                       <input
                         type="checkbox"
@@ -519,6 +489,7 @@ export function PollsAdminConsole({
           })}
         </div>
       )}
+      {confirmDialog}
     </div>
   );
 }
